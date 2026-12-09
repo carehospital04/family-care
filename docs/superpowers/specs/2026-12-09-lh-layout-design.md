@@ -1,5 +1,7 @@
 # Large-hospital layout for Care Hospital: design
 
+> **Superseded** on 2026-12-09 by `2026-12-09-booking-platform-layout-design.md` (the owner sent a fuller UI prompt). Nothing from this plan shipped.
+
 **Date:** 2026-12-09 · **Branch:** `claude/adoring-newton-cvee8p`
 
 ## Intent

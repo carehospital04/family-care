@@ -143,11 +143,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 22) db_migrate_v22($pdo);
     if ($version < 23) db_migrate_v23($pdo);
     if ($version < 24) db_migrate_v24($pdo);
+    if ($version < 25) db_migrate_v25($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 24;
+const DB_SCHEMA_VERSION = 25;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1104,6 +1105,30 @@ function db_migrate_v24(PDO $pdo): void
     $st = $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)');
     foreach (LAB_LETTERHEAD_DEFAULTS as $k => $v) if (!in_array($k, $have, true)) $st->execute([$k, $v]);
     $pdo->exec("UPDATE settings SET svalue = '24' WHERE skey = 'schema_version'");
+}
+
+/**
+ * v25: patients registered before v23 still had the old automatic numbers (CH000012). They move into the same order
+ * as everyone else, oldest first, from the next free number on (027941, 027942, … on a site that had none yet), so every
+ * patient's number follows 027941. Numbers typed in by hand are left alone; a number someone already has is skipped.
+ */
+function db_migrate_v25(PDO $pdo): void
+{
+    $bump = $pdo->prepare("UPDATE counters SET value = value + 1 WHERE name = 'patient_no'");
+    $read = $pdo->prepare("SELECT value FROM counters WHERE name = 'patient_no'");
+    $used = $pdo->prepare('SELECT COUNT(*) FROM patients WHERE patient_no = ?');
+    $set = $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?');
+    foreach ($pdo->query('SELECT id, patient_no FROM patients ORDER BY id')->fetchAll() as $p) {
+        if (!preg_match('/^CH\d{6}$/', (string)$p['patient_no'])) continue;
+        do {
+            $bump->execute();
+            $read->execute();
+            $no = sprintf('%06d', (int)$read->fetchColumn());
+            $used->execute([$no]);
+        } while ((int)$used->fetchColumn() > 0);
+        $set->execute([$no, $p['id']]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '25' WHERE skey = 'schema_version'");
 }
 
 /** The lab letterhead as printed on the hospital's report paper (spelling corrected), and where the paper's blank area is */

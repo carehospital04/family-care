@@ -335,3 +335,44 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .visit-actions h3 { margin: 0 0 var(--s2); }
 .visit-actions p { margin: 0 0 var(--s3); }
 .doctor-fee small { display: block; font-weight: 400; }
+
+/* Patient no. on an invoice: the number with a Change button beside it */
+.inline-edit { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.inline-edit input { width: 9.5rem; font-weight: 700; text-transform: uppercase; }
+
+/* ---------- Phones (the admin app and phone browsers) ----------
+   A bar of the pages used all day stays at the bottom of the screen (Menu opens the rest); the top bar is shorter;
+   stacked table cards put each label beside its value, so a card is half as tall. Desktop is unchanged. */
+.tabbar { display: none; }
+@media (max-width: 63.99rem) {
+  .tabbar {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: var(--paper); border-top: 1px solid var(--line); box-shadow: 0 -2px 12px rgba(11, 34, 101, .08);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .tabbar a {
+    display: flex; align-items: center; justify-content: center; text-align: center; min-height: 3.5rem; padding: var(--s1);
+    font-size: .875rem; font-weight: 700; line-height: 1.2; color: var(--ink); text-decoration: none; border-top: 3px solid transparent;
+  }
+  .tabbar a[aria-current="page"] { border-top-color: var(--red, #E30613); background: var(--wash); }
+  .tabbar a:active { background: var(--wash); }
+  body.admin:has(.tabbar) .main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  body.admin:has(.tabbar) .form--sticky > :last-child { bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+  .topbar { padding: var(--s1) var(--s3); gap: 0 var(--s3); }
+  .topbar__user { gap: 0 var(--s3); font-size: .875rem; }
+  .topbar__who small { display: none; }
+}
+@media (max-width: 47.49rem) {
+  .main { padding: var(--s4) var(--s3) var(--s6); }
+  .main__title { margin-bottom: var(--s3); }
+  .panel { padding: var(--s4); margin-bottom: var(--s4); border-radius: var(--r-md); }
+  /* A cell with only text: label on the left, value on the right. Cells with buttons or form fields keep the full width. */
+  .table--stack td[data-label]:not([data-label=""]):not(:has(form, input, select, textarea, .btn, button)) {
+    position: relative; padding-left: 7.25rem; min-height: 1.75rem;
+  }
+  .table--stack td[data-label]:not([data-label=""]):not(:has(form, input, select, textarea, .btn, button))::before {
+    position: absolute; left: 0; top: var(--s1); width: 6.75rem; overflow-wrap: anywhere;
+  }
+  .table--stack td[data-label=""], .table--stack td:not([data-label]) { padding-top: var(--s2); }
+  .table--stack td .btn { min-height: var(--tap); }
+}

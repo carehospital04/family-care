@@ -83,6 +83,9 @@ test('the lab types results and prints the report for the letterhead paper and a
     assert_same(302, $lab->get('admin/lab_result.php?invoice=' . $o['invoice'] . '&print=1')->code, 'no print before results');
     $lab->post('admin/lab_result.php', ['csrf' => $page->csrf(), 'invoice' => $o['invoice'], 'value' => [$o['param'] => '271']]);
     $inv = get_invoice($o['invoice']);
+    // The main print button is the one with the letterhead, so plain paper never comes out without a head
+    $after = $lab->get('admin/lab_result.php?invoice=' . $o['invoice'])->body;
+    assert_true((bool)preg_match('~class="btn btn--navy" href="lab_result\.php\?invoice=\d+&amp;print=1&amp;head=1"~', $after), 'the blue print button has the letterhead');
 
     $paper = $lab->get('admin/lab_result.php?invoice=' . $o['invoice'] . '&print=1')->body;
     foreach (['Mrs. E.D. Damayanthi', $inv['patient_no'], '66 Y', 'Self', $inv['invoice_no'], date('d.m.Y'), 'Postprandial plasma glucose',
@@ -90,6 +93,7 @@ test('the lab types results and prints the report for the letterhead paper and a
         assert_contains($paper, $want);
     }
     assert_true(!str_contains($paper, 'F.C.H LABORATORY') && !str_contains($paper, 'lh-top'), 'the paper already has the letterhead');
+    assert_contains($paper, 'No letterhead on this print.');
 
     $pdf = $lab->get('admin/lab_result.php?invoice=' . $o['invoice'] . '&print=1&head=1')->body;
     foreach (['F.C.H LABORATORY', 'Accuracy &amp; Reliability', 'CONFIDENTIAL LABORATORY REPORT', 'No. 667, Kandy Road, Kelaniya', 'Tel 011 2 99 1777', 'Mobile 070 2 99 1777', 'familycaremedics@gmail.com', 'www.familycare.lk', 'Mr. A.R.M. Jayaweera', 'S.L.M.C Reg No: 0225',

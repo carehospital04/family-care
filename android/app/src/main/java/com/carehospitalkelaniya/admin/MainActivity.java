@@ -41,7 +41,7 @@ import android.window.OnBackInvokedDispatcher;
 /**
  * The Care Hospital admin panel in an app: one WebView on the hospital's own site.
  * Pages of the hospital's site stay in the app; every other link (phone, WhatsApp, maps, YouTube) opens in the
- * phone's own apps. File uploads, downloads (CSV, PDFs) and printing (A5 invoices and slips) work as in a browser.
+ * phone's own apps. File uploads, downloads (CSV, PDFs) and printing (A5 invoices and slips, A4 lab reports) work as in a browser.
  */
 public class MainActivity extends Activity {
 
@@ -268,6 +268,8 @@ public class MainActivity extends Activity {
         String url = web.getUrl();
         if (url != null && (url.contains("/invoice.php") || url.contains("/slip.php"))) {
             attrs.setMediaSize(PrintAttributes.MediaSize.ISO_A5);   // invoices and doctor slips are A5
+        } else if (url != null && url.contains("/lab_result.php")) {
+            attrs.setMediaSize(PrintAttributes.MediaSize.ISO_A4);   // lab reports are A4
         }
         ((PrintManager) getSystemService(Context.PRINT_SERVICE)).print(job, adapter, attrs.build());
     }

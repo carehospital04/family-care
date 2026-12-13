@@ -150,8 +150,8 @@ admin_header('User manual', 'manual');
   <ol>
     <li>Once for each test: in <a href="lab_tests.php">Lab tests</a> press <strong>Edit</strong> and add its <strong>result lines</strong>: the name (for example PPBS), a line under it if wanted (Postprandial plasma glucose), the unit (mg/dL) and the normal range (70 - 140, &lt; 200 or &gt; 40).</li>
     <li>In <a href="lab_orders.php">Lab orders &amp; bills</a> press <strong>Type results</strong>, type each value and press <strong>Save results</strong>. A value above the range prints with <strong>H</strong>, below it with <strong>L</strong>.</li>
-    <li><strong>Print on letterhead paper</strong>: put the hospital's printed report paper in the printer. The top and bottom stay blank for the printed head and footer. If it prints too high or low, the main admin changes the blank space in Hospital settings (Lab report: blank space at the top / bottom).</li>
-    <li><strong>PDF with letterhead</strong>: the same report with the letterhead drawn in. Choose <strong>Save as PDF</strong> as the printer to send it, or to put it online below.</li>
+    <li><strong>Print with letterhead</strong> (the blue button): the report with the hospital's letterhead drawn in at the top and bottom of every page. Use it on plain A4 paper, or choose <strong>Save as PDF</strong> as the printer to send it or put it online below.</li>
+    <li><strong>On pre-printed letterhead paper</strong>: only when the hospital's printed report paper is in the printer. This print has no head or footer of its own; the top and bottom stay blank for the printed ones. If it prints too high or low, the main admin changes the blank space in Hospital settings (Lab report: blank space at the top / bottom).</li>
     <li>In the print box keep paper <strong>A4</strong>, scale <strong>100% (Default)</strong> and margins <strong>Default</strong>.</li>
   </ol>
   <h3>Upload a report (lab)</h3>
@@ -293,7 +293,7 @@ admin_header('User manual', 'manual');
     <li>Sign in with your usual username and password. You stay signed in until you press <em>Sign out</em> or have been away for 2 hours.</li>
     <li><strong>Bottom bar:</strong> the pages used all day are one tap away at the bottom of the screen (main admin: <em>Home</em>, <em>Find patient</em>, <em>New patient</em>, <em>Today</em>; lab: the lab pages). <strong>Menu</strong> opens every other page; press it again to close.</li>
     <li>Lists show as <strong>cards</strong>, one per row, with each label beside its value. Scroll down for more.</li>
-    <li><strong>Print</strong> opens the phone's print screen: choose the printer (or <em>Save as PDF</em>). Invoices and slips are set to A5. CSV and PDF downloads go to the phone's Downloads.</li>
+    <li><strong>Print</strong> opens the phone's print screen: choose the printer (or <em>Save as PDF</em>). Invoices and slips are set to A5, lab reports to A4. CSV and PDF downloads go to the phone's Downloads.</li>
     <li>Links to WhatsApp, phone numbers and maps open in the phone's own apps. The phone's <strong>back</strong> button goes back a page.</li>
     <li>No internet: the app says so and has <strong>Try again</strong>. Nothing is lost: check the page after it loads before you do it again.</li>
     <li>The same screen works in a phone's browser at the admin address. Lock your phone with a PIN, and sign out if anyone else uses it.</li>

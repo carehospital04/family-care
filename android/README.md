@@ -6,7 +6,7 @@ normal admin username and password, and sees what their role allows.
 
 - Pages of `carehospitalkelaniya.com` stay in the app; other links (phone, WhatsApp, maps, YouTube) open in the
   phone's own apps.
-- Photo and PDF uploads, downloads (CSV, PDFs: saved to Downloads) and printing (A5 invoices and doctor slips) work.
+- Photo and PDF uploads, downloads (CSV, PDFs: saved to Downloads) and printing (A5 invoices and doctor slips, A4 lab reports) work.
 - HTTPS only; nothing is included in phone backups. Stays signed in until the admin session ends (2 hours idle).
 - No extra libraries: plain Android (Java), minimum Android 7.0, target Android 16.
 

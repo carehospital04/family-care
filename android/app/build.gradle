@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing: put keystore.properties (storeFile, storePassword, keyAlias, keyPassword) next to this
+// project's settings.gradle. It and the keystore are never committed. Without it, only the debug build works.
+def signingFile = rootProject.file('keystore.properties')
+def signing = new Properties()
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace 'com.carehospitalkelaniya.admin'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.carehospitalkelaniya.admin'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        // The admin panel the app opens, and the only site it shows inside the app
+        buildConfigField 'String', 'ADMIN_URL', '"https://carehospitalkelaniya.com/admin/"'
+        buildConfigField 'String', 'SITE_HOST', '"carehospitalkelaniya.com"'
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        if (signingFile.exists()) {
+            release {
+                storeFile rootProject.file(signing['storeFile'])
+                storePassword signing['storePassword']
+                keyAlias signing['keyAlias']
+                keyPassword signing['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signingFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

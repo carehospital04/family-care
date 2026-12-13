@@ -188,9 +188,9 @@ test('reception changes the patient no. on the invoice; bad or taken numbers are
     assert_same('KH-0042', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]));
     assert_contains($desk->get("admin/invoice.php?id=$id&print=1")->body, 'KH-0042');
     $r = $save(strtolower((string)$other['patient_no']));
-    assert_contains($desk->get('admin/' . $r->location)->body, 'already given to another patient');
+    assert_contains($desk->get('admin/' . $r->location)->body, 'already Has Number');
     $r = $save('<b>x</b>');
-    assert_contains($desk->get('admin/' . $r->location)->body, 'up to 12 characters');
+    assert_contains($desk->get('admin/' . $r->location)->body, 'up to 12 letters');
     assert_same('KH-0042', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]));
     // Typed without the leading zero it is still 6 wide. A number typed by hand does not move the count (a typo like
     // 99001 must not push every later patient to 099002), and the count skips a number someone already has.
@@ -425,4 +425,35 @@ test('Change prices on the invoice updates the total; a total below what is paid
     $prices[(int)$items[0]['id']] = '-5';
     $r = $post($prices);
     assert_contains($desk->get('admin/' . $r->location)->body, 'Enter each price as an amount');
+});
+
+test('Patient no. is changed on the invoice or the profile, and every invoice and slip of the patient shows the new one', function () use ($base) {
+    $p = find_or_create_patient(['name' => 'Number Change', 'phone' => '0715550001']);
+    $other = find_or_create_patient(['name' => 'Number Owner', 'phone' => '0715550002']);
+    $id = create_invoice('channel', (int)$p['id'], [['description' => 'Fee', 'price' => 2000]]);
+    $id2 = create_invoice('lab', (int)$p['id'], [['description' => 'FBC', 'price' => 800]]);
+    $desk = signed_in($base, 'reception');
+    $page = $desk->get("admin/invoice.php?id=$id");
+    assert_contains($page->body, 'name="patient_no"');
+
+    // On the invoice: typed in small letters with a space, saved in capitals
+    $r = $desk->post('admin/invoice.php', ['csrf' => $page->csrf(), 'id' => $id, 'action' => 'patient_no', 'patient_no' => 'opd 2041']);
+    assert_contains($desk->get('admin/' . $r->location)->body, 'Patient no. changed to OPD2041');
+    assert_same('OPD2041', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]));
+    foreach (["admin/invoice.php?id=$id", "admin/invoice.php?id=$id&print=1", "admin/invoice.php?id=$id2&print=1"] as $u) assert_contains($desk->get($u)->body, 'OPD2041');
+
+    // Someone else's number, or one with odd characters, is refused and nothing changes
+    foreach ([$other['patient_no'] => 'already Number Owner', 'A B<C>' => 'up to 12 letters', 'ABCDEFGHIJKLM' => 'up to 12 letters'] as $bad => $why) {
+        $r = $desk->post('admin/invoice.php', ['csrf' => $desk->get("admin/invoice.php?id=$id")->csrf(), 'id' => $id, 'action' => 'patient_no', 'patient_no' => $bad]);
+        assert_contains($desk->get('admin/' . $r->location)->body, $why);
+        assert_same('OPD2041', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]), $bad);
+    }
+
+    // On the profile, with the other details
+    $prof = $desk->get('admin/patient.php?id=' . $p['id']);
+    assert_contains($prof->body, 'value="OPD2041"');
+    $r = $desk->post('admin/patient.php', ['csrf' => $prof->csrf(), 'id' => $p['id'], 'action' => 'save', 'patient_no' => 'CH-77', 'name' => 'Number Change', 'age' => '33', 'gender' => '', 'nic' => '']);
+    assert_contains($desk->get('admin/' . $r->location)->body, 'Patient no. is now CH-77');
+    assert_same(['CH-77', 33], [one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]), (int)one('SELECT age FROM patients WHERE id = ?', [$p['id']])]);
+    assert_contains($desk->get("admin/invoice.php?id=$id2&print=1")->body, 'CH-77');
 });

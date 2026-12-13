@@ -68,31 +68,46 @@ function next_patient_no(): string
     $pdo = db();
     $bump = $pdo->prepare("UPDATE counters SET value = value + 1 WHERE name = 'patient_no'");
     $read = $pdo->prepare("SELECT value FROM counters WHERE name = 'patient_no'");
-    $used = $pdo->prepare('SELECT COUNT(*) FROM patients WHERE patient_no = ?');
     for ($i = 0; $i < 1000; $i++) {
         $bump->execute();
         $read->execute();
         $no = sprintf('%06d', (int)$read->fetchColumn());
-        $used->execute([$no]);
-        if (!(int)$used->fetchColumn()) return $no;
+        if (!patient_no_owner($no)) return $no;
     }
     throw new RuntimeException('No free patient number in the next 1000');
 }
 
-/** Reception changes a patient's number (from the invoice page). Returns an error message, or null when saved. */
+/** The patient (id, name) who has this patient number, other than $exceptId; null when it is free */
+function patient_no_owner(string $no, int $exceptId = 0): ?array
+{
+    $st = db()->prepare('SELECT id, name FROM patients WHERE UPPER(patient_no) = ? AND id <> ?');
+    $st->execute([strtoupper($no), $exceptId]);
+    return $st->fetch() ?: null;
+}
+
+/** A patient number as staff type it: spaces dropped, capitals (opd 12 → OPD12); 27941 and 0027941 both mean 027941 */
+function clean_patient_no(string $no): string
+{
+    $no = strtoupper(preg_replace('/\s+/', '', $no));
+    return ctype_digit($no) ? sprintf('%06d', (int)$no) : $no;
+}
+
+/**
+ * Give a patient another patient number (patient profile, or an invoice). Invoices, doctor slips, lab bills, lab
+ * reports and the patient's own page all read it from the patient, so every one of them shows the new number at once.
+ * Returns an error message, or null when it is saved.
+ */
 function set_patient_no(int $patientId, string $no): ?string
 {
-    $no = strtoupper(trim($no));
-    if (!preg_match('~^[A-Z0-9/-]{1,12}$~', $no)) return 'Enter the patient no. with letters, numbers, - or /, up to 12 characters.';
-    if (ctype_digit($no)) $no = sprintf('%06d', (int)$no); // 27941 and 0027941 both mean 027941
-    $taken = "Patient no. $no is already given to another patient.";
-    $st = db()->prepare('SELECT COUNT(*) FROM patients WHERE UPPER(patient_no) = ? AND id <> ?');
-    $st->execute([$no, $patientId]);
-    if ((int)$st->fetchColumn() > 0) return $taken;
+    $no = clean_patient_no($no);
+    if (!preg_match('~^[A-Z0-9][A-Z0-9/-]{0,11}$~', $no)) return 'Patient no.: up to 12 letters and numbers (a dash or / is fine), no spaces.';
+    $taken = fn(string $name) => 'Patient no. ' . $no . ' is already ' . $name . '\'s. Each patient needs their own number.';
+    if ($other = patient_no_owner($no, $patientId)) return $taken($other['name']);
     try {
         db()->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([$no, $patientId]);
     } catch (PDOException $e) {
-        return $taken; // two desks saved the same number at once; the UNIQUE key kept the second out
+        if (!db_is_duplicate($e)) throw $e;
+        return $taken('another patient'); // two desks saved the same number at once; the UNIQUE key kept the second out
     }
     return null;
 }

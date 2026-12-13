@@ -132,3 +132,28 @@ test('the setup page stays closed while a main admin exists, even after accounts
     assert_same(302, $r->code);
     assert_same('login.php', $r->location);
 });
+
+test('a development team account can never be removed or moved to another role, by anyone', function () use ($base, $seed) {
+    db()->prepare("INSERT INTO admins (username, name, password_hash, created_at, role) VALUES ('dev.one', 'Dev One', ?, ?, 'dev'), ('dev.two', 'Dev Two', ?, ?, 'dev')")
+        ->execute([password_hash('devpass123', PASSWORD_DEFAULT), date('Y-m-d H:i:s'), password_hash('devpass123', PASSWORD_DEFAULT), date('Y-m-d H:i:s')]);
+    $one = (int)q("SELECT id FROM admins WHERE username = 'dev.one'");
+    $two = (int)q("SELECT id FROM admins WHERE username = 'dev.two'");
+    $main = signed_in($base, ...$seed['admin']);
+    $dev = signed_in($base, 'dev.one', 'devpass123');
+
+    // the main admin: no Remove button for it, and a forged request is refused
+    $page = $main->get('admin/account.php')->body;
+    assert_not_contains($page, e('Remove Dev Two\'s account?'));
+    account_post($main, ['action' => 'delete', 'admin_id' => (string)$two]);
+    account_post($main, ['action' => 'role', 'admin_id' => (string)$two, 'role' => 'reception']);
+
+    // another development team account cannot remove it or move it to another role either
+    assert_not_contains($dev->get('admin/account.php')->body, e('Remove Dev Two\'s account?'));
+    assert_contains(account_post($dev, ['action' => 'delete', 'admin_id' => (string)$two]), e('A development team account can\'t be removed.'));
+    assert_contains(account_post($dev, ['action' => 'role', 'admin_id' => (string)$two, 'role' => 'main']), 'A development team account always keeps its role.');
+
+    assert_true(q("SELECT removed_at FROM admins WHERE id = $two") === null, 'still there');
+    assert_same('dev', q("SELECT role FROM admins WHERE id = $two"), 'still development team');
+    assert_true(signed_in($base, 'dev.two', 'devpass123') !== null, 'still signs in');
+    assert_same('dev', q("SELECT role FROM admins WHERE id = $one"));
+});

@@ -66,7 +66,7 @@ require __DIR__ . '/includes/header.php';
 
 <nav class="quick-strip" aria-label="<?= e(t('doctors.quick')) ?>">
   <ul class="wrap">
-    <?php foreach ([['doctors.php', 'stethoscope', 'nav.doctors'], ['reports.php', 'report', 'nav.reports'], ['check.php', 'calendar', 'nav.my_booking'], ['health-checks.php', 'heart', 'nav.health'], ['news.php', 'info', 'nav.news'], ['account.php', 'check', 'nav.patient']] as [$href, $ic, $key]): ?>
+    <?php foreach ([['doctors.php', 'stethoscope', 'nav.doctors'], ['reports.php', 'report', 'nav.reports'], ['check.php', 'calendar', 'nav.my_booking'], ['health-checks.php', 'heart', 'nav.health'], ['news.php', 'info', 'nav.news'], ['account.php', 'user', 'nav.patient']] as [$href, $ic, $key]): ?>
       <li><a href="<?= e(base_url($href)) ?>"><?= icon($ic) ?><span><?= e(t($key)) ?></span></a></li>
     <?php endforeach; ?>
   </ul>
@@ -104,7 +104,7 @@ require __DIR__ . '/includes/header.php';
     </div>
 
     <h2 class="dir-count" id="doctors-count" aria-live="polite" aria-atomic="true"
-       data-one="<?= e(t('doctors.available_one')) ?>" data-other="<?= e(t('doctors.available_other')) ?>"><?= e(tn('doctors.available', count($list))) ?></h2>
+       data-one="<?= e(t('doctors.available_one', ['hospital' => setting('hospital_name')])) ?>" data-other="<?= e(t('doctors.available_other', ['hospital' => setting('hospital_name')])) ?>"><?= e(tn('doctors.available', count($list), ['hospital' => setting('hospital_name')])) ?></h2>
 
     <div class="dir-empty" id="doctors-empty"<?= $list ? ' hidden' : '' ?>>
       <p class="dir-empty__title"><?= e(t('doctors.empty')) ?></p>

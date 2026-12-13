@@ -234,6 +234,7 @@
 :is(.doc-tile--card, .doc-card) .doc-tile__action { align-self: stretch; margin-top: auto; }
 :is(.doc-tile--card, .doc-card) .doc-tile__body { width: 100%; }
 :is(.doc-tile--card, .doc-card) .doc-tile__body + .doc-tile__action { margin-top: var(--s3); }
+@media (max-width: 63.99rem) { .doc-card__actions > :first-child { margin-top: var(--s3); } } /* the directory wraps its buttons in a display:contents div, so the + rule above cannot match */
 @media (hover: hover) {
   :is(.doc-tile--card, .doc-card):hover > .shield { transform: translateY(-2px) rotate(4deg); } /* the avatar wrapper, never .btn */
   .doc-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-raise); }
@@ -387,8 +388,9 @@
 .dir-hero .wrap { position: relative; }
 .dir-hero .lead { margin-bottom: var(--s4); }
 .dir-hero .home-search { margin-bottom: 0; }
-.dir-hero__art { position: absolute; inset-inline-end: var(--s5); bottom: 0; width: min(24rem, 40%); height: auto; pointer-events: none; }
-@media (max-width: 39.99rem) { .dir-hero__art { display: none; } }
+.dir-hero__art { display: none; position: absolute; top: var(--s5); inset-inline-end: var(--s5); width: 13rem; height: auto; pointer-events: none; }
+/* beside the H1 and lead only: the lines stop short of the art, so it never reaches the search form */
+@media (min-width: 48rem) { .dir-hero__art { display: block; } .dir-hero :is(h1, .lead) { max-width: calc(100% - 15rem); } }
 .quick-strip ul { display: flex; gap: var(--s2); margin: 0 auto; padding-block: var(--s3); list-style: none; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
 .quick-strip li { flex: 0 0 auto; }
 .quick-strip a { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: var(--s2) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--shadow-card); color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap; }

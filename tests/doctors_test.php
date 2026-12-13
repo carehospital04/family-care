@@ -222,7 +222,7 @@ test('Sinhala: strings are Sinhala, the specialty uses name_si, and a Sinhala q 
         $c = cards($x);
         assert_same([$demo, 'Dr. Kaushalya'], array_column($c, 0));
         assert_same('දන්ත ශල්‍ය', $c[0][1]);
-        assert_same(in_lang('si', fn() => tn('doctors.available', 2)), squash($x->query('//*[@id="doctors-count"]')->item(0)));
+        assert_same(in_lang('si', fn() => tn('doctors.available', 2, ['hospital' => setting('hospital_name')])), squash($x->query('//*[@id="doctors-count"]')->item(0)));
         assert_not_contains($http->get('doctors.php?lang=si')->body, 'Find a doctor');
     } finally {
         db()->exec("UPDATE specialties SET name_si = NULL WHERE name = 'Dental Surgeon'");
@@ -537,8 +537,8 @@ test('doctors.php: night hero with an aria-hidden svg, H1 and search; quick stri
     }
     $h2 = $x->query('//h2[@id="doctors-count"]')->item(0);
     assert_same('polite', $h2->getAttribute('aria-live'));
-    assert_same(tn('doctors.available', count(doctors())), squash($h2));
-    assert_same('{n} doctors available at Care Hospital', $h2->getAttribute('data-other'));
+    assert_same(tn('doctors.available', count(doctors()), ['hospital' => setting('hospital_name')]), squash($h2));
+    assert_same('{n} doctors available at ' . setting('hospital_name'), $h2->getAttribute('data-other'));
     foreach ($x->query('//li[' . cls('doc-card') . ']') as $li) {
         assert_true($x->query('.//a[' . cls('btn--red') . ']', $li)->length <= 1, 'at most one red button');
         if (str_contains(squash($li), 'Walk in to the OPD')) assert_not_contains(squash($li), 'Channel now');

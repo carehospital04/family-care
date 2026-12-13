@@ -45,7 +45,7 @@ $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['da
     <?php if (!$dcCard && (int)($d['experience_years'] ?? 0) > 0): ?><p class="doc-card__qual"><?= e(tn('doctor.experience', (int)$d['experience_years'])) ?></p><?php endif; ?>
   <?php if (!$dcCard): ?></div><div class="doc-card__meta"><?php /* the directory row: facts, then fee, duty and next session in a column of their own */ ?>
     <?php if ((float)($d['fee'] ?? 0) > 0): ?><p class="doc-card__fee"><?= e(t('doctors.fee_line', ['fee' => fmt_price((float)$d['fee'])])) ?></p><?php endif; ?>
-    <?php if (isset($dcToday[$dcId])): ?><p class="doc-card__duty"><span aria-hidden="true">&#9679;</span> <?= e(t('doctors.on_duty')) ?></p><?php endif; ?>
+    <?php if ($dcWalkIn && isset($dcToday[$dcId])): ?><p class="doc-card__duty"><span aria-hidden="true">&#9679;</span> <?= e(t('doctors.on_duty')) ?></p><?php endif; ?>
   <?php endif; ?>
     <?php if ($dcStateText !== ''): ?><p class="doc-tile__today today today--<?= e($dcState['state']) ?>"><span class="today__dot" aria-hidden="true"></span><?= e($dcStateText) ?></p><?php endif; ?>
     <?php if ($dcWalkIn): ?>

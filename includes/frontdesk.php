@@ -53,8 +53,39 @@ function find_or_create_patient(array $p): array
         ($p['age'] ?? '') !== '' ? (int)$p['age'] : null, ($p['gender'] ?? '') ?: null, ($p['nic'] ?? '') ?: null, date('Y-m-d H:i:s'),
     ]);
     $id = (int)$pdo->lastInsertId();
-    $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([sprintf('CH%06d', $id), $id]);
+    // CH + the record number; staff may have given that number to someone else by hand (set_patient_no), then -2, -3…
+    $no = sprintf('CH%06d', $id);
+    for ($n = 2; patient_no_owner($no, $id); $n++) $no = sprintf('CH%06d-%d', $id, $n);
+    $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([$no, $id]);
     return get_patient($id);
+}
+
+/** The patient (id, name) who has this patient number, other than $exceptId; null when it is free */
+function patient_no_owner(string $no, int $exceptId = 0): ?array
+{
+    $st = db()->prepare('SELECT id, name FROM patients WHERE patient_no = ? AND id <> ?');
+    $st->execute([$no, $exceptId]);
+    return $st->fetch() ?: null;
+}
+
+/** A patient number as staff type it: spaces dropped, capitals (ch 12 → CH12) */
+function clean_patient_no(string $no): string
+{
+    return strtoupper(preg_replace('/\s+/', '', $no));
+}
+
+/**
+ * Give a patient another patient number (patient profile, or an invoice). Invoices, doctor slips, lab bills and the
+ * patient's own page all read it from the patient, so every one of them shows the new number at once.
+ * Returns an error message, or null when it is saved.
+ */
+function set_patient_no(int $patientId, string $no): ?string
+{
+    $no = clean_patient_no($no);
+    if (!preg_match('~^[A-Z0-9][A-Z0-9/-]{0,11}$~', $no)) return 'Patient no.: up to 12 letters and numbers (a dash or / is fine), no spaces.';
+    if ($other = patient_no_owner($no, $patientId)) return 'Patient no. ' . $no . ' is already ' . $other['name'] . '\'s. Each patient needs their own number.';
+    db()->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([$no, $patientId]);
+    return null;
 }
 
 /** Next invoice number for a kind: C-yymmdd-001 (channelling) or L-yymmdd-001 (lab), counting from 1 each day */

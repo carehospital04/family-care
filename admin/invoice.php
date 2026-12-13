@@ -37,6 +37,9 @@ if (is_post()) {
         $pid = (int)($_POST['payment_id'] ?? 0);
         $own = array_filter(invoice_payments($id), fn($p) => (int)$p['id'] === $pid);
         if ($own) { delete_payment($pid); flash('success', 'Payment taken back. The amount due is updated.'); }
+    } elseif ($action === 'patient_no' && $inv['patient_id']) {
+        $err = set_patient_no((int)$inv['patient_id'], (string)($_POST['patient_no'] ?? ''));
+        flash($err ? 'error' : 'success', $err ?? 'Patient no. changed to ' . clean_patient_no((string)$_POST['patient_no']) . ' on this invoice and all of the patient\'s other invoices and slips.');
     } elseif ($action === 'void' && is_main_admin()) {
         db()->prepare("UPDATE invoices SET status = 'void' WHERE id = ?")->execute([$id]);
         flash('success', 'Invoice cancelled.');
@@ -107,6 +110,14 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
     <div><dt>Invoice</dt><dd><?= e($inv['invoice_no']) ?>, <?= e(date('d M Y, g.i a', strtotime($inv['created_at']))) ?></dd></div>
     <?php if ($inv['token']): ?><div><dt>Token</dt><dd><strong><?= (int)$inv['token'] ?></strong> · <?= e(date('d M Y', strtotime($inv['appt_date']))) ?></dd></div><?php endif; ?>
     <?php if ($inv['doctor_name']): ?><div><dt>Doctor</dt><dd><?= e($inv['doctor_name']) ?></dd></div><?php endif; ?>
+    <?php if ($inv['patient_id']): ?><div><dt><label for="patient-no">Patient no.</label></dt><dd>
+      <form method="post" class="inline-edit">
+        <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="patient_no">
+        <input id="patient-no" name="patient_no" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9/\-]{0,11}" title="Up to 12 letters and numbers (a dash or / is fine)" value="<?= e((string)$inv['patient_no']) ?>">
+        <button class="btn btn--ghost btn--small" type="submit">Change</button>
+      </form>
+      <small class="hint">Changes it on all of this patient's invoices and slips.</small>
+    </dd></div><?php endif; ?>
     <div><dt>Phone</dt><dd><?= e($inv['phone'] ?? '') ?></dd></div>
     <div><dt>Age</dt><dd><?= $inv['age'] !== null ? (int)$inv['age'] : '–' ?></dd></div>
     <?php if ($inv['printed_at']): ?><div><dt>Last printed</dt><dd><?= e(date('d M Y, g.i a', strtotime($inv['printed_at']))) ?></dd></div><?php endif; ?>

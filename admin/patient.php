@@ -20,13 +20,16 @@ if (is_post()) {
         $age = trim((string)($_POST['age'] ?? ''));
         $gender = in_array($_POST['gender'] ?? '', ['male', 'female', 'other'], true) ? $_POST['gender'] : null;
         $nic = strtoupper(trim((string)($_POST['nic'] ?? '')));
+        $no = clean_patient_no((string)($_POST['patient_no'] ?? $p['patient_no']));
+        $noChanged = $no !== $p['patient_no'];
         if (mb_strlen($name) < 2) flash('error', 'Enter the patient\'s name.');
         elseif ($age !== '' && (!ctype_digit($age) || (int)$age > 120)) flash('error', 'Age must be a number up to 120.');
         elseif (!valid_nic($nic)) flash('error', 'That NIC number doesn\'t look right.');
+        elseif ($noChanged && ($noErr = set_patient_no($id, $no))) flash('error', $noErr);
         else {
             $pdo->prepare('UPDATE patients SET name = ?, age = ?, gender = ?, nic = ?, loyalty = ? WHERE id = ?')
                 ->execute([$name, $age !== '' ? (int)$age : null, $gender, $nic ?: null, empty($_POST['loyalty']) ? 0 : 1, $id]);
-            flash('success', 'Patient details saved.');
+            flash('success', $noChanged ? 'Patient details saved. Patient no. is now ' . $no . ' on all of their invoices, slips and lab bills.' : 'Patient details saved.');
         }
     } elseif ($action === 'lab') {
         $res = create_lab_invoice($id, (array)($_POST['tests'] ?? []), (int)($_POST['doctor_id'] ?? 0) ?: null, (int)$me['id']);
@@ -66,6 +69,7 @@ admin_header($p['name'], 'reception');
   <?php desk_visit_actions($visits, $visitInvoice, 'reception.php?q=' . urlencode($p['phone']) . '#book'); ?>
   <form method="post" class="grid-form">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="save">
+    <label>Patient no. <input name="patient_no" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9/\-]{0,11}" title="Up to 12 letters and numbers (a dash or / is fine)" value="<?= e($p['patient_no']) ?>" aria-describedby="no-help"><small class="hint" id="no-help">Changes it on all of their invoices and slips.</small></label>
     <label>Name <input name="name" required value="<?= e($p['name']) ?>"></label>
     <label>Age <input name="age" type="number" min="0" max="120" value="<?= e((string)$p['age']) ?>"></label>
     <label>Gender <select name="gender"><option value="">–</option><?php foreach (['female' => 'Female', 'male' => 'Male', 'other' => 'Other'] as $k => $l): ?><option value="<?= $k ?>"<?= $p['gender'] === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>

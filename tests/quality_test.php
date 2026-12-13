@@ -40,8 +40,8 @@ test('the home specialty tiles leave out the OPD specialty (it has its own band)
     $opd = opd_specialty_id();
     assert_true($opd !== null, 'the sample data has an OPD specialty');
     $body = (new Client($base))->get('index.php')->body;
-    assert_not_contains($body, 'class="spec-tile" href="specialty.php?id=' . $opd . '"');
-    assert_contains($body, 'class="spec-tile" href="specialty.php?id=');
+    assert_not_contains($body, 'class="spec-circle" href="specialty.php?id=' . $opd . '"');
+    assert_contains($body, 'class="spec-circle" href="specialty.php?id=');
 });
 
 test('the phone bottom bar is a navigation landmark with a translated name', function () use ($base) {

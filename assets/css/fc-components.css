@@ -462,7 +462,8 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 }
 .site-nav a:lang(si) { font-size: var(--t-small); } /* Sinhala letters stand taller than Latin at the same size */
 .site-nav a:hover { background: var(--wash); }
-.site-nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .45em; }
+.site-nav a { position: relative; }
+.site-nav a[aria-current="page"]::after { content: ""; position: absolute; inset: auto var(--s2) 2px; height: 3px; border-radius: 2px; background: var(--ink); }
 
 .site-header__actions { display: flex; align-items: center; gap: var(--s2); flex: none; margin-left: auto; }
 
@@ -632,3 +633,11 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .call--whatsapp .icon { color: #0E7A4D; }
 
 .fees__note { margin: var(--s2) 0 0; color: var(--muted); font-size: var(--t-small); }
+
+/* ---------- Section head: H2 + one grey line on the left, an outline "View all" button on the right; the button wraps under the text below 40rem ---------- */
+.section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s2) var(--s5); margin-bottom: var(--s5); }
+.section-head__text { flex: 1 1 18rem; min-width: 0; }
+.section-head h2 { margin: 0; }
+.section-head__sub { margin: var(--s1) 0 0; color: var(--muted); }
+.section-head__all { flex: none; }
+@media (max-width: 39.99rem) { .section-head__all { flex-basis: auto; } }

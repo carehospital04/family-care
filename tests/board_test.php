@@ -410,24 +410,19 @@ test('home: the headline, the lead, and a search form that sends ?q= to doctors.
     assert_same('Search', text_at($x, './/button[@type="submit"]', $form));
 });
 
-test('home: the actions under the hero are Channel a doctor, My booking and Emergency', function () use ($home) {
+test('home: the tiles under the hero start with Channel a doctor', function () use ($home) {
     $x = $home();
-    $hero = '//main//*[' . has_class('home-today') . ']';
-    assert_contains(text_at($x, "$hero//a[@href=\"doctors.php\"][" . has_class('home-action--channel') . ']'), 'Channel a doctor');
-    assert_contains(text_at($x, "$hero//a[@href=\"check.php\"]"), 'My booking');
-    $sos = text_at($x, "$hero//a[starts-with(@href, \"tel:\")][" . has_class('home-action--emergency') . ']');
-    assert_contains($sos, 'Emergency, 24 hours');
-    assert_contains($sos, setting('emergency_phone'));
+    assert_contains(text_at($x, '//main//*[' . has_class('svc-tiles') . ']//a[@href="doctors.php"]'), 'Channel a doctor');
 });
 
-test('home: the board is the first section in main, under the headline and search, before the actions; only one', function () use ($home) {
+test('home: the board is the first section in main, under the headline and search, after the service tiles; only one', function () use ($home) {
     $x = $home();
     assert_same(1, $x->query('//*[' . has_class('board') . ']')->length);
     assert_same('OPD', text_at($x, '//*[' . has_class('board') . ']//h2'));
     $first = $x->query('//main//section')->item(0);
     assert_true($first !== null && str_contains(' ' . $first->getAttribute('class') . ' ', ' board '), 'first section in main: ' . ($first ? $first->getAttribute('class') : 'none'));
     assert_same(1, $x->query('//main//h1/following::*[' . has_class('board') . ']')->length, 'the headline comes first');
-    assert_same(1, $x->query('//*[' . has_class('board') . ']/following::*[' . has_class('home-action--emergency') . ']')->length, 'the actions follow the board');
+    assert_same(1, $x->query('//*[' . has_class('svc-tiles') . ']/following::*[' . has_class('board') . ']')->length, 'the board follows the tiles');
 });
 
 test('board rows carry data-key and the feed returns tags without patient data', function () use ($base, $home, $seed) {
@@ -539,7 +534,7 @@ test('home: Our specialists lists channelling doctors with a shield; Book goes t
 test('home: specialties are tiles to their department page; services are one plain list of general services', function () use ($home) {
     $x = $home();
     $section = '//section[@aria-labelledby="services-title"]';
-    assert_same('Dental Surgeon 2 doctors', text_at($x, '//a[' . has_class('spec-tile') . '][@href="specialty.php?id=8"]'));
+    assert_same('Dental Surgeon Channel now', text_at($x, '//a[' . has_class('spec-circle') . '][@href="specialty.php?id=8"]'));
     assert_same(10, $x->query("$section//a[starts-with(@href, \"services.php#service-\")]")->length);
     assert_same(0, $x->query("$section//*[@role=\"tab\" or @role=\"tablist\"]")->length, 'no A-Z tabs');
 });

@@ -65,38 +65,27 @@
   .home-search:lang(si) > .icon { display: none; }
 }
 
-/* The patient jobs: Channel a doctor (red), My booking, Emergency (red outline), then Health checks and Get your lab report, each full width. Each is a link with a title and one short line. */
-.home-actions { display: grid; grid-template-columns: 1fr; gap: var(--s3); }
-.home-action {
-  display: flex; align-items: center; gap: var(--s3);
-  min-width: 0; min-height: var(--tap-md);
-  padding: var(--s3) var(--s4);
-  border: 2px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--paper);
-  color: var(--ink);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-  touch-action: manipulation;
+/* Service tiles: the patient jobs in their own band under the hero. White cards, icon in a soft circle, a title and one grey line. 2x2 on phones, 4 across from 64rem. */
+.svc-band { padding-block: var(--s4) 0; }
+.svc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.svc-tiles > li { display: flex; min-width: 0; }
+.svc-tile {
+  display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--s1);
+  min-width: 0; padding: var(--s4);
+  border: 1px solid var(--line); border-radius: var(--r-card);
+  background: var(--paper); color: var(--ink); box-shadow: var(--shadow-card);
+  text-decoration: none; overflow-wrap: anywhere; touch-action: manipulation;
+  transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
-.home-action:hover { border-color: var(--ink); }
-.home-action:active { background: var(--wash); }
-.home-action > .icon { width: 1.5rem; height: 1.5rem; }
-.home-action__text { display: flex; flex-direction: column; min-width: 0; line-height: max(1.3, var(--lh-min)); }
-.home-action__title { font-weight: 700; }
-.home-action__sub { color: var(--muted); font-size: var(--t-small); }
-.home-action--channel, .home-action--emergency { min-height: var(--tap-lg); }
-.home-action--channel { border-color: var(--red); background: var(--red); color: var(--paper); }
-.home-action--channel:hover { border-color: var(--red); background-image: linear-gradient(rgb(10 26 68 / .2), rgb(10 26 68 / .2)); }
-.home-action--channel:active { background-color: var(--red); background-image: linear-gradient(rgb(10 26 68 / .34), rgb(10 26 68 / .34)); }
-.home-action--channel .home-action__title { font-size: 1.25rem; }
-.home-action--channel .home-action__sub { color: var(--paper); }
-.home-action--channel > .icon--chevron { margin-left: auto; }
-.home-action--emergency { border-color: var(--red); }
-.home-action--emergency:hover { border-color: var(--red); background: var(--wash); }
-.home-action--emergency:active { background: var(--line); }
-.home-action--emergency > .icon, .home-action--emergency .home-action__title { color: var(--red); }
-.home-action--emergency .home-action__sub { color: var(--ink); font-size: var(--t-body); font-weight: 700; font-variant-numeric: tabular-nums; }
+.svc-tile__icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: var(--s2); border-radius: 50%; background: var(--mist); color: var(--ink); }
+.svc-tile__icon .icon { width: 24px; height: 24px; }
+.svc-tile__title { font-weight: 700; line-height: max(1.25, var(--lh-min)); }
+.svc-tile__title .price-chip { margin-left: var(--s1); }
+.svc-tile__sub { color: var(--muted); font-size: var(--t-small); line-height: max(1.3, var(--lh-min)); }
+.svc-tile:active { box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) { .svc-tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); } }
+@media (hover: hover) { .svc-tile:hover { box-shadow: var(--shadow-hover); } }
+@media (min-width: 64rem) { .svc-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); } .svc-band { padding-top: var(--s5); } }
 
 @media (min-width: 40rem) {
   .home-hero { padding-block: var(--s6) var(--s5); }
@@ -114,14 +103,11 @@
   .home-hero__dial { max-width: 26rem; }
 }
 
-/* ---------- Under the hero: the board, then the patient jobs ---------- */
+/* ---------- Under the service tiles: the board, full width ---------- */
 .home-today { padding-block: var(--s5); }
 .home-today__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
 .home-today__grid > .board { min-width: 0; } /* a grid item, so the board (a size container) has a definite width */
-@media (min-width: 64rem) {
-  .home-today { padding-block: var(--s6); }
-  .home-today__grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: var(--s7); }
-}
+@media (min-width: 64rem) { .home-today { padding-block: var(--s6); } }
 
 /* ---------- The 24-hour dial (includes/dial.php). The markup is the final state; assets/js/site.js adds
    .is-intro only when motion is allowed, so reduced motion, no JS and print show it at once. ---------- */
@@ -212,38 +198,22 @@
 .today--seen, .today--in_session { color: var(--green); }
 .today--full { color: var(--muted); }
 
-/* ---------- Specialty tiles (home): a round icon badge, the name, "N doctors". A card, so it may lift (never .btn). Hover and
-   keyboard focus fill it with ink; the badge turns white and its icon stays ink; a press sinks it. ---------- */
-.spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
-.spec-grid > li { display: flex; min-width: 0; }
-.spec-tile {
-  display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--s2);
-  min-width: 0; padding: var(--s5) var(--s3);
-  border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--paper); color: var(--ink); box-shadow: var(--shadow-raise);
-  text-align: center; text-decoration: none; overflow-wrap: anywhere;
-  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+/* ---------- Specialty circles (home): a 96px mist circle with the line icon, the name (2 lines at most) and "Channel now".
+   A wrapping row on desktop, a swipeable scroll-snap row on phones. ---------- */
+.spec-circles { display: flex; gap: var(--s4); margin: 0; padding: 0 0 var(--s2); list-style: none; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.spec-circles > li { flex: 0 0 6.5rem; min-width: 0; scroll-snap-align: start; }
+.spec-circle { display: flex; flex-direction: column; align-items: center; gap: var(--s1); min-height: var(--tap); color: var(--ink); text-align: center; text-decoration: none; overflow-wrap: anywhere; touch-action: manipulation; }
+.spec-circle__badge {
+  display: grid; place-items: center; width: 96px; height: 96px; margin-bottom: var(--s1); border-radius: 50%;
+  background: var(--mist); color: var(--ink); border: 1px solid transparent;
+  transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
 }
-.spec-tile__badge .icon { width: 24px; height: 24px; } /* the owner's 24px line icon, whatever the font size */
-.spec-tile__badge {
-  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%;
-  background: var(--mist); color: var(--ink);
-  transition: background-color var(--dur-2) var(--ease-out);
-}
-.spec-tile__name { font-weight: 700; line-height: max(1.25, var(--lh-min)); }
-.spec-tile__count { font-size: var(--t-small); color: var(--muted); transition: color var(--dur-2) var(--ease-out); }
-@media (hover: hover) {
-  .spec-tile:hover { background: var(--ink); color: var(--paper); transform: translateY(-2px); }
-  .spec-tile:hover .spec-tile__badge { background: var(--paper); }
-  .spec-tile:hover .spec-tile__count { color: var(--line); }
-}
-.spec-tile:focus-visible { background: var(--ink); color: var(--paper); transform: translateY(-2px); }
-.spec-tile:focus-visible .spec-tile__badge { background: var(--paper); }
-.spec-tile:focus-visible .spec-tile__count { color: var(--line); }
-.spec-tile:active { transform: none; box-shadow: inset 0 3px 8px rgb(15 37 87 / .3); }
-.spec-tile:is(:hover, :focus-visible):active { background: color-mix(in srgb, var(--ink) 70%, #000); box-shadow: inset 0 3px 8px rgb(0 0 0 / .5); } /* on the ink fill a shade darker, so the press still shows */
-@media (min-width: 40rem) { .spec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 64rem) { .spec-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); } }
+.spec-circle__badge .icon { width: 40px; height: 40px; }
+.spec-circle__name { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 700; line-height: max(1.25, var(--lh-min)); }
+.spec-circle__cta { color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.spec-circle:is(:hover, :focus-visible) .spec-circle__badge { border-color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) { .spec-circle:hover .spec-circle__badge { transform: translateY(-2px); } }
+@media (min-width: 40rem) { .spec-circles { flex-wrap: wrap; justify-content: flex-start; overflow: visible; gap: var(--s5) var(--s4); } .spec-circles > li { flex-basis: 7rem; } }
 
 /* ---------- Doctor carousel (home): a scroll-snap strip of cards; the buttons (desktop) scroll one card, phones swipe.
    Each card is a doctor_card.php with $dcCard: the same name cover link and Book action as a directory row. ---------- */
@@ -1174,7 +1144,6 @@ video.media-tile__media { object-fit: contain; }
 .opd-today__list li:first-child { border-top: 0; }
 .opd-today__time { min-width: 11rem; color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
 .price-chip { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); border-radius: var(--r-pill); background: var(--sky); color: var(--blue); font-size: var(--t-small); font-weight: 800; white-space: nowrap; }
-.home-action--online { border-color: var(--blue); }
 
 /* ---------- Patient account (account.php) ---------- */
 .account h2 { margin-top: var(--s7); }

@@ -221,3 +221,24 @@ test('render_flash marks each kind of message with its own icon, not colour alon
     assert_contains($html, 'Enter your name.');
     assert_same([], $_SESSION['flash'] ?? []);
 });
+
+test('home: service tiles replace the action list; specialty circles replace the grid; My booking stays linked', function () use ($en) {
+    $x = page_xpath($en->body);
+    $tiles = $x->query('//*[contains(concat(" ", normalize-space(@class), " "), " svc-tiles ")]//a[contains(concat(" ", normalize-space(@class), " "), " svc-tile ")]');
+    $hrefs = [];
+    foreach ($tiles as $a) $hrefs[] = $a->getAttribute('href');
+    $online = (float)setting('online_channel_price', '5000') > 0;
+    assert_same($online ? ['doctors.php', 'doctors.php', 'reports.php', 'health-checks.php'] : ['doctors.php', 'reports.php', 'health-checks.php'], $hrefs, 'tiles');
+    assert_xpath($x, '//*[contains(@class, "svc-tile")]//*[contains(@class, "price-chip")]', 'online price chip');
+    assert_xpath($x, '//*[contains(concat(" ", normalize-space(@class), " "), " spec-circles ")]');
+    assert_not_contains($en->body, 'spec-grid');
+    assert_not_contains($en->body, 'home-actions');
+    assert_xpath($x, '//main//a[@href="check.php"] | //header//a[@href="check.php"] | //nav//a[@href="check.php"]', 'My booking is linked');
+});
+
+test('home: section heads use .section-head with a View all outline button', function () use ($en) {
+    $x = page_xpath($en->body);
+    assert_not_contains($en->body, 'home-head');
+    assert_xpath($x, '//*[contains(@class, "section-head")]//*[contains(@class, "section-head__sub")]', 'sub line');
+    assert_xpath($x, '//*[contains(@class, "section-head")]//a[contains(@class, "section-head__all")][contains(@class, "btn--line")]');
+});

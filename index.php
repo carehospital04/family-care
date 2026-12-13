@@ -77,55 +77,54 @@ require __DIR__ . '/includes/header.php';
   </div>
 </div>
 
+<div class="svc-band">
+  <div class="wrap">
+  <ul class="svc-tiles">
+    <li><a class="svc-tile" href="<?= e(base_url('doctors.php')) ?>">
+      <span class="svc-tile__icon"><?= icon('calendar') ?></span>
+      <span class="svc-tile__title"><?= e(t('home.channel')) ?></span>
+      <span class="svc-tile__sub"><?= e(t('home.channel_sub')) ?></span>
+    </a></li>
+    <?php if ($onlinePrice > 0): ?>
+    <li><a class="svc-tile" href="<?= e(base_url('doctors.php')) ?>">
+      <span class="svc-tile__icon"><?= icon('calendar') ?></span>
+      <span class="svc-tile__title"><?= e(t('online.title')) ?> <span class="price-chip"><?= e(money($onlinePrice)) ?></span></span>
+      <span class="svc-tile__sub"><?= e(t('online.sub')) ?></span>
+    </a></li>
+    <?php endif; ?>
+    <li><a class="svc-tile" href="<?= e(base_url('reports.php')) ?>">
+      <span class="svc-tile__icon"><?= icon('report') ?></span>
+      <span class="svc-tile__title"><?= e(t('home.report')) ?></span>
+      <span class="svc-tile__sub"><?= e(t('home.report_sub')) ?></span>
+    </a></li>
+    <li><a class="svc-tile" href="<?= e(base_url('health-checks.php')) ?>">
+      <span class="svc-tile__icon"><?= icon('heart') ?></span>
+      <span class="svc-tile__title"><?= e(t('nav.health')) ?></span>
+      <span class="svc-tile__sub"><?= e(t($healthSoon ? 'home.health_soon' : 'home.health_sub')) ?></span>
+    </a></li>
+  </ul>
+  </div>
+</div>
+
 <div class="home-today">
   <div class="wrap home-today__grid">
     <?= board_html($board) ?>
-
-    <div class="home-actions">
-      <a class="home-action home-action--channel" href="<?= e(base_url('doctors.php')) ?>">
-        <?= icon('calendar') ?>
-        <span class="home-action__text"><span class="home-action__title"><?= e(t('home.channel')) ?></span> <span class="home-action__sub"><?= e(t('home.channel_sub')) ?></span></span>
-        <?= icon('chevron') ?>
-      </a>
-      <a class="home-action" href="<?= e(base_url('check.php')) ?>">
-        <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.my_booking')) ?></span> <span class="home-action__sub"><?= e(t('home.booking_sub')) ?></span></span>
-      </a>
-      <?php if ($emergency !== ''): ?>
-      <a class="home-action home-action--emergency" href="<?= e(tel($emergency)) ?>">
-        <?= icon('phone') ?>
-        <span class="home-action__text"><span class="home-action__title"><?= e(t('chrome.emergency')) ?></span> <span class="home-action__sub"><?= e($emergency) ?></span></span>
-      </a>
-      <?php endif; ?>
-      <?php if ($onlinePrice > 0): ?>
-      <a class="home-action home-action--online" href="<?= e(base_url('doctors.php')) ?>">
-        <?= icon('calendar') ?>
-        <span class="home-action__text"><span class="home-action__title"><?= e(t('online.title')) ?> <span class="price-chip"><?= e(money($onlinePrice)) ?></span></span> <span class="home-action__sub"><?= e(t('online.sub')) ?></span></span>
-        <?= icon('chevron') ?>
-      </a>
-      <?php endif; ?>
-      <a class="home-action" href="<?= e(base_url('health-checks.php')) ?>">
-        <?= icon('heart') ?>
-        <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.health')) ?></span> <span class="home-action__sub"><?= e(t($healthSoon ? 'home.health_soon' : 'home.health_sub')) ?></span></span>
-      </a>
-      <a class="home-action" href="<?= e(base_url('reports.php')) ?>">
-        <?= icon('report') ?>
-        <span class="home-action__text"><span class="home-action__title"><?= e(t('home.report')) ?></span> <span class="home-action__sub"><?= e(t('home.report_sub')) ?></span></span>
-      </a>
-    </div>
   </div>
 </div>
 
 <?php if ($specialtiesInUse): ?>
 <section class="section" aria-labelledby="specialties-title">
   <div class="wrap">
-    <div class="home-head"><h2 id="specialties-title"><?= e(t('home.by_specialty')) ?></h2></div>
-    <ul class="spec-grid">
+    <div class="section-head">
+      <div class="section-head__text"><h2 id="specialties-title"><?= e(t('home.by_specialty')) ?></h2><p class="section-head__sub"><?= e(t('home.by_specialty_sub')) ?></p></div>
+    </div>
+    <ul class="spec-circles">
       <?php foreach ($specialtiesInUse as $s): ?>
         <li class="arrive">
-          <a class="spec-tile" href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>">
-            <span class="spec-tile__badge"><?= icon(specialty_icon($s)) ?></span>
-            <span class="spec-tile__name"><?= e(spec_name($s)) ?></span>
-            <span class="spec-tile__count"><?= e(tn('home.tile_doctors', (int)$s['doctor_count'])) ?></span>
+          <a class="spec-circle" href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>">
+            <span class="spec-circle__badge"><?= icon(specialty_icon($s)) ?></span>
+            <span class="spec-circle__name"><?= e(spec_name($s)) ?></span>
+            <span class="spec-circle__cta"><?= e(t('home.channel_now')) ?></span>
           </a>
         </li>
       <?php endforeach; ?>
@@ -137,9 +136,9 @@ require __DIR__ . '/includes/header.php';
 <?php if ($specialists): ?>
 <section class="section section--mist" aria-labelledby="specialists-title">
   <div class="wrap">
-    <div class="home-head">
-      <h2 id="specialists-title"><?= e(t('home.our_doctors')) ?></h2>
-      <a class="home-head__link" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('home.all_doctors')) ?></a>
+    <div class="section-head">
+      <div class="section-head__text"><h2 id="specialists-title"><?= e(t('home.our_doctors')) ?></h2><p class="section-head__sub"><?= e(t('home.our_doctors_sub')) ?></p></div>
+      <a class="btn btn--line btn--sm section-head__all" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('home.all_doctors')) ?></a>
     </div>
     <div class="carousel" data-carousel>
       <ul class="carousel__track" id="doctor-track">
@@ -177,9 +176,9 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section" aria-labelledby="services-title">
   <div class="wrap">
-    <div class="home-head">
-      <h2 id="services-title"><?= e(t('home.services')) ?></h2>
-      <a class="home-head__link" href="<?= e(base_url('services.php')) ?>"><?= e(t('home.services_all')) ?></a>
+    <div class="section-head">
+      <div class="section-head__text"><h2 id="services-title"><?= e(t('home.services')) ?></h2></div>
+      <a class="btn btn--line btn--sm section-head__all" href="<?= e(base_url('services.php')) ?>"><?= e(t('home.services_all')) ?></a>
     </div>
     <ul class="home-links home-links--columns">
       <?php foreach (services() as $s): ?>
@@ -232,9 +231,9 @@ require __DIR__ . '/includes/header.php';
 <?php if ($media): ?>
 <section class="section section--mist" aria-labelledby="media-title">
   <div class="wrap">
-    <div class="home-head">
-      <h2 id="media-title"><?= e(t('media.title')) ?></h2>
-      <a class="home-head__link" href="<?= e(base_url('gallery.php')) ?>"><?= e(t('media.all')) ?></a>
+    <div class="section-head">
+      <div class="section-head__text"><h2 id="media-title"><?= e(t('media.title')) ?></h2></div>
+      <a class="btn btn--line btn--sm section-head__all" href="<?= e(base_url('gallery.php')) ?>"><?= e(t('media.all')) ?></a>
     </div>
     <ul class="media-grid media-grid--band" role="list">
       <?php foreach ($media as $m) echo media_tile($m); ?>
@@ -247,9 +246,9 @@ require __DIR__ . '/includes/header.php';
 <?php if ($tips): ?>
 <section class="section" aria-labelledby="tips-title">
   <div class="wrap">
-    <div class="home-head">
-      <h2 id="tips-title"><?= e(t('nav.health_tips')) ?></h2>
-      <a class="home-head__link" href="<?= e(base_url('news.php')) ?>"><?= e(t('home.tips_all')) ?></a>
+    <div class="section-head">
+      <div class="section-head__text"><h2 id="tips-title"><?= e(t('nav.health_tips')) ?></h2></div>
+      <a class="btn btn--line btn--sm section-head__all" href="<?= e(base_url('news.php')) ?>"><?= e(t('home.tips_all')) ?></a>
     </div>
     <div class="post-grid">
       <?php $pcArrive = true; foreach ($tips as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
@@ -261,7 +260,7 @@ require __DIR__ . '/includes/header.php';
 <?php if ($reviews): ?>
 <section class="section section--mist reviews" aria-labelledby="reviews-title" data-reviews>
   <div class="wrap">
-    <div class="home-head reviews__head">
+    <div class="section-head reviews__head">
       <h2 id="reviews-title"><?= e(t('home.reviews_title')) ?></h2>
       <p class="muted"><?= e(t('home.reviews_sub', ['hospital' => $hospital])) ?></p>
     </div>

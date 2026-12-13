@@ -28,7 +28,7 @@ test('with no phone, email or address the footer, header and home page show none
     assert_same(1, $bar->length, 'bottom bar has only Channel a doctor');
     assert_same('doctors.php', $bar->item(0)->getAttribute('href'));
     assert_true(str_contains($bar->item(0)->getAttribute('class'), 'btn--line') && !str_contains($bar->item(0)->getAttribute('class'), 'btn--red'), 'Channel stays outlined, no red without an emergency number');
-    assert_same(0, $xp->query('//*[contains(@class, "home-action--emergency") or contains(@class, "sheet__emergency")]')->length);
+    assert_same(0, $xp->query('//*[contains(@class, "sheet__emergency")]')->length);
 });
 
 test('with the details filled in under Admin → Settings the links come back', function () use ($base) {
@@ -36,7 +36,7 @@ test('with the details filled in under Admin → Settings the links come back', 
     foreach (['phone' => '+94 11 222 3333', 'emergency_phone' => '+94 11 444 5555', 'email' => 'hello@example.test', 'address' => 'Kandy Road, Kelaniya'] as $k => $v) $st->execute([$v, $k]);
     $c = new Client($base);
     $home = $c->get('index.php')->body;
-    foreach (['href="tel:+94112223333"', 'href="tel:+94114445555"', 'mailto:hello@example.test', '<address class="site-footer__address">Kandy Road, Kelaniya', '<address class="home-find__address">Kandy Road, Kelaniya', 'footer-call', 'home-action--emergency', 'sheet__emergency'] as $needle) {
+    foreach (['href="tel:+94112223333"', 'href="tel:+94114445555"', 'mailto:hello@example.test', '<address class="site-footer__address">Kandy Road, Kelaniya', '<address class="home-find__address">Kandy Road, Kelaniya', 'footer-call', 'sheet__emergency'] as $needle) {
         assert_contains($home, $needle);
     }
     assert_contains($home, 'Emergency call');

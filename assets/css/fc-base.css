@@ -72,6 +72,8 @@
   --r-md: var(--r-card);
   --r-lg: var(--r-panel);
   /* The only shadow: raised interactive cards and the compact header. Two layers, tinted ink, not grey */
+  --shadow-card: 0 2px 8px rgb(15 37 87 / .08);
+  --shadow-hover: 0 6px 20px rgb(15 37 87 / .14);
   --shadow-raise: 0 1px 2px rgb(15 37 87 / .08), 0 10px 24px -10px rgb(15 37 87 / .28);
 
   /* Sticky header (fc-components.css): full height, then 64px once the page scrolls */

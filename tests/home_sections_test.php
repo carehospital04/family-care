@@ -45,20 +45,20 @@ test('every specialty in the database gets an icon that exists', function () {
 });
 
 foreach (['en', 'si'] as $lang) {
-    test("home ($lang): a spec-tile per specialty in use (not the OPD), each with an icon badge, the name and the doctor count", function () use ($base, $lang) {
+    test("home ($lang): a spec-circle per specialty in use (not the OPD), each with an icon badge, the name and Channel now", function () use ($base, $lang) {
         $x = hs_x((new Client($base))->get("index.php?lang=$lang")->body);
         $opd = opd_specialty_id();
         $want = array_values(array_filter(specialties_in_use(), fn($s) => (int)$s['id'] !== $opd));
         assert_true(count($want) >= 3, 'sample data has specialties');
-        $tiles = $x->query('//a[' . hs_c('spec-tile') . ']');
+        $tiles = $x->query('//a[' . hs_c('spec-circle') . ']');
         assert_same(count($want), $tiles->length);
         lang_as($lang);
         foreach ($want as $i => $s) {
             $a = $tiles->item($i);
             assert_same('specialty.php?id=' . (int)$s['id'], $a->getAttribute('href'));
-            assert_same(1, $x->query('.//span[' . hs_c('spec-tile__badge') . ']/svg[' . hs_c('icon') . ']', $a)->length, 'badge with an icon');
-            assert_same(spec_name($s), trim($x->query('.//*[' . hs_c('spec-tile__name') . ']', $a)->item(0)->textContent));
-            assert_same(tn('home.tile_doctors', (int)$s['doctor_count']), trim($x->query('.//*[' . hs_c('spec-tile__count') . ']', $a)->item(0)->textContent));
+            assert_same(1, $x->query('.//span[' . hs_c('spec-circle__badge') . ']/svg[' . hs_c('icon') . ']', $a)->length, 'badge with an icon');
+            assert_same(spec_name($s), trim($x->query('.//*[' . hs_c('spec-circle__name') . ']', $a)->item(0)->textContent));
+            assert_same(t('home.channel_now'), trim($x->query('.//*[' . hs_c('spec-circle__cta') . ']', $a)->item(0)->textContent));
         }
         lang_as(null);
     });
@@ -90,7 +90,7 @@ test('home: the carousel has one doc-tile per active channelling doctor, with pr
         assert_true(trim($btn->getAttribute('aria-label')) !== '', "$b has a name");
     }
     assert_true($x->query('.//li[' . hs_c('doc-tile') . ']//*[' . hs_c('shield--lg') . ']', $car->item(0))->length === $want, 'large avatars');
-    assert_true($x->query('//a[@href="doctors.php"][' . hs_c('home-head__link') . ']')->length >= 1, 'All doctors link');
+    assert_true($x->query('//a[@href="doctors.php"][' . hs_c('section-head__all') . ']')->length >= 1, 'All doctors link');
 });
 
 test('home: carousel cards are keyboard reachable: one name link and one action each, in order', function () use ($base) {
@@ -129,19 +129,17 @@ test('home: order is hero, board, tiles, doctors, OPD band, services, IHT, about
 test('home: only grouped items arrive; no heading, text block or button does', function () use ($base) {
     $x = hs_x((new Client($base))->get('index.php')->body);
     assert_same(0, $x->query('//*[' . hs_c('arrive') . '][self::h1 or self::h2 or self::h3 or self::p or self::a[' . hs_c('btn') . '] or self::section]')->length);
-    assert_true($x->query('//li[' . hs_c('arrive') . ']/a[' . hs_c('spec-tile') . ']')->length > 0, 'tiles arrive');
+    assert_true($x->query('//li[' . hs_c('arrive') . ']/a[' . hs_c('spec-circle') . ']')->length > 0, 'tiles arrive');
     assert_same(0, $x->query('//li[' . hs_c('doc-tile') . '][' . hs_c('arrive') . ']')->length, 'carousel cards swipe sideways; they do not arrive on the vertical timeline');
     assert_true($x->query('//article[' . hs_c('post-card') . '][' . hs_c('arrive') . ']')->length > 0, 'post cards arrive');
 });
 
-test('CSS: arrival only inside @supports animation-timeline and no-preference; tiles invert on hover and focus-visible; no transform on .btn', function () {
+test('CSS: arrival only inside @supports animation-timeline and no-preference; service tiles lift on hover; no transform on .btn', function () {
     $css = file_get_contents(dirname(__DIR__) . '/assets/css/fc-pages.css') . file_get_contents(dirname(__DIR__) . '/assets/css/fc-components.css');
     assert_true((bool)preg_match('~@supports \(animation-timeline: view\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{[^@]*?\.arrive \{[^}]*animation-timeline: view\(\)~s', $css), 'arrive guard');
     assert_true((bool)preg_match('~@keyframes fc-arrive \{ from \{ opacity: \.001; transform: translateY\(16px\); \} \}~', $css), 'keyframes');
     assert_same(1, substr_count($css, 'animation-timeline: view();'), 'one timeline use');
-    assert_true((bool)preg_match('~\.spec-tile:hover[^{]*\{[^}]*background: var\(--ink\)~s', $css), 'hover fill');
-    assert_true((bool)preg_match('~\.spec-tile:focus-visible[^{]*\{[^}]*background: var\(--ink\)~s', $css), 'focus fill');
-    assert_true((bool)preg_match('~\.spec-tile:active[^{]*\{[^}]*inset~s', $css), 'inset press');
+    assert_true((bool)preg_match('~prefers-reduced-motion: no-preference\) and \(hover: hover\) \{ \.svc-tile:hover \{ transform: translateY\(-4px\)~', $css), 'tile lift');
     assert_true((bool)preg_match('~\.carousel__track \{[^}]*scroll-snap-type: x mandatory~s', $css), 'snap');
     assert_not_contains($css, '.btn:hover { transform');
 });
@@ -160,19 +158,18 @@ foreach (['en', 'si'] as $lang) {
         $x = hs_x((new Client($base))->get("index.php?lang=$lang")->body);
         // no packages yet, so Health checks says "Coming soon"
         foreach (['health-checks.php' => ['nav.health', health_packages() ? 'home.health_sub' : 'home.health_soon'], 'reports.php' => ['home.report', 'home.report_sub']] as $href => [$title, $sub]) {
-            $a = $x->query('//*[' . hs_c('home-actions') . ']/a[' . hs_c('home-action') . '][@href="' . $href . '"]');
+            $a = $x->query('//*[' . hs_c('svc-tiles') . ']//a[' . hs_c('svc-tile') . '][@href="' . $href . '"]');
             assert_same(1, $a->length, $href);
             assert_same(1, $x->query('.//svg', $a->item(0))->length, "$href icon");
-            assert_same(t($title), trim($x->query('.//*[' . hs_c('home-action__title') . ']', $a->item(0))->item(0)->textContent));
-            assert_same(t($sub), trim($x->query('.//*[' . hs_c('home-action__sub') . ']', $a->item(0))->item(0)->textContent));
+            assert_same(t($title), trim($x->query('.//*[' . hs_c('svc-tile__title') . ']', $a->item(0))->item(0)->textContent));
+            assert_same(t($sub), trim($x->query('.//*[' . hs_c('svc-tile__sub') . ']', $a->item(0))->item(0)->textContent));
         }
     });
 }
 
-test('home: Emergency stays the third tile, before Health checks and the lab report', function () use ($base) {
+test('home: the service tiles are Channel a doctor, Online channelling, the lab report, then Health checks', function () use ($base) {
     $x = hs_x((new Client($base))->get('index.php')->body);
     $hrefs = [];
-    foreach ($x->query('//*[' . hs_c('home-actions') . ']/a') as $a) $hrefs[] = $a->getAttribute('href');
-    assert_true(str_starts_with($hrefs[2] ?? '', 'tel:'), 'third tile is the emergency call: ' . implode(' ', $hrefs));
-    assert_same(['doctors.php', 'health-checks.php', 'reports.php'], array_slice($hrefs, 3), 'then online channelling, health checks and reports');
+    foreach ($x->query('//*[' . hs_c('svc-tiles') . ']//a') as $a) $hrefs[] = $a->getAttribute('href');
+    assert_same(['doctors.php', 'doctors.php', 'reports.php', 'health-checks.php'], $hrefs);
 });

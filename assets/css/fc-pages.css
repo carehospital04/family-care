@@ -447,7 +447,7 @@
 .doc-hero__actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
 @media (min-width: 40rem) { .doc-hero__row > .shield { --s: 240px; } }
 
-.doctor-book h2 { margin: 0 0 var(--s2); }
+.doctor-book h2 { margin: 0 0 var(--s2); font-size: var(--t-h3); }
 .doctor-book__hint { margin: 0 0 var(--s4); max-width: var(--measure); color: var(--muted); overflow-wrap: anywhere; }
 .doctor-book .btn { max-width: 100%; }
 .date-chips {
@@ -460,9 +460,9 @@
   border-radius: var(--r-md); font-weight: 400;
 }
 .date-chips--rows { grid-template-columns: minmax(0, 1fr); max-width: 40rem; }
-.date-chips--rows .date-chip { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s3); min-height: var(--tap-md); padding: var(--s2) var(--s4); text-align: start; }
+.date-chips--rows .date-chip { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s2); min-height: var(--tap-md); padding: var(--s2) var(--s3); text-align: start; }
 .date-chips--rows .date-chip__top { min-width: 4.5rem; }
-.date-chips--rows .date-chip__sub { flex: 1; }
+.date-chips--rows .date-chip__sub { flex: 1; white-space: nowrap; }
 .date-chip__book { margin-inline-start: auto; padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--red); color: var(--paper); font-size: var(--t-small); font-weight: 700; }
 .date-chip__top { font-size: var(--t-small); font-weight: 700; color: var(--muted); }
 .date-chip__day { font-size: var(--t-lead); font-weight: 800; line-height: max(1.25, var(--lh-min)); }
@@ -475,14 +475,19 @@
 .date-chip.is-off :is(.date-chip__top, .date-chip__day, .date-chip__sub) { color: var(--muted); }
 .date-chip.is-off .date-chip__day { font-weight: 700; }
 
-.doctor-details__grid { display: grid; gap: var(--s6); }
+.doc-layout { display: grid; gap: var(--s6); }
+.doc-main, .doc-book-panel { min-width: 0; }
+.doc-book-panel { padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-raise); }
+.doc-tabs { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin-bottom: var(--s5); border-bottom: 1px solid var(--line); }
+.doc-tabs [role=tab] { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); justify-content: center; font-weight: 700; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.doc-tabs [role=tab]:hover { color: var(--ink); }
+.doc-tabs [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); }
+.doc-panel { display: grid; gap: var(--s6); }
+.doc-panel + .doc-panel { margin-top: var(--s6); }
+.doc-panel[hidden] { display: none; }
 .doctor-details h2 { margin: 0 0 var(--s3); font-size: var(--t-h3); }
 .doctor-times, .doctor-about, .doctor-services, .doctor-education { min-width: 0; }
 .doctor-times, .doctor-about, .doctor-services, .doctor-education { scroll-margin-top: var(--s3); } /* html scroll-padding-top already clears the header */
-.doc-sections { border-bottom: 1px solid var(--line); background: var(--paper); }
-.doc-sections .wrap { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
-.doc-sections a { display: inline-flex; justify-content: center; min-width: var(--tap); align-items: center; min-height: var(--tap); font-weight: 700; color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
-.doc-sections a:hover { border-bottom-color: var(--ink); }
 .doc-chips .chip { cursor: default; text-align: start; overflow-wrap: anywhere; }
 .doc-chips .chip:hover { border-color: var(--line); }
 .doc-list { margin: 0; padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
@@ -491,10 +496,13 @@
 .mini-table th, .mini-table td { padding: var(--s3) 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 .mini-table th { width: 40%; padding-inline-end: var(--s3); font-weight: 700; }
 .mini-table small { display: block; color: var(--muted); font-size: var(--t-small); }
-@media (min-width: 52rem) {
-  .doctor-times, .doctor-about, .doctor-services, .doctor-education { scroll-margin-top: calc(var(--tap) + var(--s3)); } /* plus the sticky section bar */
-  .doc-sections { position: sticky; top: var(--header-compact); z-index: 5; }
-  .doctor-details__grid { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--s8); align-items: start; }
+/* Sticky booking panel beside the tabs. The header is sticky at --header-h; the panel scrolls inside itself when taller than the space left */
+@media (min-width: 64rem) {
+  .doc-book-panel { padding: var(--s5); }
+  .doc-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--s8); align-items: start; }
+  .doc-book-panel { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--header-h, 4.5rem) + 1rem); max-height: calc(100vh - var(--header-h, 4.5rem) - 2rem); overflow: auto; }
+  .doc-main { grid-column: 1; grid-row: 1; }
+}
 }
 
 /* ==========================================================================
@@ -1043,6 +1051,7 @@
 .doc-side__call { margin: var(--s4) 0 0; }
 .doc-side__call a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
 @media (min-width: 64rem) {
+  .doc-book-panel { padding: var(--s5); }
   .doc-layout { grid-template-columns: minmax(0, 1fr) 20rem; }
   .doc-side { position: sticky; top: calc(var(--header-compact) + var(--s5)); }
 }

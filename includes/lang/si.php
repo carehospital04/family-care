@@ -548,6 +548,7 @@ $s = [
     'doctor.experience_one'   => '{n} වසරක පළපුරුද්ද',
     'doctor.experience_other' => '{n} වසරක පළපුරුද්ද',
     'doctor.reg_no'           => 'SLMC ලියාපදිංචි අංකය {no}',
+    'doctor.tab_info'         => 'විස්තර',
     'doctor.sections'         => 'මෙම පිටුවේ',
     'doctor.sec_timings'      => 'වේලාවන්',
     'doctor.sec_services'     => 'සේවා',

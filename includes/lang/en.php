@@ -548,6 +548,7 @@ $s = [
     'doctor.experience_one'   => '{n} year experience',
     'doctor.experience_other' => '{n} years experience',
     'doctor.reg_no'           => 'SLMC Reg. No. {no}',
+    'doctor.tab_info'         => 'Info',
     'doctor.sections'         => 'On this page',
     'doctor.sec_timings'      => 'Timings',
     'doctor.sec_services'     => 'Services',

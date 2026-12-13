@@ -54,14 +54,10 @@ $education = doctor_lines($doc['education'] ?? '');
 $hasBio = trim((string)$doc['bio']) !== '';
 $faqs = doctor_faqs($id);
 $docReviews = testimonials($id);
-$sections = array_filter([
-    'timings' => $schedules ? t('doctor.sec_timings') : null,
-    'about' => $hasBio ? t('doctor.about') : null,
-    'services' => $services ? t('doctor.sec_services') : null,
-    'education' => $education ? t('doctor.sec_education') : null,
-    'faq' => $faqs ? t('doctor.sec_faq') : null,
-    'reviews' => $docReviews ? t('home.reviews_title') : null,
-]);
+$hasInfo = $hasBio || $services || $education || $faqs || $docReviews;
+$hasTimings = $schedules || !$hasInfo; // an empty profile still says the times are unlisted
+$tabbed = $hasInfo && $hasTimings;     // the tablist only when there are two panels to switch between
+$panel = fn(string $k): string => $tabbed ? ' id="doc-panel-' . $k . '" role="tabpanel" aria-labelledby="doc-tab-' . $k . '"' : '';
 
 $firstOpen = current(array_filter($chips, fn($c) => $c['state'] === 'open')) ?: null;
 $address = trim(setting('address'));
@@ -104,16 +100,10 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
-<?php if (count($sections) >= 2): ?>
-<nav class="doc-sections" aria-label="<?= e(t('doctor.sections')) ?>">
-  <div class="wrap">
-    <?php foreach ($sections as $k => $label): ?><a href="#<?= $k ?>"><?= e($label) ?></a><?php endforeach; ?>
-  </div>
-</nav>
-<?php endif; ?>
 
-<section class="section doctor-book" aria-labelledby="doctor-book-title">
-  <div class="wrap">
+<div class="section">
+<div class="wrap doc-layout">
+<aside class="doc-book-panel doctor-book" aria-labelledby="doctor-book-title">
   <?php if ($walkin): ?>
     <h2 id="doctor-book-title"><?= e(t('doctor.walk_in_title')) ?></h2>
     <p class="doctor-book__hint"><?= e(t('doctor.walk_in_text')) ?></p>
@@ -153,28 +143,17 @@ require __DIR__ . '/includes/header.php';
       <?php endif; ?>
     <?php endif; ?>
   <?php endif; ?>
-  </div>
-</section>
+</aside>
 
-<section class="section doctor-details">
-  <div class="wrap doctor-details__grid">
-    <div class="doctor-times" id="timings">
-      <h2><?= e(t($walkin ? 'doctor.duty' : 'doctor.weekly')) ?></h2>
-      <?php if (!$schedules): ?>
-        <p class="doctor-times__none"><?= e(t_phone('doctor.times_unlisted', setting('phone'))) ?></p>
-      <?php else: ?>
-        <table class="mini-table">
-          <tbody>
-          <?php foreach ($byDay as $wd => $rows): $rooms = array_unique(array_filter(array_map(fn($s) => trim((string)$s['room']), $rows))); ?>
-            <tr>
-              <th scope="row"><?= e(t('day_' . $wd)) ?></th>
-              <td><?= e(implode(', ', array_map($range, $rows))) ?><?= $rooms ? '<small>' . e(implode(', ', $rooms)) . '</small>' : '' ?></td>
-            </tr>
-          <?php endforeach; ?>
-          </tbody>
-        </table>
-      <?php endif; ?>
-    </div>
+<div class="doc-main">
+<?php if ($tabbed): ?>
+  <div class="doc-tabs" role="tablist" aria-label="<?= e(t('doctor.sections')) ?>">
+    <a role="tab" id="doc-tab-info" href="#doc-panel-info" aria-controls="doc-panel-info" aria-selected="true"><?= e(t('doctor.tab_info')) ?></a>
+    <a role="tab" id="doc-tab-timings" href="#doc-panel-timings" aria-controls="doc-panel-timings" aria-selected="false"><?= e(t('doctor.sec_timings')) ?></a>
+  </div>
+<?php endif; ?>
+<?php if ($hasInfo): ?>
+  <div class="doc-panel doctor-details"<?= $panel('info') ?>>
     <?php if ($hasBio): ?>
       <div class="doctor-about" id="about">
         <h2><?= e(t('doctor.about')) ?></h2>
@@ -210,5 +189,30 @@ require __DIR__ . '/includes/header.php';
       </div>
     <?php endif; ?>
   </div>
-</section>
+<?php endif; ?>
+<?php if ($hasTimings): ?>
+  <div class="doc-panel doctor-details"<?= $panel('timings') ?>>
+    <div class="doctor-times" id="timings">
+      <h2><?= e(t($walkin ? 'doctor.duty' : 'doctor.weekly')) ?></h2>
+      <?php if (!$schedules): ?>
+        <p class="doctor-times__none"><?= e(t_phone('doctor.times_unlisted', setting('phone'))) ?></p>
+      <?php else: ?>
+        <table class="mini-table">
+          <tbody>
+          <?php foreach ($byDay as $wd => $rows): $rooms = array_unique(array_filter(array_map(fn($s) => trim((string)$s['room']), $rows))); ?>
+            <tr>
+              <th scope="row"><?= e(t('day_' . $wd)) ?></th>
+              <td><?= e(implode(', ', array_map($range, $rows))) ?><?= $rooms ? '<small>' . e(implode(', ', $rooms)) . '</small>' : '' ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      <?php endif; ?>
+    </div>
+  </div>
+<?php endif; ?>
+</div>
+</div>
+</div>
+</div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

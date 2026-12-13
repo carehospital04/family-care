@@ -910,3 +910,33 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('click', function (e) { if (!input.form.contains(e.target)) close(); });
   });
 });
+
+// Doctor profile tabs (doctor.php): the server prints a tablist of links and every panel (all visible without
+// JavaScript). Here one panel shows at a time; arrow keys, Home and End move between tabs, and a link to
+// something inside a hidden panel (#timings) opens its tab.
+document.addEventListener('DOMContentLoaded', function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.doc-tabs [role=tab]'));
+  if (tabs.length < 2) return;
+  function panel(t) { return document.getElementById(t.getAttribute('aria-controls')); }
+  function show(t, focus) {
+    tabs.forEach(function (x) {
+      x.setAttribute('aria-selected', x === t ? 'true' : 'false'); x.tabIndex = x === t ? 0 : -1; panel(x).hidden = x !== t;
+    });
+    if (focus) t.focus();
+  }
+  function fromHash() {
+    var el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!el) return;
+    tabs.forEach(function (t) { if (panel(t).contains(el)) { show(t); el.scrollIntoView(); } });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function (e) { e.preventDefault(); show(t); });
+    t.addEventListener('keydown', function (e) {
+      var k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (k === undefined) return;
+      e.preventDefault(); show(tabs[(k + tabs.length) % tabs.length], true);
+    });
+  });
+  show(tabs[0]); fromHash();
+  window.addEventListener('hashchange', fromHash);
+});

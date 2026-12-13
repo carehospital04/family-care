@@ -544,3 +544,63 @@ test('doctors.php: night hero with an aria-hidden svg, H1 and search; quick stri
         if (str_contains(squash($li), 'Walk in to the OPD')) assert_not_contains(squash($li), 'Channel now');
     }
 });
+
+/* ---------- Doctor profile (doctor.php): the booking panel and the tabs ---------- */
+$profile = function (string $name, string $q = '') use ($http) {
+    $id = (int)db()->query("SELECT id FROM doctors WHERE name = " . db()->quote($name))->fetchColumn();
+    return [$id, page_xpath($http->get("doctor.php?id=$id$q")->body)];
+};
+
+test('a channelling doctor: doc-layout holds doc-main and the booking aside with the date chips and their Book links', function () use ($profile, $demo) {
+    [$id, $x] = $profile($demo);
+    assert_same(1, $x->query('//div[' . cls('doc-layout') . ']/div[' . cls('doc-main') . ']')->length);
+    $aside = $x->query('//div[' . cls('doc-layout') . ']/aside[' . cls('doc-book-panel') . '][@aria-labelledby="doctor-book-title"]')->item(0);
+    assert_true($aside !== null, 'aside');
+    assert_true($x->query('.//ul[@id="dates"]/li', $aside)->length >= 1, 'chips');
+    assert_true($x->query('.//a[contains(@href,"book.php?doctor=' . $id . '&date=")]', $aside)->length >= 1, 'Book link');
+});
+
+test('a walk-in doctor: the panel shows the OPD link and no chips', function () use ($profile) {
+    [, $x] = $profile('Dr. V.P. Gamage');
+    $aside = $x->query('//aside[' . cls('doc-book-panel') . ']')->item(0);
+    assert_same(1, $x->query('.//a[@href="opd.php"]', $aside)->length);
+    assert_same(0, $x->query('.//ul[@id="dates"]', $aside)->length);
+});
+
+test('a doctor with no open dates: the panel has the fallback text and a Call button', function () use ($profile, $demo) {
+    $id = (int)db()->query("SELECT id FROM doctors WHERE name = '$demo'")->fetchColumn();
+    // Window of today only, and the clinic moved to another weekday: it has times, but nothing to book
+    $saved = db()->query("SELECT id, weekday FROM schedules WHERE doctor_id = $id")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $other = (weekday_of(date('Y-m-d')) + 1) % 7;
+    db()->exec("UPDATE schedules SET weekday = $other WHERE doctor_id = $id");
+    db()->prepare('UPDATE settings SET svalue = ? WHERE skey = ?')->execute(['0', 'booking_days_ahead']);
+    try {
+        [, $x] = $profile($demo);
+    } finally {
+        db()->prepare('UPDATE settings SET svalue = ? WHERE skey = ?')->execute(['30', 'booking_days_ahead']);
+        foreach ($saved as $sid => $wd) db()->exec("UPDATE schedules SET weekday = $wd WHERE id = $sid");
+    }
+    $aside = $x->query('//aside[' . cls('doc-book-panel') . ']')->item(0);
+    assert_same(0, $x->query('.//ul[@id="dates"]', $aside)->length);
+    assert_true($x->query('.//a[starts-with(@href,"tel:")]', $aside)->length >= 1, 'Call button');
+    assert_contains(squash($aside), 'No open sessions');
+});
+
+test('the tablist is there only with two panels, and no panel carries hidden in the server HTML', function () use ($profile, $demo) {
+    // Gamage: timings only, no bio, so a plain panel and no tablist
+    [, $x] = $profile('Dr. V.P. Gamage');
+    assert_same(0, $x->query('//*[@role="tablist"]')->length);
+    assert_same(1, $x->query('//*[@id="timings"]')->length);
+    // The demo doctor has timings and a bio: two tabs, both panels printed, none hidden
+    [, $x] = $profile($demo);
+    assert_same(1, $x->query('//*[@role="tablist"]')->length);
+    assert_same(2, $x->query('//*[@role="tablist"]//*[@role="tab"]')->length);
+    $panels = $x->query('//*[@role="tabpanel"]');
+    assert_same(2, $panels->length);
+    foreach ($panels as $p) assert_true(!$p->hasAttribute('hidden'), 'panel hidden');
+    foreach ($x->query('//*[@role="tab"]') as $t) {
+        $p = $x->query('//*[@id="' . $t->getAttribute('aria-controls') . '"]')->item(0);
+        assert_same($t->getAttribute('id'), $p->getAttribute('aria-labelledby'));
+    }
+    assert_same(1, $x->query('//*[@id="doc-panel-timings"]//*[@id="timings"]')->length);
+});

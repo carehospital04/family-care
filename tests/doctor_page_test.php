@@ -149,14 +149,14 @@ test('doctor_lines trims, drops blanks and stops at 30', function () {
     assert_same(30, count(doctor_lines(implode("\n", range(1, 40)))));
 });
 
-test('a doctor with all details shows experience, SLMC number, section bar, service chips and education', function () use ($web, $demoId) {
+test('a doctor with all details shows experience, SLMC number, tabs, service chips and education', function () use ($web, $demoId) {
     db()->prepare('UPDATE doctors SET experience_years = 12, reg_no = ?, services = ?, education = ?, bio = ? WHERE id = ?')
         ->execute(['12345', "Scaling\nRoot canal", "MBBS (Colombo)\nMD", 'About text', $demoId]);
     $r = $web->get("doctor.php?id=$demoId");
     assert_contains($r->body, '12 years experience');
     assert_contains($r->body, 'SLMC Reg. No. 12345');
+    assert_contains($r->body, 'role="tablist"');
     foreach (['about', 'timings', 'services', 'education'] as $k) {
-        assert_contains($r->body, 'href="#' . $k . '"');
         assert_contains($r->body, 'id="' . $k . '"');
     }
     assert_contains($r->body, '<li class="chip">Root canal</li>');
@@ -211,7 +211,7 @@ test('experience 0 renders no experience line, and the section bar needs two sec
     db()->prepare('UPDATE doctors SET experience_years = 0 WHERE id = ?')->execute([$demoId]);
     assert_not_contains($web->get("doctor.php?id=$demoId")->body, 'experience');
     $id = doc_id('Dr. V.P. Gamage');
-    assert_not_contains($web->get("doctor.php?id=$id")->body, 'class="doc-sections"');
+    assert_not_contains($web->get("doctor.php?id=$id")->body, 'role="tablist"');
 });
 
 test('portal: after an error the typed qualifications and bio stay, and an array POST prints no "Array"', function () use ($base, $seed) {

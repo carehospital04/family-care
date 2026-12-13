@@ -164,7 +164,6 @@
 /* ---------- Section heads: the heading, and a "See all" link on the same line when it fits ---------- */
 .home-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s5); margin-bottom: var(--s4); }
 .home-head h2 { margin: 0; }
-.home-head__link { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
 
 /* ---------- Doctor tiles (home carousel, doctors.php, specialty.php): shield, name and specialty, today's state, then Book or Call.
    .doc-tile--card (carousel) and .doc-card (directory) are cards, below. ---------- */
@@ -237,7 +236,8 @@
 @media (max-width: 63.99rem) { .doc-card__actions > :first-child { margin-top: var(--s3); } } /* the directory wraps its buttons in a display:contents div, so the + rule above cannot match */
 @media (hover: hover) {
   :is(.doc-tile--card, .doc-card):hover > .shield { transform: translateY(-2px) rotate(4deg); } /* the avatar wrapper, never .btn */
-  .doc-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-raise); }
+  .doc-card:hover { box-shadow: var(--shadow-raise); }
+  @media (prefers-reduced-motion: no-preference) { .doc-card:hover { transform: translateY(-2px); } }
 }
 :is(.doc-tile--card, .doc-card):has(:focus-visible) > .shield { transform: translateY(-2px) rotate(4deg); }
 .carousel__nav { display: none; justify-content: flex-end; gap: var(--s2); }
@@ -384,7 +384,7 @@
 .dir-filters .chip { text-align: start; }
 
 /* Night hero, quick strip and the row cards (doctors.php only; the home carousel cards stay as they are) */
-.dir-hero { position: relative; overflow: hidden; border-radius: 0 0 var(--r-panel) var(--r-panel); }
+.dir-hero { position: relative; border-radius: 0 0 var(--r-panel) var(--r-panel); }
 .dir-hero .wrap { position: relative; }
 .dir-hero .lead { margin-bottom: var(--s4); }
 .dir-hero .home-search { margin-bottom: 0; }
@@ -400,12 +400,12 @@
 .doc-card__fee { margin: var(--s1) 0 0; font-weight: 700; }
 .doc-card__duty { margin: var(--s1) 0 0; color: var(--green); font-size: var(--t-small); font-weight: 700; }
 @media (min-width: 64rem) {
-  .dir-grid { grid-template-columns: minmax(0, 1fr); }
-  .doc-card { display: grid; grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.2fr) auto; align-items: center; gap: var(--s4); }
-  .doc-card > .shield { --s: 64px; margin-bottom: 0; }
-  .doc-card__meta { display: block; }
-  .doc-card__actions { display: flex; flex-direction: column; gap: var(--s2); align-self: center; min-width: 11rem; }
-  .doc-card__actions .doc-tile__action { margin-top: 0; }
+  #doctors-list.dir-grid { grid-template-columns: minmax(0, 1fr); }
+  #doctors-list .doc-card { display: grid; grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.2fr) auto; align-items: center; gap: var(--s4); }
+  #doctors-list .doc-card > .shield { --s: 64px; margin-bottom: 0; }
+  #doctors-list .doc-card__meta { display: block; }
+  #doctors-list .doc-card__actions { display: flex; flex-direction: column; gap: var(--s2); align-self: center; min-width: 11rem; }
+  #doctors-list .doc-card__actions .doc-tile__action { margin-top: 0; }
 }
 
 .dir-faq { margin-top: var(--s8); }
@@ -460,7 +460,7 @@
   border-radius: var(--r-md); font-weight: 400;
 }
 .date-chips--rows { grid-template-columns: minmax(0, 1fr); max-width: 40rem; }
-.date-chips--rows .date-chip { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s2); min-height: var(--tap-md); padding: var(--s2) var(--s3); text-align: start; }
+.date-chips--rows .date-chip { flex-wrap: wrap; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s2); min-height: var(--tap-md); padding: var(--s2) var(--s3); text-align: start; }
 .date-chips--rows .date-chip__top { min-width: 4.5rem; }
 .date-chips--rows .date-chip__sub { flex: 1; white-space: nowrap; }
 .date-chip__book { margin-inline-start: auto; padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--red); color: var(--paper); font-size: var(--t-small); font-weight: 700; }
@@ -479,9 +479,9 @@
 .doc-main, .doc-book-panel { min-width: 0; }
 .doc-book-panel { padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-raise); }
 .doc-tabs { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin-bottom: var(--s5); border-bottom: 1px solid var(--line); }
-.doc-tabs [role=tab] { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); justify-content: center; font-weight: 700; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
-.doc-tabs [role=tab]:hover { color: var(--ink); }
-.doc-tabs [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); }
+.doc-tabs a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); justify-content: center; font-weight: 700; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.doc-tabs a:hover { color: var(--ink); }
+.doc-tabs a[aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); }
 .doc-panel { display: grid; gap: var(--s6); }
 .doc-panel + .doc-panel { margin-top: var(--s6); }
 .doc-panel[hidden] { display: none; }

@@ -301,22 +301,22 @@ async function homeSections() {
   };
   const settle = async page => { // the track has stopped moving
     await page.waitForFunction(() => {
-      const t = document.querySelector('.carousel__track');
+      const t = document.querySelector('#doctor-track');
       const now = t.scrollLeft, last = window.__sl;
       window.__sl = now;
       return last === now;
     }, null, { polling: 120 });
-    return page.evaluate(() => { window.__sl = undefined; return document.querySelector('.carousel__track').scrollLeft; });
+    return page.evaluate(() => { window.__sl = undefined; return document.querySelector('#doctor-track').scrollLeft; });
   };
 
   let { ctx, page, errors } = await open({});
   const info = await page.evaluate(() => {
-    const t = document.querySelector('.carousel__track');
+    const t = document.querySelector('#doctor-track');
     const li = t.children;
     return { n: li.length, step: li.length > 1 ? li[1].offsetLeft - li[0].offsetLeft : 0, over: t.scrollWidth > t.clientWidth + 1 };
   });
   if (check(info.n > 1 && info.over, 'carousel', `needs overflowing cards at 900 px: ${JSON.stringify(info)}`)) {
-    const prev = page.locator('.carousel__prev'), next = page.locator('.carousel__next');
+    const prev = page.locator('[aria-controls="doctor-track"].carousel__prev'), next = page.locator('[aria-controls="doctor-track"].carousel__next');
     check(await prev.isDisabled() && await next.isEnabled(), 'carousel ends', 'at the start prev should be disabled and next enabled');
     await next.click();
     let left = await settle(page);
@@ -328,12 +328,12 @@ async function homeSections() {
     check(Math.abs(left) <= 8, 'carousel step', `prev with Enter left the track at ${left}px`);
     for (let i = 0; i < info.n + 1 && await next.isEnabled(); i++) { await next.click(); await settle(page); }
     check(await next.isDisabled() && await prev.isEnabled(), 'carousel ends', 'at the end next should be disabled and prev enabled');
-    check(await page.evaluate(() => { const t = document.querySelector('.carousel__track'); return t.scrollLeft >= t.scrollWidth - t.clientWidth - 2; }), 'carousel ends', 'next went disabled before the last card');
-    await page.evaluate(() => document.querySelector('.carousel__track').scrollTo(0, 0));
+    check(await page.evaluate(() => { const t = document.querySelector('#doctor-track'); return t.scrollLeft >= t.scrollWidth - t.clientWidth - 2; }), 'carousel ends', 'next went disabled before the last card');
+    await page.evaluate(() => document.querySelector('#doctor-track').scrollTo(0, 0));
     await settle(page);
 
     // (d) Tab from the heading
-    const want = await page.$$eval('.carousel__track .doc-tile__action', a => a.map(x => x.getAttribute('href')));
+    const want = await page.$$eval('#doctor-track .doc-tile__action', a => a.map(x => x.getAttribute('href')));
     await page.evaluate(() => { const h = document.getElementById('specialists-title'); h.tabIndex = -1; h.focus(); });
     const seen = [];
     for (let i = 0; i < want.length * 2 + 4; i++) {
@@ -345,34 +345,32 @@ async function homeSections() {
   }
 
   // (c) a single doctor: every card fits, both buttons go
-  await page.evaluate(() => { const t = document.querySelector('.carousel__track'); while (t.children.length > 1) t.lastElementChild.remove(); window.dispatchEvent(new Event('resize')); });
-  await page.waitForFunction(() => [...document.querySelectorAll('.carousel__prev, .carousel__next')].every(b => b.hidden && getComputedStyle(b).display === 'none'));
+  await page.evaluate(() => { const t = document.querySelector('#doctor-track'); while (t.children.length > 1) t.lastElementChild.remove(); window.dispatchEvent(new Event('resize')); });
+  await page.waitForFunction(() => [...document.querySelectorAll('[aria-controls="doctor-track"]')].every(b => b.hidden && getComputedStyle(b).display === 'none'));
   check(errors.length === 0, 'carousel single', `script errors: ${errors.join('; ')}`);
   await ctx.close();
 
-  // (g) the tile inverts
+  // (g) the specialty circle's badge border turns ink on hover and focus
   ({ ctx, page } = await open({}));
-  const tile = page.locator('.spec-tile').first();
+  const tile = page.locator('.spec-circle').first();
   await tile.scrollIntoViewIfNeeded();
-  const colours = await page.evaluate(() => { const p = document.createElement('i'); document.body.append(p); const c = v => { p.style.color = `var(${v})`; return getComputedStyle(p).color; }; const r = { ink: c('--ink'), paper: c('--paper') }; p.remove(); return r; });
-  const read = () => tile.evaluate(t => ({ bg: getComputedStyle(t).backgroundColor, fg: getComputedStyle(t).color, badge: getComputedStyle(t.querySelector('.spec-tile__badge')).backgroundColor,
-    icon: getComputedStyle(t.querySelector('.spec-tile__badge')).color, size: (b => `${b.width}x${b.height}`)(t.querySelector('.spec-tile__badge .icon').getBoundingClientRect()), ty: new DOMMatrix(getComputedStyle(t).transform).m42 }));
+  const colours = await page.evaluate(() => { const p = document.createElement('i'); document.body.append(p); p.style.color = 'var(--ink)'; const r = { ink: getComputedStyle(p).color }; p.remove(); return r; });
+  const read = () => tile.evaluate(t => { const b = getComputedStyle(t.querySelector('.spec-circle__badge')); return { border: b.borderTopColor, ty: new DOMMatrix(b.transform).m42 }; });
   await tile.hover();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.spec-tile')).transform.endsWith(', -2)') || getComputedStyle(document.querySelector('.spec-tile')).transform === 'matrix(1, 0, 0, 1, 0, -2)');
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(450);
   let r = await read();
-  check(r.bg === colours.ink && r.fg === colours.paper && r.badge === colours.paper && r.icon === colours.ink && r.size === '24x24' && Math.abs(r.ty + 2) < 0.1, 'spec tile hover', `${JSON.stringify(r)} vs ${JSON.stringify(colours)}`);
+  check(r.border === colours.ink && Math.abs(r.ty + 2) < 0.1, 'spec circle hover', `${JSON.stringify(r)} vs ${JSON.stringify(colours)}`);
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(350);
-  await page.evaluate(() => document.querySelector('.spec-tile').focus());
+  await page.waitForTimeout(450);
+  await page.evaluate(() => document.querySelector('.spec-circle').focus());
   await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); // a keyboard focus, so :focus-visible matches
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(450);
   r = await read();
-  check(r.bg === colours.ink && r.fg === colours.paper && r.badge === colours.paper, 'spec tile focus', `${JSON.stringify(r)}`);
+  check(r.border === colours.ink, 'spec circle focus', `${JSON.stringify(r)}`);
 
   // the avatar tilts on keyboard focus of the Book link too
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
-  await page.locator('.carousel__track .doc-tile__action').first().scrollIntoViewIfNeeded();
+  await page.locator('#doctor-track .doc-tile__action').first().scrollIntoViewIfNeeded();
   await page.keyboard.press('Tab'); // from the page start, tab until a Book link has focus
   for (let i = 0; i < 80 && !(await page.evaluate(() => document.activeElement.classList.contains('doc-tile__action'))); i++) await page.keyboard.press('Tab');
   await page.waitForTimeout(350);

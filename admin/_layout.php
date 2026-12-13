@@ -17,7 +17,7 @@ function admin_header(string $title, string $active = ''): void
         ],
         'Laboratory' => [
             'lab_orders'   => ['lab_orders.php', 'Lab orders & bills'],
-            'lab_tests'    => ['lab_tests.php', 'Lab test prices'],
+            'lab_tests'    => ['lab_tests.php', 'Lab tests'],
             'lab_reports'  => ['lab_reports.php', 'Lab reports'],
         ],
         'Patients' => [

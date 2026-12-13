@@ -18,6 +18,7 @@ $st = db()->prepare('SELECT i.*, p.name AS patient_name, p.phone, p.patient_no, 
     WHERE ' . implode(' AND ', $where) . ' ORDER BY i.id DESC LIMIT 200');
 $st->execute($args);
 $rows = $st->fetchAll();
+$canResults = admin_can('lab_result.php', current_admin()['role']);
 $canInvoice = admin_can('invoice.php', current_admin()['role']); // the lab login sees orders, reception prints the bills
 admin_header('Lab orders & bills', 'lab_orders');
 ?>
@@ -40,7 +41,7 @@ admin_header('Lab orders & bills', 'lab_orders');
         <td data-label="Tests"><?= e(implode(', ', array_column($items, 'description'))) ?></td>
         <td data-label="Doctor"><?= e((string)$r['doctor_name']) ?></td>
         <td data-label="Payment"><span class="badge badge--<?= e($r['status']) ?>"><?= e(INVOICE_STATUSES[$r['status']] ?? '') ?></span><br><small><?= e(money($r['paid'])) ?> of <?= e(money($r['total'])) ?></small></td>
-        <td data-label="Report"><?php if ((int)$r['reports'] > 0): ?><span class="badge badge--completed">Uploaded</span><?php elseif (admin_can('lab_reports.php', current_admin()['role'])): ?><a class="btn btn--ghost btn--small" href="lab_reports.php?invoice=<?= (int)$r['id'] ?>">Upload report</a><?php else: ?>–<?php endif; ?></td></tr>
+        <td data-label="Report"><?php if ($canResults && $r['status'] !== 'void'): ?><a class="btn btn--<?= $r['results_at'] ? 'ghost' : 'navy' ?> btn--small" href="lab_result.php?invoice=<?= (int)$r['id'] ?>"><?= $r['results_at'] ? 'Results and print' : 'Type results' ?></a><br><?php endif; ?><?php if ((int)$r['reports'] > 0): ?><span class="badge badge--completed">PDF online</span><?php elseif (admin_can('lab_reports.php', current_admin()['role'])): ?><a class="btn btn--ghost btn--small" href="lab_reports.php?invoice=<?= (int)$r['id'] ?>">Upload PDF</a><?php else: ?>–<?php endif; ?></td></tr>
     <?php endforeach; ?></tbody>
   </table></div>
   <?php endif; ?>

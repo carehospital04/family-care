@@ -251,6 +251,81 @@ function lab_tests(bool $activeOnly = true): array
     return db()->query('SELECT * FROM lab_tests' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY sort_order, name')->fetchAll();
 }
 
+/** The result lines of one lab test (lab_test_params), in print order */
+function lab_test_params(int $testId): array
+{
+    $st = db()->prepare('SELECT * FROM lab_test_params WHERE lab_test_id = ? ORDER BY sort_order, id');
+    $st->execute([$testId]);
+    return $st->fetchAll();
+}
+
+/** The saved results of a lab invoice, in print order */
+function lab_results(int $invoiceId): array
+{
+    $st = db()->prepare('SELECT * FROM lab_results WHERE invoice_id = ? ORDER BY sort_order, id');
+    $st->execute([$invoiceId]);
+    return $st->fetchAll();
+}
+
+/**
+ * A normal range as typed ("70 - 140", "< 200", "> 40", "up to 5") read into [low, high]; null for a side with no
+ * limit. [null, null] when it is words ("Negative"), so nothing is flagged.
+ */
+function lab_range_limits(string $range): array
+{
+    $r = str_replace([',', '–', '—'], ['', '-', '-'], strtolower(trim($range, " ()\t")));
+    $n = '(\d+(?:\.\d+)?)';
+    if (preg_match("/^$n\s*-\s*$n$/", $r, $m)) return [(float)$m[1], (float)$m[2]];
+    if (preg_match("/^(?:<|<=|≤|up to|below|less than)\s*$n$/u", $r, $m)) return [null, (float)$m[1]];
+    if (preg_match("/^(?:>|>=|≥|above|more than)\s*$n$/u", $r, $m)) return [(float)$m[1], null];
+    return [null, null];
+}
+
+/** 'H' above the normal range, 'L' below it, '' inside it or when the value or range is not a plain number */
+function lab_flag(string $value, string $range): string
+{
+    $v = str_replace(',', '', trim($value));
+    if (!is_numeric($v)) return '';
+    [$low, $high] = lab_range_limits($range);
+    if ($high !== null && (float)$v > $high) return 'H';
+    if ($low !== null && (float)$v < $low) return 'L';
+    return '';
+}
+
+/**
+ * Save the results of a lab invoice: $values[param id] = typed value, for every result line of every test on it.
+ * The line's name, unit and range are copied in. Returns an error message, or null when saved.
+ */
+function save_lab_results(int $invoiceId, array $values): ?string
+{
+    $inv = get_invoice($invoiceId);
+    if (!$inv || $inv['kind'] !== 'lab') return 'That lab order was not found.';
+    if ($inv['status'] === 'void') return 'That lab invoice is cancelled.';
+    $rows = [];
+    foreach (invoice_items($invoiceId) as $it) {
+        $params = $it['lab_test_id'] ? lab_test_params((int)$it['lab_test_id']) : [];
+        if (!$params) return '"' . $it['description'] . '" has no result lines yet. Add them in Lab tests first.';
+        foreach ($params as $p) {
+            $v = trim(mb_substr((string)($values[$p['id']] ?? ''), 0, 60));
+            if ($v === '') return 'Enter the result for ' . $p['name'] . ' (' . $it['description'] . ').';
+            $rows[] = [$it['description'], $p['name'], $p['detail'], $p['unit'], $p['ref_range'], $v];
+        }
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM lab_results WHERE invoice_id = ?')->execute([$invoiceId]);
+        $ins = $pdo->prepare('INSERT INTO lab_results (invoice_id, test_name, name, detail, unit, ref_range, value, sort_order) VALUES (?,?,?,?,?,?,?,?)');
+        foreach ($rows as $i => $r) $ins->execute([$invoiceId, ...$r, $i]);
+        $pdo->prepare('UPDATE invoices SET results_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $invoiceId]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    return null;
+}
+
 /**
  * A lab invoice for the tests the doctor wrote on the slip. $testIds: lab_tests ids; $doctorId: the doctor who asked for them.
  * @return int|string the invoice id, or an error

@@ -79,7 +79,7 @@ admin_header($p['name'], 'reception');
 <section class="panel" id="lab">
   <h2>Add lab tests (from the doctor's slip)</h2>
   <?php if (!$tests): ?>
-    <p class="muted">No lab tests yet. The lab or the main admin adds them with their prices in <a href="lab_tests.php">Lab test prices</a>.</p>
+    <p class="muted">No lab tests yet. The lab or the main admin adds them with their prices in <a href="lab_tests.php">Lab tests</a>.</p>
   <?php else: ?>
   <form method="post">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="lab">

@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Pins the schema version (DB_SCHEMA_VERSION, now 23): fresh databases have it, and an older database keeps its data when upgraded.
+// Pins the schema version (DB_SCHEMA_VERSION, now 24): fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
@@ -249,4 +249,16 @@ test('v23 adds the patient number count (next new patient 027941 on a fresh site
     db_migrate_v23($pdo);
     assert_same((int)$was, (int)$pdo->query("SELECT value FROM counters WHERE name = 'patient_no'")->fetchColumn());
     assert_same('23', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
+});
+
+test('v24 adds lab result lines, lab results, invoices.results_at and the letterhead settings, version 24, harmless twice', function () {
+    $pdo = db();
+    db_migrate_v24($pdo);
+    db_migrate_v24($pdo);
+    assert_true(db_has_column($pdo, 'invoices', 'results_at'));
+    assert_same(0, (int)$pdo->query('SELECT COUNT(*) FROM lab_results')->fetchColumn());
+    assert_same('F.C.H LABORATORY', $pdo->query("SELECT svalue FROM settings WHERE skey = 'lh_name'")->fetchColumn());
+    assert_same(1, (int)$pdo->query("SELECT COUNT(*) FROM settings WHERE skey = 'lh_top_mm'")->fetchColumn());
+    assert_same('', $pdo->query("SELECT svalue FROM settings WHERE skey = 'lab_phone'")->fetchColumn(), 'the website footer lab phone is left alone');
+    assert_same('24', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
 });

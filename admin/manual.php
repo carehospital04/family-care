@@ -125,7 +125,7 @@ admin_header('User manual', 'manual');
 <section class="panel" id="lab">
   <h2>5. Laboratory: test prices, lab bills and reports</h2>
   <h3>Set the test prices (lab or main admin)</h3>
-  <p>In <a href="lab_tests.php">Laboratory → Lab test prices</a>, add each test with its name and price. Each name can be in the list only once. A new price is used for new bills; bills already made keep the price they had, even if a test is removed.</p>
+  <p>In <a href="lab_tests.php">Laboratory → Lab tests</a>, add each test with its name and price. Each name can be in the list only once. A new price is used for new bills; bills already made keep the price they had, even if a test is removed.</p>
   <h3>Make a lab bill (reception)</h3>
   <ol>
     <li>The doctor writes the tests on the slip. The patient comes back to reception.</li>
@@ -134,6 +134,14 @@ admin_header('User manual', 'manual');
   </ol>
   <h3>Lab orders</h3>
   <p><a href="lab_orders.php">Lab orders &amp; bills</a> lists every lab bill with its payment state and whether a report is uploaded. Use the filter to find unpaid or waiting ones.</p>
+  <h3>Type the results and print the report (lab)</h3>
+  <ol>
+    <li>Once for each test: in <a href="lab_tests.php">Lab tests</a> press <strong>Edit</strong> and add its <strong>result lines</strong>: the name (for example PPBS), a line under it if wanted (Postprandial plasma glucose), the unit (mg/dL) and the normal range (70 - 140, &lt; 200 or &gt; 40).</li>
+    <li>In <a href="lab_orders.php">Lab orders &amp; bills</a> press <strong>Type results</strong>, type each value and press <strong>Save results</strong>. A value above the range prints with <strong>H</strong>, below it with <strong>L</strong>.</li>
+    <li><strong>Print on letterhead paper</strong>: put the hospital's printed report paper in the printer. The top and bottom stay blank for the printed head and footer. If it prints too high or low, the main admin changes the blank space in Hospital settings (Lab report: blank space at the top / bottom).</li>
+    <li><strong>PDF with letterhead</strong>: the same report with the letterhead drawn in. Choose <strong>Save as PDF</strong> as the printer to send it, or to put it online below.</li>
+    <li>In the print box keep paper <strong>A4</strong>, scale <strong>100% (Default)</strong> and margins <strong>Default</strong>.</li>
+  </ol>
   <h3>Upload a report (lab)</h3>
   <ol>
     <li>In <a href="lab_reports.php">Lab reports</a>, choose the lab order, check the patient name, mobile and test name, and upload the <strong>PDF</strong>.</li>

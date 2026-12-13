@@ -29,6 +29,9 @@ if (is_post()) {
     } elseif ($action === 'prices') {
         $err = set_invoice_prices($id, array_map('strval', (array)($_POST['price'] ?? [])));
         flash($err ? 'error' : 'success', $err ?? 'Prices changed. The invoice total is updated.');
+    } elseif ($action === 'patient_no' && $inv['patient_id']) {
+        $err = set_patient_no((int)$inv['patient_id'], (string)($_POST['patient_no'] ?? ''));
+        flash($err ? 'error' : 'success', $err ?? 'Patient no. saved.');
     } elseif ($action === 'pay') {
         $amount = (float)str_replace(',', '', (string)($_POST['amount'] ?? ''));
         $err = add_payment($id, $amount, (string)($_POST['method'] ?? ''), (int)$me['id']);
@@ -111,6 +114,14 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
     <div><dt>Age</dt><dd><?= $inv['age'] !== null ? (int)$inv['age'] : '–' ?></dd></div>
     <?php if ($inv['printed_at']): ?><div><dt>Last printed</dt><dd><?= e(date('d M Y, g.i a', strtotime($inv['printed_at']))) ?></dd></div><?php endif; ?>
   </dl>
+  <?php if ($inv['patient_id']): ?>
+  <form method="post" class="row-gap">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="patient_no">
+    <label>Patient no. <input name="patient_no" required maxlength="12" autocomplete="off" value="<?= e((string)$inv['patient_no']) ?>"></label>
+    <button class="btn btn--navy btn--small" type="submit">Save patient no.</button>
+    <small class="muted">This changes the number on all of this patient's invoices, slips and reports.</small>
+  </form>
+  <?php endif; ?>
   <div class="table-scroll">
   <table class="table">
     <thead><tr><th>Item</th><th>Amount</th></tr></thead>

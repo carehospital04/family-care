@@ -57,6 +57,23 @@ function find_or_create_patient(array $p): array
     return get_patient($id);
 }
 
+/** Reception changes a patient's number (from the invoice page). Returns an error message, or null when saved. */
+function set_patient_no(int $patientId, string $no): ?string
+{
+    $no = strtoupper(trim($no));
+    if (!preg_match('~^[A-Z0-9/-]{1,12}$~', $no)) return 'Enter the patient no. with letters, numbers, - or /, up to 12 characters.';
+    $taken = "Patient no. $no is already given to another patient.";
+    $st = db()->prepare('SELECT COUNT(*) FROM patients WHERE UPPER(patient_no) = ? AND id <> ?');
+    $st->execute([$no, $patientId]);
+    if ((int)$st->fetchColumn() > 0) return $taken;
+    try {
+        db()->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([$no, $patientId]);
+    } catch (PDOException $e) {
+        return $taken; // two desks saved the same number at once; the UNIQUE key kept the second out
+    }
+    return null;
+}
+
 /** Next invoice number for a kind: C-yymmdd-001 (channelling) or L-yymmdd-001 (lab), counting from 1 each day */
 function next_invoice_no(string $kind): string
 {

@@ -172,6 +172,23 @@ test('the invoice page ticks loyalty and takes a payment; the A5 print shows the
     assert_true(one('SELECT printed_at FROM invoices WHERE id = ?', [$id]) !== null, 'print time saved');
 });
 
+test('reception changes the patient no. on the invoice; bad or taken numbers are refused', function () use ($base) {
+    $p = find_or_create_patient(['name' => 'Renumber Me', 'phone' => '0727778889']);
+    $other = find_or_create_patient(['name' => 'Has Number', 'phone' => '0727778890']);
+    $id = create_invoice('channel', (int)$p['id'], [['description' => 'Fee', 'price' => 1000]]);
+    $desk = signed_in($base, 'reception');
+    $save = fn(string $no) => $desk->post('admin/invoice.php', ['csrf' => $desk->get("admin/invoice.php?id=$id")->csrf(), 'id' => $id, 'action' => 'patient_no', 'patient_no' => $no]);
+    assert_contains($desk->get("admin/invoice.php?id=$id")->body, 'name="patient_no"');
+    $save(' kh-0042 ');
+    assert_same('KH-0042', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]));
+    assert_contains($desk->get("admin/invoice.php?id=$id&print=1")->body, 'KH-0042');
+    $r = $save(strtolower((string)$other['patient_no']));
+    assert_contains($desk->get('admin/' . $r->location)->body, 'already given to another patient');
+    $r = $save('<b>x</b>');
+    assert_contains($desk->get('admin/' . $r->location)->body, 'up to 12 characters');
+    assert_same('KH-0042', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]));
+});
+
 test('the lab login cannot open invoices or patients', function () use ($base) {
     $lab = signed_in($base, 'nurse');
     assert_same(302, $lab->get('admin/invoice.php?id=1')->code);

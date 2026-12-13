@@ -123,7 +123,7 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
     <?php if ($inv['printed_at']): ?><div><dt>Last printed</dt><dd><?= e(date('d M Y, g.i a', strtotime($inv['printed_at']))) ?></dd></div><?php endif; ?>
   </dl>
   <div class="table-scroll">
-  <table class="table">
+  <table class="table table--money">
     <thead><tr><th>Item</th><th>Amount</th></tr></thead>
     <tbody>
       <?php foreach ($items as $it): ?><tr><td><?= e($it['description']) ?></td><td><?= e(money($it['qty'] * $it['price'])) ?></td></tr><?php endforeach; ?>

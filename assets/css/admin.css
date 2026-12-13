@@ -376,3 +376,6 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
   .table--stack td[data-label=""], .table--stack td:not([data-label]) { padding-top: var(--s2); }
   .table--stack td .btn { min-height: var(--tap); }
 }
+/* Invoice lines: an amount never breaks after "Rs." */
+.table--money td:last-child { white-space: nowrap; text-align: right; }
+.table--money th:last-child { text-align: right; }

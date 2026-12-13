@@ -859,3 +859,49 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   start();
 });
+
+// Search suggestions (#search-index, printed by includes/footer.php beside every form[role=search]): from 2 letters a listbox
+// of up to 5 doctors, specialties and tests whose name contains the text. Arrows move, Enter opens, Esc closes; with no
+// active option Enter submits the form as usual.
+document.addEventListener('DOMContentLoaded', function () {
+  var src = document.getElementById('search-index');
+  if (!src) return;
+  var data = JSON.parse(src.textContent);
+  Array.prototype.forEach.call(document.querySelectorAll('form[role=search] input[type=search]'), function (input) {
+    var box = document.createElement('div'), opts = [], cur = -1;
+    box.id = input.id + '-list'; box.className = 'suggest'; box.setAttribute('role', 'listbox'); box.hidden = true;
+    input.form.appendChild(box);
+    input.setAttribute('role', 'combobox'); input.setAttribute('aria-controls', box.id); input.setAttribute('aria-expanded', 'false');
+    function mark(i) {
+      if (opts[cur]) opts[cur].classList.remove('is-active');
+      cur = i;
+      if (opts[i]) opts[i].classList.add('is-active');
+      if (opts[i]) input.setAttribute('aria-activedescendant', opts[i].id); else input.removeAttribute('aria-activedescendant');
+    }
+    function close() { box.hidden = true; input.setAttribute('aria-expanded', 'false'); mark(-1); }
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase(), n = 0;
+      box.textContent = ''; opts = []; cur = -1;
+      if (q.length >= 2) ['doctors', 'specialties', 'tests'].forEach(function (g) {
+        var hits = data[g].filter(function (r) { return r.name.toLowerCase().indexOf(q) > -1; }).slice(0, 5);
+        if (!hits.length) return;
+        var h = document.createElement('div'); h.className = 'suggest__group'; h.setAttribute('role', 'presentation'); h.textContent = src.getAttribute('data-' + g);
+        box.appendChild(h);
+        hits.forEach(function (r) {
+          var a = document.createElement('a'); a.href = r.url; a.id = box.id + '-' + n++; a.className = 'suggest__opt'; a.setAttribute('role', 'option'); a.tabIndex = -1;
+          a.textContent = r.name;
+          if (r.sub) { var s = document.createElement('small'); s.textContent = r.sub; a.appendChild(s); }
+          box.appendChild(a); opts.push(a);
+        });
+      });
+      box.hidden = !opts.length; input.setAttribute('aria-expanded', opts.length ? 'true' : 'false'); input.removeAttribute('aria-activedescendant');
+    });
+    input.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark((cur + (e.key === 'ArrowDown' ? 1 : opts.length)) % opts.length); }
+      else if (e.key === 'Escape') close();
+      else if (e.key === 'Enter' && opts[cur]) { e.preventDefault(); location.href = opts[cur].href; }
+    });
+    document.addEventListener('click', function (e) { if (!input.form.contains(e.target)) close(); });
+  });
+});

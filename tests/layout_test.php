@@ -340,3 +340,25 @@ test('home: health tips split shows at most two post cards', function () use ($e
     $n = $x->query('//*[contains(@class, "tips-split")]//*[contains(concat(" ", normalize-space(@class), " "), " post-card ")]')->length;
     assert_true($n >= 1 && $n <= 2, "post cards: $n");
 });
+
+test('search_index(): every active doctor and specialty in use, health checks, base_url links', function () {
+    db()->exec("INSERT INTO packages (name, price, tests, active) VALUES ('Index Check & Co', 1, 'X', 1)");
+    $ix = search_index();
+    assert_same(count(doctors()), count($ix['doctors']));
+    assert_same(count(specialties_in_use()), count($ix['specialties']));
+    assert_same(count(health_packages()), count($ix['tests']));
+    $d = doctors()[0];
+    assert_true(in_array(['name' => $d['name'], 'url' => base_url('doctor.php?id=' . $d['id']), 'sub' => $d['specialty']], $ix['doctors'], true), 'doctor entry');
+    assert_same(base_url('specialty.php?id=' . specialties_in_use()[0]['id']), $ix['specialties'][0]['url']);
+    assert_true(str_starts_with($ix['tests'][0]['url'], base_url('health-checks.php?q=')), 'tests url');
+    assert_same(base_url('health-checks.php?q=Index%20Check%20%26%20Co'), end($ix['tests'])['url']);
+});
+
+test('the search index is embedded where a search form is, not elsewhere; its JSON decodes without a raw </', function () use ($en, $base) {
+    $x = page_xpath($en->body);
+    assert_xpath($x, '//script[@type="application/json"][@id="search-index"][@data-doctors="Doctors"][@data-specialties="Specialties"][@data-tests="Tests"]');
+    assert_true(is_array(json_decode($x->query('//*[@id="search-index"]')->item(0)->textContent, true)['doctors']), 'JSON decodes');
+    assert_true(substr_count($en->body, '</') === substr_count(preg_replace('#<script type="application/json" id="search-index".*?</script>#s', '', $en->body), '</') + 1, 'no raw </ inside the JSON');
+    foreach (['doctors.php', 'health-checks.php', 'doctor.php?id=999999'] as $p) assert_true(str_contains((new Client($base))->get($p)->body, 'id="search-index"'), "$p");
+    assert_true(!str_contains((new Client($base))->get('contact.php')->body, 'id="search-index"'), 'contact.php has none');
+});

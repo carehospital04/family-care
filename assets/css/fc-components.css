@@ -647,3 +647,21 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .section-head__sub { margin: var(--s1) 0 0; color: var(--muted); }
 .section-head__all { flex: none; }
 @media (max-width: 39.99rem) { .section-head__all { flex-basis: auto; } }
+
+/* Search suggestions (assets/js/site.js): a white panel under the search frame */
+.home-search { position: relative; }
+.suggest {
+  position: absolute; z-index: 20; top: calc(100% + var(--s1)); left: 0; right: 0;
+  max-height: 70vh; overflow-y: auto;
+  padding: var(--s1) 0;
+  background: var(--paper); border-radius: var(--r-card); box-shadow: var(--shadow-card);
+}
+.suggest[hidden] { display: none; }
+.suggest__group { padding: var(--s2) var(--s4) 0; color: var(--muted); font-size: var(--t-small); font-weight: 700; }
+.suggest__opt {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2);
+  min-height: var(--tap); padding: var(--s2) var(--s4);
+  color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
+}
+.suggest__opt small { color: var(--muted); font-size: var(--t-small); }
+.suggest__opt.is-active, .suggest__opt:hover { background: var(--mist); }

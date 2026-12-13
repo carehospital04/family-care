@@ -391,3 +391,21 @@ function booking_fees(float $doctorFee, bool $online = false, ?array $invoice = 
     return '<dl class="fees">' . $row(t('book.fee_doctor'), $doctorFee) . $row(t('book.fee_hospital'), $charge)
         . $row(t('book.fee_total'), $doctorFee + $charge, 'fees__total') . '</dl>';
 }
+
+/** Names and links for the search suggestions (assets/js/site.js): active doctors, specialties in use, active health checks */
+function search_index(): array
+{
+    $out = ['doctors' => [], 'specialties' => [], 'tests' => []];
+    $specs = specialties_in_use();
+    $names = array_column(array_map(fn($s) => ['id' => $s['id'], 'n' => spec_name($s)], $specs), 'n', 'id');
+    foreach (doctors() as $d) {
+        $out['doctors'][] = ['name' => $d['name'], 'url' => base_url('doctor.php?id=' . (int)$d['id']), 'sub' => $names[$d['specialty_id']] ?? (string)($d['specialty'] ?? '')];
+    }
+    foreach ($specs as $s) {
+        $out['specialties'][] = ['name' => spec_name($s), 'url' => base_url('specialty.php?id=' . (int)$s['id'])];
+    }
+    foreach (health_packages() as $p) {
+        $out['tests'][] = ['name' => $p['name'], 'url' => base_url('health-checks.php?q=' . rawurlencode($p['name']))];
+    }
+    return $out;
+}

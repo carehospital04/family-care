@@ -79,12 +79,15 @@ test('a package with no report time shows no badge', function () use ($pub) {
     assert_contains($b, '1 test included');
 });
 
+// The search suggestions' JSON lists every check by design; these tests look at the listing only
+function page_only(string $html): string { return preg_replace('#<script type="application/json".*?</script>#s', '', $html); }
+
 test('tag chips filter, and search matches names and tests', function () use ($pub) {
-    $b = $pub->get('health-checks.php?tag=diabetes')->body;
+    $b = page_only($pub->get('health-checks.php?tag=diabetes')->body);
     assert_contains($b, 'Diabetes Care Check');
     assert_not_contains($b, 'Heart Health Check');
     assert_contains($b, 'health-checks.php?tag=heart"');
-    $b = $pub->get('health-checks.php?q=pap+smear')->body;
+    $b = page_only($pub->get('health-checks.php?q=pap+smear')->body);
     assert_contains($b, 'Women&#039;s Health Check');
     assert_not_contains($b, 'Heart Health Check');
     $b = $pub->get('health-checks.php?tag=bogus')->body; // an unknown tag is ignored
@@ -92,7 +95,7 @@ test('tag chips filter, and search matches names and tests', function () use ($p
 });
 
 test('no match shows the empty state with a Show all link', function () use ($pub) {
-    $b = $pub->get('health-checks.php?tag=heart&q=zzzz')->body;
+    $b = page_only($pub->get('health-checks.php?tag=heart&q=zzzz')->body);
     assert_contains($b, 'No health checks match');
     assert_contains($b, 'Show all');
     assert_not_contains($b, 'Heart Health Check');

@@ -41,6 +41,7 @@ require __DIR__ . '/includes/header.php';
     <?php if ($soon): ?>
       <div class="dir-empty"><p class="dir-empty__title"><?= e(t_phone("health.soon", $phone)) ?></p></div>
     <?php else: ?>
+<?php $fcSearchIndex = true; /* footer.php embeds the suggestion data */ ?>
     <form class="home-search dir-search" action="<?= e(base_url('health-checks.php')) ?>" method="get" role="search">
       <label class="sr-only" for="hc-q"><?= e(t('health.search_label')) ?></label>
       <?= icon('search') ?>

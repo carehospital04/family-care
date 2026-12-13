@@ -59,6 +59,7 @@ require __DIR__ . '/includes/header.php';
       <h1 id="home-title"><?= e(t('home.h1')) ?></h1>
       <p class="lead home-hero__lead"><?= e(t('home.lead')) ?></p>
 
+<?php $fcSearchIndex = true; /* footer.php embeds the suggestion data */ ?>
       <form class="home-search" action="<?= e(base_url('doctors.php')) ?>" method="get" role="search">
         <label class="sr-only" for="home-q"><?= e(t('home.search_label')) ?></label>
         <?= icon('search') ?>

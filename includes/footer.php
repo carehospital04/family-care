@@ -37,6 +37,10 @@ $fcOpd = opd_specialty_id();
 $fcSpecs = array_values(array_filter(specialties_in_use(), fn($sp) => (int)$sp['id'] !== $fcOpd));
 ?>
 </main>
+<?php if (!empty($fcSearchIndex)):
+    $fcSi = search_index(); ?>
+<script type="application/json" id="search-index" data-doctors="<?= e(t('search.doctors')) ?>" data-specialties="<?= e(t('search.specialties')) ?>" data-tests="<?= e(t('search.tests')) ?>"><?= json_encode($fcSi, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
+<?php endif; ?>
 
 <?php
 $fcUri = (string)($_SERVER['REQUEST_URI'] ?? '');

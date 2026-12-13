@@ -43,7 +43,6 @@ $s = [
     'footer.doctors_col'    => 'වෛද්‍යවරුන් සඳහා',
     'footer.more'           => 'තවත්',
     'footer.view_all'       => 'සියල්ල බලන්න',
-    'footer.hospital'       => 'කෙයාර් රෝහල',
     'footer.iht'            => '{academy}, {hospital} හි හෙදියන්, රැකබලා ගන්නන් සහ සෞඛ්‍ය සේවකයින් පුහුණු කරයි.',
     'footer.iht_link'       => '{short} පාඨමාලා බලන්න',
     'footer.doctor_sign_in' => 'වෛද්‍ය පිවිසුම',

@@ -84,12 +84,14 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
     <?php endif; ?>
     <div class="site-footer__grid">
       <nav class="site-footer__col" aria-labelledby="footer-hospital">
-        <h2 class="site-footer__heading" id="footer-hospital"><?= e(t('footer.hospital')) ?></h2>
+        <h2 class="site-footer__heading" id="footer-hospital"><?= e(setting('hospital_name')) ?></h2>
         <ul class="site-footer__links">
           <?php foreach ($fcHospital6 as [$href, $label]): ?><li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li><?php endforeach; ?>
         </ul>
+        <?php if (trim(setting('opening_hours')) !== ''): ?>
         <h3 class="site-footer__subheading"><?= e(t('footer.hours')) ?></h3>
         <p class="site-footer__hours"><?= nl2br(e(setting('opening_hours'))) ?></p>
+        <?php endif; ?>
         <?php if (web_url(setting('map_url')) !== ''): ?>
           <p><a class="site-footer__directions" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a></p>
         <?php endif; ?>
@@ -102,6 +104,7 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
         </ul>
       </nav>
 
+      <?php if ($fcSpecs): ?>
       <nav class="site-footer__col" aria-labelledby="footer-specialties">
         <h2 class="site-footer__heading" id="footer-specialties"><?= e(t('footer.specialties')) ?></h2>
         <ul class="site-footer__links">
@@ -109,6 +112,7 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
           <?php if (count($fcSpecs) > 8): ?><li><a class="site-footer__directions" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('footer.view_all')) ?></a></li><?php endif; ?>
         </ul>
       </nav>
+      <?php endif; ?>
 
       <nav class="site-footer__col" aria-labelledby="footer-doctors">
         <h2 class="site-footer__heading" id="footer-doctors"><?= e(t('footer.doctors_col')) ?></h2>
@@ -150,7 +154,6 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
       <p>&copy; <?= date('Y') ?> <?= e($fcHospital) ?></p>
       <ul class="site-footer__signin">
         <li><a data-keep-scroll href="<?= e(lang_url($fcOther)) ?>" hreflang="<?= $fcOther ?>" lang="<?= $fcOther ?>"><?= e(t('lang.' . $fcOther)) ?></a></li>
-        <li><a href="<?= e(base_url('portal/login.php')) ?>"><?= e(t('footer.doctor_sign_in')) ?></a></li>
         <li><a href="<?= e(base_url('admin/login.php')) ?>"><?= e(t('footer.staff_sign_in')) ?></a></li>
       </ul>
     </div>

@@ -166,6 +166,23 @@ test('the footer Specialties column lists at most 8 specialties in use, OPD excl
     assert_same(count($want) > 8, $x->query('//footer//*[contains(@class, "site-footer__grid")]/*[h2[normalize-space()="Specialties"]]//a[@href="doctors.php"]')->length > 0, 'view all only past 8');
 });
 
+test('the footer has 5 columns without social links, and no Specialties column or empty heading with no specialties in use', function () use ($base) {
+    $pdo = db();
+    $pdo->exec("UPDATE settings SET svalue = '' WHERE skey IN ('facebook_url', 'instagram_url')");
+    $ids = $pdo->query('SELECT id FROM doctors WHERE active = 1')->fetchAll(PDO::FETCH_COLUMN);
+    try {
+        $x = page_xpath((new Client($base))->get('index.php')->body);
+        assert_same(5, $x->query('//footer//*[contains(@class, "site-footer__grid")]/*/h2[1]')->length, 'five columns');
+        $pdo->exec('UPDATE doctors SET active = 0');
+        $x = page_xpath((new Client($base))->get('index.php')->body);
+        assert_same(0, $x->query('//footer//*[@id="footer-specialties"]')->length, 'no Specialties column');
+        assert_same(4, $x->query('//footer//*[contains(@class, "site-footer__grid")]/*/h2[1]')->length, 'four columns');
+    } finally {
+        $pdo->exec("UPDATE settings SET svalue = 'https://www.facebook.com/example' WHERE skey = 'facebook_url'");
+        if ($ids) $pdo->exec('UPDATE doctors SET active = 1 WHERE id IN (' . implode(',', array_map('intval', $ids)) . ')');
+    }
+});
+
 test('the footer emergency number (amber) has 4.5:1 contrast on the night background', function () {
     $css = file_get_contents(__DIR__ . '/../assets/css/fc-base.css');
     preg_match('/--night:\s*(#\w{6})/', $css, $n); preg_match('/--amber:\s*(#\w{6})/', $css, $a);

@@ -43,7 +43,6 @@ $s = [
     'footer.doctors_col'    => 'For doctors',
     'footer.more'           => 'More',
     'footer.view_all'       => 'View all',
-    'footer.hospital'       => 'Care Hospital',
     'footer.iht'            => 'The {academy} trains nurses, carers and health workers at {hospital}.',
     'footer.iht_link'       => 'See {short} courses',
     'footer.doctor_sign_in' => 'Doctor sign in',

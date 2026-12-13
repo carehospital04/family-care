@@ -554,7 +554,7 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   margin-block: var(--s6);
 }
 @media (min-width: 40rem) { .site-footer__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 64rem) { .site-footer__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .site-footer__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } .site-footer__base { padding-inline-end: calc(56px + var(--s5)); } } /* clear of the WhatsApp float */
 .site-footer__col > :last-child { margin-bottom: 0; }
 .site-footer__subheading { margin: var(--s4) 0 var(--s1); font-size: var(--t-body); color: var(--paper); }
 .site-footer__heading { margin-bottom: var(--s2); font-size: var(--t-body); }
@@ -565,7 +565,7 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .site-footer__email { margin: var(--s3) 0 0; }
 .site-footer__links a, .site-footer__directions, .site-footer__signin a {
   display: inline-flex; align-items: center; gap: var(--s2);
-  min-width: var(--tap); min-height: var(--tap);
+  min-width: var(--tap); min-height: var(--tap); padding-block: var(--s2);
   color: var(--ink); text-decoration: none;
 }
 .site-footer__links a:hover, .site-footer__directions:hover, .site-footer__signin a:hover { text-decoration: underline; }

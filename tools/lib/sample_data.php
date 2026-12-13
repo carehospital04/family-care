@@ -107,6 +107,16 @@ function seed_sample_data(PDO $pdo): array
     // Sample lab price list and patient reviews for the preview only, marked as samples (the live site starts with none)
     $lt = $pdo->prepare('INSERT INTO lab_tests (name, price, active, sort_order) VALUES (?,?,1,?)');
     foreach ([['Full blood count (FBC)', 650], ['Fasting blood sugar', 300], ['Lipid profile', 1800], ['HbA1c', 1600], ['Urine full report', 350]] as $i => [$n, $pr]) $lt->execute([$n, $pr, $i]);
+    // Sample result lines (the lab sets the real ones and their normal ranges in Lab tests)
+    $ids = array_column($pdo->query('SELECT id, name FROM lab_tests')->fetchAll(), 'id', 'name');
+    $lp = $pdo->prepare('INSERT INTO lab_test_params (lab_test_id, name, detail, unit, ref_range, sort_order) VALUES (?,?,?,?,?,?)');
+    foreach ([
+        ['Fasting blood sugar', 'FBS', 'Fasting plasma glucose', 'mg/dL', '70 - 110'],
+        ['Lipid profile', 'Total cholesterol', null, 'mg/dL', '< 200'],
+        ['Lipid profile', 'Triglycerides', null, 'mg/dL', '< 150'],
+        ['Lipid profile', 'HDL cholesterol', null, 'mg/dL', '> 40'],
+        ['Lipid profile', 'LDL cholesterol', null, 'mg/dL', '< 130'],
+    ] as $i => [$test, $n, $d, $u, $r]) $lp->execute([$ids[$test], $n, $d, $u, $r, $i]);
     $tm = $pdo->prepare("INSERT INTO testimonials (name, detail, quote, lang, doctor_id, active, sort_order, created_at) VALUES (?,?,?,'',?,1,?,?)");
     foreach ([
         ['Sample review', 'Preview only', 'This is how a patient review looks on the home page. The hospital adds real reviews, with permission, in Admin → Patient reviews.', $demoId],

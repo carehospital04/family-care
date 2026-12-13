@@ -34,6 +34,19 @@ $fields = [
     'firebase_api_key'   => ['Firebase web app: apiKey (public: it is sent to the browser)', 'text'],
     'firebase_project_id' => ['Firebase web app: projectId', 'text'],
     'firebase_auth_domain' => ['Firebase web app: authDomain (for example your-project.firebaseapp.com)', 'text'],
+    'lh_name'           => ['Lab report letterhead: lab name', 'text'],
+    'lh_tagline'        => ['Lab report letterhead: line under the name', 'text'],
+    'lh_address'        => ['Lab report letterhead: address', 'text'],
+    'lh_phone'          => ['Lab report letterhead: phone', 'text'],
+    'lh_mobile'         => ['Lab report letterhead: mobile', 'text'],
+    'lh_email'          => ['Lab report letterhead: email', 'text'],
+    'lh_web'            => ['Lab report letterhead: website', 'text'],
+    'lh_mlt_name'       => ['Lab report letterhead: medical laboratory technologist\'s name', 'text'],
+    'lh_mlt_title'      => ['Lab report letterhead: technologist\'s title', 'text'],
+    'lh_mlt_reg'        => ['Lab report letterhead: technologist\'s registration (for example S.L.M.C Reg No: 0225)', 'text'],
+    'lh_services'       => ['Lab report letterhead: services line at the bottom', 'text'],
+    'lh_top_mm'   => ['Lab report: blank space at the top of the letterhead paper, in mm (20 to 120; more moves the report down)', 'number'],
+    'lh_bottom_mm' => ['Lab report: blank space at the bottom of the letterhead paper, in mm (20 to 120)', 'number'],
 ];
 
 if (is_post()) {
@@ -45,6 +58,7 @@ if (is_post()) {
         if ($type === 'secret' && $val === '') continue; // keep the saved token
         if ($key === 'loyalty_pct') $val = (string)min(100, max(0, (int)$val));
         if ($type === 'number') $val = (string)max(0, (int)$val);
+        if ($key === 'lh_top_mm' || $key === 'lh_bottom_mm') $val = (string)min(120, max(20, (int)$val));
         if ($key === 'booking_days_ahead') $val = (string)min(180, max(1, (int)$val));
         if ($key === 'experience_years_hospital' && $val !== '') $val = ctype_digit($val) && (int)$val > 0 ? (string)min(200, (int)$val) : '';
         if ($type === 'url' && $val !== '' && !preg_match('#^https?://#i', $val)) $val = '';

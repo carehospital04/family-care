@@ -141,11 +141,13 @@ function db_migrate(PDO $pdo): void
     if ($version < 20) db_migrate_v20($pdo);
     if ($version < 21) db_migrate_v21($pdo);
     if ($version < 22) db_migrate_v22($pdo);
+    if ($version < 23) db_migrate_v23($pdo);
+    if ($version < 24) db_migrate_v24($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 22;
+const DB_SCHEMA_VERSION = 24;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1050,3 +1052,73 @@ function db_migrate_v22(PDO $pdo): void
     db_add_column($pdo, 'schedules', 'on_date', 'VARCHAR(10)');
     $pdo->exec("UPDATE settings SET svalue = '22' WHERE skey = 'schema_version'");
 }
+
+/**
+ * v23: patient numbers in order. counters.value is the last number given; new patients get 027941, 027942, …
+ * (next_patient_no() in includes/frontdesk.php). Patients registered before keep the number they have.
+ */
+function db_migrate_v23(PDO $pdo): void
+{
+    $engine = db_engine();
+    $pdo->exec("CREATE TABLE IF NOT EXISTS counters (name VARCHAR(30) NOT NULL PRIMARY KEY, value INT NOT NULL)$engine");
+    $has = $pdo->query("SELECT COUNT(*) FROM counters WHERE name = 'patient_no'")->fetchColumn();
+    if (!(int)$has) $pdo->exec("INSERT INTO counters (name, value) VALUES ('patient_no', 27940)");
+    $pdo->exec("UPDATE settings SET svalue = '23' WHERE skey = 'schema_version'");
+}
+
+/**
+ * v24: typed lab results printed as the lab report (admin/lab_result.php). lab_test_params: the result lines of a test
+ * (name, a line under it, unit, normal range). lab_results: the values for one lab invoice, with the line's name, unit
+ * and range copied in, so changing a test later never changes a report already made. invoices.results_at: when the
+ * results were last saved (the report date). The lh_* settings are the letterhead (Hospital settings).
+ */
+function db_migrate_v24(PDO $pdo): void
+{
+    $auto = db_auto();
+    $engine = db_engine();
+    $pdo->exec("CREATE TABLE IF NOT EXISTS lab_test_params (
+        id $auto,
+        lab_test_id INT NOT NULL,
+        name VARCHAR(120) NOT NULL,
+        detail VARCHAR(160) NULL,
+        unit VARCHAR(30) NULL,
+        ref_range VARCHAR(80) NULL,
+        sort_order INT NOT NULL DEFAULT 0
+    )$engine");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS lab_results (
+        id $auto,
+        invoice_id INT NOT NULL,
+        test_name VARCHAR(255) NOT NULL,
+        name VARCHAR(120) NOT NULL,
+        detail VARCHAR(160) NULL,
+        unit VARCHAR(30) NULL,
+        ref_range VARCHAR(80) NULL,
+        value VARCHAR(60) NOT NULL,
+        sort_order INT NOT NULL DEFAULT 0
+    )$engine");
+    foreach (['CREATE INDEX idx_ltp_test ON lab_test_params (lab_test_id)', 'CREATE INDEX idx_lr_invoice ON lab_results (invoice_id)'] as $sql) {
+        try { $pdo->exec($sql); } catch (PDOException $e) {} // already there
+    }
+    db_add_column($pdo, 'invoices', 'results_at', 'VARCHAR(19)');
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    $st = $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)');
+    foreach (LAB_LETTERHEAD_DEFAULTS as $k => $v) if (!in_array($k, $have, true)) $st->execute([$k, $v]);
+    $pdo->exec("UPDATE settings SET svalue = '24' WHERE skey = 'schema_version'");
+}
+
+/** The lab letterhead as printed on the hospital's report paper (spelling corrected), and where the paper's blank area is */
+const LAB_LETTERHEAD_DEFAULTS = [
+    'lh_name' => 'F.C.H LABORATORY',
+    'lh_tagline' => 'Accuracy & Reliability',
+    'lh_address' => 'No. 667, Kandy Road, Kelaniya',
+    'lh_phone' => '011 2 99 1777',
+    'lh_mobile' => '070 2 99 1777',
+    'lh_email' => 'familycaremedics@gmail.com',
+    'lh_web' => 'www.familycare.lk',
+    'lh_mlt_name' => 'Mr. A.R.M. Jayaweera',
+    'lh_mlt_title' => 'Medical Laboratory Technologist',
+    'lh_mlt_reg' => 'S.L.M.C Reg No: 0225',
+    'lh_services' => 'Consultation, O.P.D, Dispensary, Pharmacy, Dental, Laboratory, X-Ray, E.C.G, Home Visits',
+    'lh_top_mm' => '62',
+    'lh_bottom_mm' => '62',
+];

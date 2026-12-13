@@ -53,38 +53,62 @@ function find_or_create_patient(array $p): array
         ($p['age'] ?? '') !== '' ? (int)$p['age'] : null, ($p['gender'] ?? '') ?: null, ($p['nic'] ?? '') ?: null, date('Y-m-d H:i:s'),
     ]);
     $id = (int)$pdo->lastInsertId();
-    // CH + the record number; staff may have given that number to someone else by hand (set_patient_no), then -2, -3…
-    $no = sprintf('CH%06d', $id);
-    for ($n = 2; patient_no_owner($no, $id); $n++) $no = sprintf('CH%06d-%d', $id, $n);
-    $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([$no, $id]);
+    $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([next_patient_no(), $id]);
     return get_patient($id);
+}
+
+/**
+ * The next patient number, in order: 027941, 027942, … (counters row 'patient_no', db_migrate_v23). The row is
+ * updated before it is read, so it stays locked until the booking is saved: two desks never get the same number, and
+ * a booking that fails gives its number back. Numbers typed in by hand (set_patient_no) do not move the count; one
+ * the count reaches is skipped.
+ */
+function next_patient_no(): string
+{
+    $pdo = db();
+    $bump = $pdo->prepare("UPDATE counters SET value = value + 1 WHERE name = 'patient_no'");
+    $read = $pdo->prepare("SELECT value FROM counters WHERE name = 'patient_no'");
+    for ($i = 0; $i < 1000; $i++) {
+        $bump->execute();
+        $read->execute();
+        $no = sprintf('%06d', (int)$read->fetchColumn());
+        if (!patient_no_owner($no)) return $no;
+    }
+    throw new RuntimeException('No free patient number in the next 1000');
 }
 
 /** The patient (id, name) who has this patient number, other than $exceptId; null when it is free */
 function patient_no_owner(string $no, int $exceptId = 0): ?array
 {
-    $st = db()->prepare('SELECT id, name FROM patients WHERE patient_no = ? AND id <> ?');
-    $st->execute([$no, $exceptId]);
+    $st = db()->prepare('SELECT id, name FROM patients WHERE UPPER(patient_no) = ? AND id <> ?');
+    $st->execute([strtoupper($no), $exceptId]);
     return $st->fetch() ?: null;
 }
 
-/** A patient number as staff type it: spaces dropped, capitals (ch 12 → CH12) */
+/** A patient number as staff type it: spaces dropped, capitals (opd 12 → OPD12); 27941 and 0027941 both mean 027941 */
 function clean_patient_no(string $no): string
 {
-    return strtoupper(preg_replace('/\s+/', '', $no));
+    $no = strtoupper(preg_replace('/\s+/', '', $no));
+    return ctype_digit($no) ? sprintf('%06d', (int)$no) : $no;
 }
 
 /**
- * Give a patient another patient number (patient profile, or an invoice). Invoices, doctor slips, lab bills and the
- * patient's own page all read it from the patient, so every one of them shows the new number at once.
+ * Give a patient another patient number (patient profile, or an invoice). Invoices, doctor slips, lab bills, lab
+ * reports and the patient's own page all read it from the patient, so every one of them shows the new number at once.
  * Returns an error message, or null when it is saved.
  */
 function set_patient_no(int $patientId, string $no): ?string
 {
     $no = clean_patient_no($no);
     if (!preg_match('~^[A-Z0-9][A-Z0-9/-]{0,11}$~', $no)) return 'Patient no.: up to 12 letters and numbers (a dash or / is fine), no spaces.';
-    if ($other = patient_no_owner($no, $patientId)) return 'Patient no. ' . $no . ' is already ' . $other['name'] . '\'s. Each patient needs their own number.';
-    db()->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([$no, $patientId]);
+    $taken = fn(string $name) => 'Patient no. ' . $no . ' is already ' . $name . '\'s. Each patient needs their own number.';
+    if ($other = patient_no_owner($no, $patientId)) return $taken($other['name']);
+    try {
+        db()->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([$no, $patientId]);
+    } catch (PDOException $e) {
+        if (!db_is_duplicate($e)) throw $e;
+        return $taken('another patient'); // two desks saved the same number at once; the UNIQUE key kept the second out
+    }
     return null;
 }
 
@@ -240,6 +264,81 @@ function appointment_invoice(int $appointmentId): ?array
 function lab_tests(bool $activeOnly = true): array
 {
     return db()->query('SELECT * FROM lab_tests' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY sort_order, name')->fetchAll();
+}
+
+/** The result lines of one lab test (lab_test_params), in print order */
+function lab_test_params(int $testId): array
+{
+    $st = db()->prepare('SELECT * FROM lab_test_params WHERE lab_test_id = ? ORDER BY sort_order, id');
+    $st->execute([$testId]);
+    return $st->fetchAll();
+}
+
+/** The saved results of a lab invoice, in print order */
+function lab_results(int $invoiceId): array
+{
+    $st = db()->prepare('SELECT * FROM lab_results WHERE invoice_id = ? ORDER BY sort_order, id');
+    $st->execute([$invoiceId]);
+    return $st->fetchAll();
+}
+
+/**
+ * A normal range as typed ("70 - 140", "< 200", "> 40", "up to 5") read into [low, high]; null for a side with no
+ * limit. [null, null] when it is words ("Negative"), so nothing is flagged.
+ */
+function lab_range_limits(string $range): array
+{
+    $r = str_replace([',', '–', '—'], ['', '-', '-'], strtolower(trim($range, " ()\t")));
+    $n = '(\d+(?:\.\d+)?)';
+    if (preg_match("/^$n\s*-\s*$n$/", $r, $m)) return [(float)$m[1], (float)$m[2]];
+    if (preg_match("/^(?:<|<=|≤|up to|below|less than)\s*$n$/u", $r, $m)) return [null, (float)$m[1]];
+    if (preg_match("/^(?:>|>=|≥|above|more than)\s*$n$/u", $r, $m)) return [(float)$m[1], null];
+    return [null, null];
+}
+
+/** 'H' above the normal range, 'L' below it, '' inside it or when the value or range is not a plain number */
+function lab_flag(string $value, string $range): string
+{
+    $v = str_replace(',', '', trim($value));
+    if (!is_numeric($v)) return '';
+    [$low, $high] = lab_range_limits($range);
+    if ($high !== null && (float)$v > $high) return 'H';
+    if ($low !== null && (float)$v < $low) return 'L';
+    return '';
+}
+
+/**
+ * Save the results of a lab invoice: $values[param id] = typed value, for every result line of every test on it.
+ * The line's name, unit and range are copied in. Returns an error message, or null when saved.
+ */
+function save_lab_results(int $invoiceId, array $values): ?string
+{
+    $inv = get_invoice($invoiceId);
+    if (!$inv || $inv['kind'] !== 'lab') return 'That lab order was not found.';
+    if ($inv['status'] === 'void') return 'That lab invoice is cancelled.';
+    $rows = [];
+    foreach (invoice_items($invoiceId) as $it) {
+        $params = $it['lab_test_id'] ? lab_test_params((int)$it['lab_test_id']) : [];
+        if (!$params) return '"' . $it['description'] . '" has no result lines yet. Add them in Lab tests first.';
+        foreach ($params as $p) {
+            $v = trim(mb_substr((string)($values[$p['id']] ?? ''), 0, 60));
+            if ($v === '') return 'Enter the result for ' . $p['name'] . ' (' . $it['description'] . ').';
+            $rows[] = [$it['description'], $p['name'], $p['detail'], $p['unit'], $p['ref_range'], $v];
+        }
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM lab_results WHERE invoice_id = ?')->execute([$invoiceId]);
+        $ins = $pdo->prepare('INSERT INTO lab_results (invoice_id, test_name, name, detail, unit, ref_range, value, sort_order) VALUES (?,?,?,?,?,?,?,?)');
+        foreach ($rows as $i => $r) $ins->execute([$invoiceId, ...$r, $i]);
+        $pdo->prepare('UPDATE invoices SET results_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $invoiceId]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    return null;
 }
 
 /**

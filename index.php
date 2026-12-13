@@ -45,7 +45,7 @@ $specialtyCount = count($specialtiesInUse);
 $about = get_page('about');
 $aboutFirst = $about ? trim(preg_split('/\n\s*\n/', trim((string)$about['body']))[0] ?? '') : '';
 $courses = db()->query('SELECT title, level, duration FROM courses WHERE active = 1 ORDER BY sort_order, title LIMIT 4')->fetchAll();
-$tips = array_slice(posts(2), 0, 2);
+$tips = posts(2);
 $media = media_items(true);
 $mapEmbed = setting('map_embed_url');
 $mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $mapEmbed);

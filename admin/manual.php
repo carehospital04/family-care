@@ -89,11 +89,13 @@ admin_header('User manual', 'manual');
     <li>A registered patient shows with their details, last visits and invoices. Open the name to see the full <strong>patient profile</strong>.</li>
     <li>If nobody is found, it says <strong>Not registered yet</strong>. To channel them now, go straight to <strong>Book an appointment</strong> below: the patient is registered with the booking. (<em>Only register them</em> registers without a booking.)</li>
   </ol>
+  <h3>Patient numbers</h3>
+  <p>Each new patient gets the next number in order: <strong>027941, 027942, 027943…</strong> Two desks never get the same number. Patients registered earlier keep their numbers. To find a patient by number, type it with or without the zeros in front (<em>27941</em> finds <em>027941</em>).</p>
   <h3>Change a patient's Patient no.</h3>
   <ol>
     <li>Open the <strong>patient profile</strong>, type the new number in <strong>Patient no.</strong> and press <strong>Save details</strong>. Or, on any of the patient's invoices, type it next to <strong>Patient no.</strong> and press <strong>Change</strong>.</li>
-    <li>The number belongs to the patient, so <strong>every invoice, doctor slip and lab bill</strong> of that patient shows the new number at once, old ones too.</li>
-    <li>Up to 12 letters and numbers (a dash or / is fine), no spaces. Small letters are saved as capitals: <em>opd 2041</em> becomes <em>OPD2041</em>.</li>
+    <li>The number belongs to the patient, so <strong>every invoice, doctor slip, lab bill and lab report</strong> of that patient shows the new number at once, old ones too.</li>
+    <li>Up to 12 letters and numbers (a dash or / is fine), no spaces. Small letters are saved as capitals (<em>opd 2041</em> becomes <em>OPD2041</em>), and a number with only digits is 6 wide (<em>27941</em> becomes <em>027941</em>). A number typed by hand does not change the order new patients are numbered in.</li>
     <li>A number that another patient already has is refused, with that patient's name, so two patients never share one. Nothing is changed then.</li>
   </ol>
   <h3>Book an appointment at the desk (walk-in or phone)</h3>
@@ -135,7 +137,7 @@ admin_header('User manual', 'manual');
 <section class="panel" id="lab">
   <h2>5. Laboratory: test prices, lab bills and reports</h2>
   <h3>Set the test prices (lab or main admin)</h3>
-  <p>In <a href="lab_tests.php">Laboratory → Lab test prices</a>, add each test with its name and price. Each name can be in the list only once. A new price is used for new bills; bills already made keep the price they had, even if a test is removed.</p>
+  <p>In <a href="lab_tests.php">Laboratory → Lab tests</a>, add each test with its name and price. Each name can be in the list only once. A new price is used for new bills; bills already made keep the price they had, even if a test is removed.</p>
   <h3>Make a lab bill (reception)</h3>
   <ol>
     <li>The doctor writes the tests on the slip. The patient comes back to reception.</li>
@@ -144,6 +146,14 @@ admin_header('User manual', 'manual');
   </ol>
   <h3>Lab orders</h3>
   <p><a href="lab_orders.php">Lab orders &amp; bills</a> lists every lab bill with its payment state and whether a report is uploaded. Use the filter to find unpaid or waiting ones.</p>
+  <h3>Type the results and print the report (lab)</h3>
+  <ol>
+    <li>Once for each test: in <a href="lab_tests.php">Lab tests</a> press <strong>Edit</strong> and add its <strong>result lines</strong>: the name (for example PPBS), a line under it if wanted (Postprandial plasma glucose), the unit (mg/dL) and the normal range (70 - 140, &lt; 200 or &gt; 40).</li>
+    <li>In <a href="lab_orders.php">Lab orders &amp; bills</a> press <strong>Type results</strong>, type each value and press <strong>Save results</strong>. A value above the range prints with <strong>H</strong>, below it with <strong>L</strong>.</li>
+    <li><strong>Print on letterhead paper</strong>: put the hospital's printed report paper in the printer. The top and bottom stay blank for the printed head and footer. If it prints too high or low, the main admin changes the blank space in Hospital settings (Lab report: blank space at the top / bottom).</li>
+    <li><strong>PDF with letterhead</strong>: the same report with the letterhead drawn in. Choose <strong>Save as PDF</strong> as the printer to send it, or to put it online below.</li>
+    <li>In the print box keep paper <strong>A4</strong>, scale <strong>100% (Default)</strong> and margins <strong>Default</strong>.</li>
+  </ol>
   <h3>Upload a report (lab)</h3>
   <ol>
     <li>In <a href="lab_reports.php">Lab reports</a>, choose the lab order, check the patient name, mobile and test name, and upload the <strong>PDF</strong>.</li>

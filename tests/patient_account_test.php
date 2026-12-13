@@ -107,7 +107,7 @@ test('a wrong code counts down; the right code signs in and registers the patien
     assert_same(302, $ok->code);
     $page = $c->get('account.php');
     assert_contains($page->body, 'Hello, Sunil Fernando');
-    assert_contains($page->body, 'Patient No. CH');
+    assert_true((bool)preg_match('/Patient No\. \d{6}/', $page->body), 'six-digit patient no.');
     assert_same(0, (int)db()->query("SELECT COUNT(*) FROM otp_codes WHERE phone = '0718889991'")->fetchColumn(), 'code used up');
     assert_true(db()->query("SELECT last_login_at FROM patients WHERE phone = '0718889991'")->fetchColumn() !== null);
 });

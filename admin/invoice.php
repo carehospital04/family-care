@@ -39,7 +39,7 @@ if (is_post()) {
         if ($own) { delete_payment($pid); flash('success', 'Payment taken back. The amount due is updated.'); }
     } elseif ($action === 'patient_no' && $inv['patient_id']) {
         $err = set_patient_no((int)$inv['patient_id'], (string)($_POST['patient_no'] ?? ''));
-        flash($err ? 'error' : 'success', $err ?? 'Patient no. changed to ' . clean_patient_no((string)$_POST['patient_no']) . ' on this invoice and all of the patient\'s other invoices and slips.');
+        flash($err ? 'error' : 'success', $err ?? 'Patient no. changed to ' . clean_patient_no((string)$_POST['patient_no']) . ' on this invoice and all of the patient\'s other invoices, slips and reports.');
     } elseif ($action === 'void' && is_main_admin()) {
         db()->prepare("UPDATE invoices SET status = 'void' WHERE id = ?")->execute([$id]);
         flash('success', 'Invoice cancelled.');
@@ -116,7 +116,7 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
         <input id="patient-no" name="patient_no" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9/\-]{0,11}" title="Up to 12 letters and numbers (a dash or / is fine)" value="<?= e((string)$inv['patient_no']) ?>">
         <button class="btn btn--ghost btn--small" type="submit">Change</button>
       </form>
-      <small class="hint">Changes it on all of this patient's invoices and slips.</small>
+      <small class="hint">Changes it on all of this patient's invoices, slips and reports.</small>
     </dd></div><?php endif; ?>
     <div><dt>Phone</dt><dd><?= e($inv['phone'] ?? '') ?></dd></div>
     <div><dt>Age</dt><dd><?= $inv['age'] !== null ? (int)$inv['age'] : '–' ?></dd></div>

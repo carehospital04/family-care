@@ -39,7 +39,7 @@ if ($q !== '') {
     if (valid_phone($phone)) $patient = patient_by_phone($phone);
     if (!$patient) {
         $st = $pdo->prepare('SELECT * FROM patients WHERE name ' . db_like() . ' ? OR patient_no = ? OR phone ' . db_like() . ' ? ORDER BY name LIMIT 20');
-        $st->execute(['%' . $q . '%', strtoupper($q), '%' . preg_replace('/\D+/', '', $q) . '%']);
+        $st->execute(['%' . $q . '%', ctype_digit($q) ? str_pad($q, 6, '0', STR_PAD_LEFT) : strtoupper($q), '%' . preg_replace('/\D+/', '', $q) . '%']);
         $matches = preg_replace('/\D+/', '', $q) === '' && mb_strlen($q) < 2 ? [] : $st->fetchAll();
         if (count($matches) === 1) { $patient = $matches[0]; $matches = []; }
     }

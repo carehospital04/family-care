@@ -58,11 +58,16 @@ test('the development team login has full access, like the main admin', function
 
 /* ---------- patients and invoices ---------- */
 
-test('a patient is found or created by phone, once, with a CH number', function () {
+test('a patient is found or created by phone, once, and keeps one number from 027941 up', function () {
+    $before = sprintf('%06d', (int)one("SELECT value FROM counters WHERE name = 'patient_no'") + 1);
+    assert_true((int)$before >= 27941, $before);
     $a = find_or_create_patient(['name' => 'Nimal Perera', 'phone' => '0771112223', 'age' => 40]);
     $b = find_or_create_patient(['name' => 'Nimal P', 'phone' => '077 111 2223']);
     assert_same((int)$a['id'], (int)$b['id']);
-    assert_true((bool)preg_match('/^CH\d{6}$/', $a['patient_no']), $a['patient_no']);
+    assert_same($before, $a['patient_no']);
+    assert_same($a['patient_no'], $b['patient_no']);
+    $c = find_or_create_patient(['name' => 'Next One', 'phone' => '0771112224']);
+    assert_same(sprintf('%06d', (int)$a['patient_no'] + 1), $c['patient_no']);
     assert_same((int)$a['id'], (int)patient_by_phone('0771112223')['id']);
 });
 
@@ -187,6 +192,21 @@ test('reception changes the patient no. on the invoice; bad or taken numbers are
     $r = $save('<b>x</b>');
     assert_contains($desk->get('admin/' . $r->location)->body, 'up to 12 characters');
     assert_same('KH-0042', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]));
+    // Typed without the leading zero it is still 6 wide. A number typed by hand does not move the count (a typo like
+    // 99001 must not push every later patient to 099002), and the count skips a number someone already has.
+    $next = (int)one("SELECT value FROM counters WHERE name = 'patient_no'") + 1;
+    $save('99001');
+    assert_same('099001', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]));
+    assert_same(sprintf('%06d', $next), find_or_create_patient(['name' => 'After Edit', 'phone' => '0727778891'])['patient_no']);
+    $save((string)($next + 1));
+    assert_same(sprintf('%06d', $next + 2), find_or_create_patient(['name' => 'Skips Taken', 'phone' => '0727778892'])['patient_no']);
+    $save('27');
+    assert_same('000027', one('SELECT patient_no FROM patients WHERE id = ?', [$p['id']]));
+    assert_contains($desk->get('admin/reception.php?q=27')->body, 'Renumber Me');
+    // Every invoice for the patient shows the one number
+    $id2 = create_invoice('lab', (int)$p['id'], [['description' => 'FBC', 'price' => 900]]);
+    assert_contains($desk->get("admin/invoice.php?id=$id2&print=1")->body, '000027');
+    assert_contains($desk->get("admin/invoice.php?id=$id&print=1")->body, '000027');
 });
 
 test('the lab login cannot open invoices or patients', function () use ($base) {

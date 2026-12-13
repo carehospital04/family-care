@@ -53,8 +53,30 @@ function find_or_create_patient(array $p): array
         ($p['age'] ?? '') !== '' ? (int)$p['age'] : null, ($p['gender'] ?? '') ?: null, ($p['nic'] ?? '') ?: null, date('Y-m-d H:i:s'),
     ]);
     $id = (int)$pdo->lastInsertId();
-    $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([sprintf('CH%06d', $id), $id]);
+    $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([next_patient_no(), $id]);
     return get_patient($id);
+}
+
+/**
+ * The next patient number, in order: 027941, 027942, … (counters row 'patient_no', db_migrate_v23). The row is
+ * updated before it is read, so it stays locked until the booking is saved: two desks never get the same number, and
+ * a booking that fails gives its number back. Numbers typed in by hand (set_patient_no) do not move the count; one
+ * the count reaches is skipped.
+ */
+function next_patient_no(): string
+{
+    $pdo = db();
+    $bump = $pdo->prepare("UPDATE counters SET value = value + 1 WHERE name = 'patient_no'");
+    $read = $pdo->prepare("SELECT value FROM counters WHERE name = 'patient_no'");
+    $used = $pdo->prepare('SELECT COUNT(*) FROM patients WHERE patient_no = ?');
+    for ($i = 0; $i < 1000; $i++) {
+        $bump->execute();
+        $read->execute();
+        $no = sprintf('%06d', (int)$read->fetchColumn());
+        $used->execute([$no]);
+        if (!(int)$used->fetchColumn()) return $no;
+    }
+    throw new RuntimeException('No free patient number in the next 1000');
 }
 
 /** Reception changes a patient's number (from the invoice page). Returns an error message, or null when saved. */
@@ -62,6 +84,7 @@ function set_patient_no(int $patientId, string $no): ?string
 {
     $no = strtoupper(trim($no));
     if (!preg_match('~^[A-Z0-9/-]{1,12}$~', $no)) return 'Enter the patient no. with letters, numbers, - or /, up to 12 characters.';
+    if (ctype_digit($no)) $no = sprintf('%06d', (int)$no); // 27941 and 0027941 both mean 027941
     $taken = "Patient no. $no is already given to another patient.";
     $st = db()->prepare('SELECT COUNT(*) FROM patients WHERE UPPER(patient_no) = ? AND id <> ?');
     $st->execute([$no, $patientId]);

@@ -141,11 +141,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 20) db_migrate_v20($pdo);
     if ($version < 21) db_migrate_v21($pdo);
     if ($version < 22) db_migrate_v22($pdo);
+    if ($version < 23) db_migrate_v23($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 22;
+const DB_SCHEMA_VERSION = 23;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1049,4 +1050,17 @@ function db_migrate_v22(PDO $pdo): void
 {
     db_add_column($pdo, 'schedules', 'on_date', 'VARCHAR(10)');
     $pdo->exec("UPDATE settings SET svalue = '22' WHERE skey = 'schema_version'");
+}
+
+/**
+ * v23: patient numbers in order. counters.value is the last number given; new patients get 027941, 027942, …
+ * (next_patient_no() in includes/frontdesk.php). Patients registered before keep the number they have.
+ */
+function db_migrate_v23(PDO $pdo): void
+{
+    $engine = db_engine();
+    $pdo->exec("CREATE TABLE IF NOT EXISTS counters (name VARCHAR(30) NOT NULL PRIMARY KEY, value INT NOT NULL)$engine");
+    $has = $pdo->query("SELECT COUNT(*) FROM counters WHERE name = 'patient_no'")->fetchColumn();
+    if (!(int)$has) $pdo->exec("INSERT INTO counters (name, value) VALUES ('patient_no', 27940)");
+    $pdo->exec("UPDATE settings SET svalue = '23' WHERE skey = 'schema_version'");
 }

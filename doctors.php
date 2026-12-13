@@ -45,7 +45,8 @@ $pageTitle = t('nav.doctors');
 $active = 'doctors';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="section section--mist dir" aria-labelledby="dir-title">
+<section class="section section--night dir-hero" aria-labelledby="dir-title">
+  <svg class="dir-hero__art" viewBox="0 0 240 120" fill="none" stroke="var(--paper)" stroke-opacity=".4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 116h232M8 116V84h22v32M30 94h14v22M196 116V76h20v40M216 88h16v28M60 116V40h96v76M60 40l48-24h0l48 24M108 116V92h12v24M108 28v18M99 37h18M74 56h10M74 72h10M132 56h10M132 72h10"/><circle cx="108" cy="37" r="14"/></svg>
   <div class="wrap">
     <h1 id="dir-title"><?= e(t('doctors.title')) ?></h1>
     <p class="lead"><?= e(t_phone('doctors.lead', setting('phone'))) ?></p>
@@ -60,6 +61,19 @@ require __DIR__ . '/includes/header.php';
       <?php if ($exp): ?><input type="hidden" name="exp" value="<?= $exp ?>"><?php endif; ?>
       <button class="btn" type="submit"><?= e(t('doctors.search')) ?></button>
     </form>
+  </div>
+</section>
+
+<nav class="quick-strip" aria-label="<?= e(t('doctors.quick')) ?>">
+  <ul class="wrap">
+    <?php foreach ([['doctors.php', 'stethoscope', 'nav.doctors'], ['reports.php', 'report', 'nav.reports'], ['check.php', 'calendar', 'nav.my_booking'], ['health-checks.php', 'heart', 'nav.health'], ['news.php', 'info', 'nav.news'], ['account.php', 'check', 'nav.patient']] as [$href, $ic, $key]): ?>
+      <li><a href="<?= e(base_url($href)) ?>"><?= icon($ic) ?><span><?= e(t($key)) ?></span></a></li>
+    <?php endforeach; ?>
+  </ul>
+</nav>
+
+<section class="section section--mist dir" aria-labelledby="doctors-count">
+  <div class="wrap">
 
     <nav class="dir-filters" aria-label="<?= e(t('doctors.filters')) ?>">
       <ul class="chips dir-filters__today">
@@ -89,8 +103,8 @@ require __DIR__ . '/includes/header.php';
       </select>
     </div>
 
-    <p class="dir-count" id="doctors-count" aria-live="polite" aria-atomic="true"
-       data-one="<?= e(t('doctors.count_one')) ?>" data-other="<?= e(t('doctors.count_other')) ?>"><?= e(tn('doctors.count', count($list))) ?></p>
+    <h2 class="dir-count" id="doctors-count" aria-live="polite" aria-atomic="true"
+       data-one="<?= e(t('doctors.available_one')) ?>" data-other="<?= e(t('doctors.available_other')) ?>"><?= e(tn('doctors.available', count($list))) ?></h2>
 
     <div class="dir-empty" id="doctors-empty"<?= $list ? ' hidden' : '' ?>>
       <p class="dir-empty__title"><?= e(t('doctors.empty')) ?></p>

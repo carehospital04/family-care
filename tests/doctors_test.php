@@ -121,7 +121,7 @@ test('doctors.php?q=gamage lists only Dr. V.P. Gamage, with a count of 1 doctor'
     $c = cards($x);
     assert_same(1, count($c));
     assert_same('Dr. V.P. Gamage', $c[0][0]);
-    assert_same('1 doctor', squash($x->query('//*[@id="doctors-count"]')->item(0)));
+    assert_same('1 doctor available at Care Hospital', squash($x->query('//*[@id="doctors-count"]')->item(0)));
 });
 
 test('with no filter every doctor is listed', function () use ($page, $all) {
@@ -129,7 +129,7 @@ test('with no filter every doctor is listed', function () use ($page, $all) {
     $want = names($all);
     sort($got); sort($want);
     assert_same($want, $got);
-    assert_same(count($all) . ' doctors', squash($page()->query('//*[@id="doctors-count"]')->item(0)));
+    assert_same(count($all) . ' doctors available at Care Hospital', squash($page()->query('//*[@id="doctors-count"]')->item(0)));
 });
 
 test('the specialty chips are plain links that keep q and today; All clears the specialty; the chosen one is marked', function () use ($page) {
@@ -164,7 +164,7 @@ test('an empty result says "No doctors match" and links to Show all doctors; the
     assert_contains(squash($empty), 'No doctors match');
     assert_same('doctors.php', $x->query('.//a', $empty)->item(0)->getAttribute('href'));
     assert_same('Show all doctors', squash($x->query('.//a', $empty)->item(0)));
-    assert_same('0 doctors', squash($x->query('//*[@id="doctors-count"]')->item(0)));
+    assert_same('0 doctors available at Care Hospital', squash($x->query('//*[@id="doctors-count"]')->item(0)));
 });
 
 test('with results the empty state is hidden, and the count is a polite live region', function () use ($page) {
@@ -222,7 +222,7 @@ test('Sinhala: strings are Sinhala, the specialty uses name_si, and a Sinhala q 
         $c = cards($x);
         assert_same([$demo, 'Dr. Kaushalya'], array_column($c, 0));
         assert_same('දන්ත ශල්‍ය', $c[0][1]);
-        assert_same(in_lang('si', fn() => tn('doctors.count', 2)), squash($x->query('//*[@id="doctors-count"]')->item(0)));
+        assert_same(in_lang('si', fn() => tn('doctors.available', 2)), squash($x->query('//*[@id="doctors-count"]')->item(0)));
         assert_not_contains($http->get('doctors.php?lang=si')->body, 'Find a doctor');
     } finally {
         db()->exec("UPDATE specialties SET name_si = NULL WHERE name = 'Dental Surgeon'");
@@ -523,4 +523,24 @@ test('the page: when and exp chips, today=1 still works, experience chips hide w
     $si = $http->get('doctors.php?lang=si')->body;
     assert_contains($si, 'ගාස්තුව ');
     assert_contains($si, 'ඉදිරි දින 7');
+});
+
+test('doctors.php: night hero with an aria-hidden svg, H1 and search; quick strip; count H2; one red button per card; walk-in has no Channel button', function () use ($page) {
+    $x = $page('?lang=en');
+    $hero = $x->query('//section[' . cls('dir-hero') . ']')->item(0);
+    assert_true($hero !== null, 'dir-hero band');
+    assert_same(1, $x->query('.//svg[@aria-hidden="true"]', $hero)->length - $x->query('.//svg[@aria-hidden="true"][' . cls('icon') . ']', $hero)->length);
+    assert_same(1, $x->query('.//h1', $hero)->length);
+    assert_same(1, $x->query('.//form[@role="search"]//input[@id="dir-q"]', $hero)->length);
+    foreach (['doctors.php', 'reports.php', 'check.php', 'health-checks.php', 'news.php', 'account.php'] as $f) {
+        assert_same(1, $x->query('//nav[' . cls('quick-strip') . '][@aria-label]//a[@href="' . $f . '"]')->length, $f);
+    }
+    $h2 = $x->query('//h2[@id="doctors-count"]')->item(0);
+    assert_same('polite', $h2->getAttribute('aria-live'));
+    assert_same(tn('doctors.available', count(doctors())), squash($h2));
+    assert_same('{n} doctors available at Care Hospital', $h2->getAttribute('data-other'));
+    foreach ($x->query('//li[' . cls('doc-card') . ']') as $li) {
+        assert_true($x->query('.//a[' . cls('btn--red') . ']', $li)->length <= 1, 'at most one red button');
+        if (str_contains(squash($li), 'Walk in to the OPD')) assert_not_contains(squash($li), 'Channel now');
+    }
 });

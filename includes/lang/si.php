@@ -62,6 +62,13 @@ $s = [
     'status.no_show'  => 'පැමිණියේ නැත',
     'doctors.count_one'   => 'වෛද්‍යවරයෙක් {n}',
     'doctors.count_other' => 'වෛද්‍යවරු {n}',
+    'doctors.available_one' => 'කෙයාර් රෝහලේ වෛද්‍යවරයෙක් {n}',
+    'doctors.available_other' => 'කෙයාර් රෝහලේ වෛද්‍යවරු {n} දෙනෙක්',
+    'doctors.on_duty' => 'අද සේවයේ',
+    'doctors.channel_now' => 'දැන් වෙන් කරන්න',
+    'doctors.view_profile' => 'පැතිකඩ බලන්න',
+    'doctors.view_profile_label' => '{doctor} ගේ පැතිකඩ බලන්න',
+    'doctors.quick' => 'ඉක්මන් සබැඳි',
     // Doctors directory (doctors.php, includes/doctor_card.php)
     'doctors.title'         => 'වෛද්‍යවරයෙකු සොයන්න',
     'doctors.lead'          => 'නමින් හෝ විශේෂත්වයෙන් සොයන්න. ඉන්පසු අංකයක් වෙන්කරවා ගන්න, නැතහොත් අපට කතා කරන්න.',

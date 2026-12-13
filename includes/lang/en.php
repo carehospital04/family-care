@@ -62,6 +62,13 @@ $s = [
     'status.no_show'  => 'No show',
     'doctors.count_one'   => '{n} doctor',
     'doctors.count_other' => '{n} doctors',
+    'doctors.available_one' => '{n} doctor available at Care Hospital',
+    'doctors.available_other' => '{n} doctors available at Care Hospital',
+    'doctors.on_duty' => 'On duty today',
+    'doctors.channel_now' => 'Channel now',
+    'doctors.view_profile' => 'View profile',
+    'doctors.view_profile_label' => 'View profile of {doctor}',
+    'doctors.quick' => 'Quick links',
     // Doctors directory (doctors.php, includes/doctor_card.php)
     'doctors.title'         => 'Find a doctor',
     'doctors.lead'          => 'Search by name or specialty. Then book a numbered appointment, or call us.',

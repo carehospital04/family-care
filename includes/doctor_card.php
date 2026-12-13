@@ -43,7 +43,10 @@ $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['da
     <?php if ($dcSpec !== ''): ?><p class="doc-tile__spec"><?= e($dcSpec) ?></p><?php endif; ?>
     <?php if (!$dcCard && trim((string)$d['qualifications']) !== ''): ?><p class="doc-card__qual"><?= e($d['qualifications']) ?></p><?php endif; ?>
     <?php if (!$dcCard && (int)($d['experience_years'] ?? 0) > 0): ?><p class="doc-card__qual"><?= e(tn('doctor.experience', (int)$d['experience_years'])) ?></p><?php endif; ?>
-    <?php if (!$dcCard && (float)($d['fee'] ?? 0) > 0): ?><p class="doc-card__qual"><?= e(t('doctors.fee_line', ['fee' => fmt_price((float)$d['fee'])])) ?></p><?php endif; ?>
+  <?php if (!$dcCard): ?></div><div class="doc-card__meta"><?php /* the directory row: facts, then fee, duty and next session in a column of their own */ ?>
+    <?php if ((float)($d['fee'] ?? 0) > 0): ?><p class="doc-card__fee"><?= e(t('doctors.fee_line', ['fee' => fmt_price((float)$d['fee'])])) ?></p><?php endif; ?>
+    <?php if (isset($dcToday[$dcId])): ?><p class="doc-card__duty"><span aria-hidden="true">&#9679;</span> <?= e(t('doctors.on_duty')) ?></p><?php endif; ?>
+  <?php endif; ?>
     <?php if ($dcStateText !== ''): ?><p class="doc-tile__today today today--<?= e($dcState['state']) ?>"><span class="today__dot" aria-hidden="true"></span><?= e($dcStateText) ?></p><?php endif; ?>
     <?php if ($dcWalkIn): ?>
       <p class="doc-tile__next"><?= e(t('doctors.walk_in')) ?></p>
@@ -53,13 +56,18 @@ $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['da
       <p class="doc-tile__next"><?= e(t('home.next', ['when' => session_when($dcNext, $dcNow)])) ?></p>
     <?php endif; ?>
   </div>
+  <?php if (!$dcCard): ?><div class="doc-card__actions"><?php endif; ?>
   <?php if ($dcWalkIn): ?>
     <a class="btn btn--line doc-tile__action" href="<?= e($dcProfile) ?>" aria-label="<?= e(t('doctors.duty_label', ['doctor' => $d['name']])) ?>"><?= e(t('doctors.duty_times')) ?></a>
   <?php elseif ($dcNext): ?>
     <a class="btn btn--red doc-tile__action" href="<?= e(base_url('book.php?schedule=' . (int)$dcNext['schedule']['id'] . '&date=' . $dcNext['date'])) ?>"
-       aria-label="<?= e(t('home.book_label', ['doctor' => $d['name'], 'when' => session_when($dcNext, $dcNow)])) ?>"><?= e(t('home.book')) ?></a>
+       aria-label="<?= e(t('home.book_label', ['doctor' => $d['name'], 'when' => session_when($dcNext, $dcNow)])) ?>"><?= e(t($dcCard ? 'home.book' : 'doctors.channel_now')) ?></a>
   <?php elseif (setting('phone') !== ''): ?>
     <a class="btn btn--line doc-tile__action" href="<?= e(tel(setting('phone'))) ?>"
        aria-label="<?= e(t('home.call_label', ['doctor' => $d['name'], 'phone' => setting('phone')])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
+  <?php endif; ?>
+  <?php if (!$dcCard): ?>
+    <?php if (!$dcWalkIn): ?><a class="btn btn--line doc-card__profile" href="<?= e($dcProfile) ?>" aria-label="<?= e(t('doctors.view_profile_label', ['doctor' => $d['name']])) ?>"><?= e(t('doctors.view_profile')) ?></a><?php endif; ?>
+  </div>
   <?php endif; ?>
 </li>

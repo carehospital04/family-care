@@ -382,9 +382,33 @@
 .dir-filters .chips { margin-bottom: var(--s2); }
 .dir-filters .chip { text-align: start; }
 
+/* Night hero, quick strip and the row cards (doctors.php only; the home carousel cards stay as they are) */
+.dir-hero { position: relative; overflow: hidden; border-radius: 0 0 var(--r-panel) var(--r-panel); }
+.dir-hero .wrap { position: relative; }
+.dir-hero .lead { margin-bottom: var(--s4); }
+.dir-hero .home-search { margin-bottom: 0; }
+.dir-hero__art { position: absolute; inset-inline-end: var(--s5); bottom: 0; width: min(24rem, 40%); height: auto; pointer-events: none; }
+@media (max-width: 39.99rem) { .dir-hero__art { display: none; } }
+.quick-strip ul { display: flex; gap: var(--s2); margin: 0 auto; padding-block: var(--s3); list-style: none; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.quick-strip li { flex: 0 0 auto; }
+.quick-strip a { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: var(--s2) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--shadow-card); color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.quick-strip a:hover { box-shadow: var(--shadow-hover); }
+.doc-card__actions { display: contents; }
+.doc-card__meta { display: contents; }
+.doc-card__fee { margin: var(--s1) 0 0; font-weight: 700; }
+.doc-card__duty { margin: var(--s1) 0 0; color: var(--green); font-size: var(--t-small); font-weight: 700; }
+@media (min-width: 64rem) {
+  .dir-grid { grid-template-columns: minmax(0, 1fr); }
+  .doc-card { display: grid; grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.2fr) auto; align-items: center; gap: var(--s4); }
+  .doc-card > .shield { --s: 64px; margin-bottom: 0; }
+  .doc-card__meta { display: block; }
+  .doc-card__actions { display: flex; flex-direction: column; gap: var(--s2); align-self: center; min-width: 11rem; }
+  .doc-card__actions .doc-tile__action { margin-top: 0; }
+}
+
 .dir-faq { margin-top: var(--s8); }
 .dir-faq h2 { margin: 0 0 var(--s4); font-size: var(--t-h3); }
-.dir-count { margin: 0 0 var(--s4); color: var(--muted); font-size: var(--t-small); font-weight: 700; }
+.dir-count { margin: 0 0 var(--s4); font-size: var(--t-h3); }
 
 .doc-card[hidden], .dir-empty[hidden] { display: none; }
 .doc-card__qual { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--t-small); }

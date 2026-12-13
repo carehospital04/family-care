@@ -41,6 +41,7 @@ const UI_ICONS = [
     'info'     => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>',
     'download' => '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
     'user'     => '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+    'drop'     => '<path d="M12 3.5S5.5 10.5 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3.5 12 3.5z"/>',
     'play'     => '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
     // Specialty icons (home tiles): simple outlines, one idea each
     'cross'       => '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',

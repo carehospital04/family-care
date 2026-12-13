@@ -1062,8 +1062,10 @@
 .article .lead { margin-bottom: var(--s5); }
 
 /* 404 */
-.not-found__inner { max-width: 44rem; overflow-wrap: anywhere; }
-.not-found__mark { display: block; width: 3rem; height: 3.75rem; margin-bottom: var(--s4); clip-path: var(--shield-shape); background: var(--ink); }
+.not-found__inner { display: grid; gap: var(--s5); align-items: center; overflow-wrap: anywhere; }
+.not-found__art { width: min(11rem, 60%); height: auto; }
+.not-found__body { max-width: 44rem; min-width: 0; }
+@media (min-width: 48rem) { .not-found__inner { grid-template-columns: 14rem minmax(0, 1fr); gap: var(--s7); } .not-found__art { width: 100%; } }
 .not-found__more { margin-top: var(--s7); font-size: var(--t-h3); }
 .not-found__emergency { margin-top: var(--s5); }
 .not-found__emergency a { font-weight: 800; }
@@ -1300,3 +1302,18 @@ video.media-tile__media { object-fit: contain; }
 @media (min-width: 40rem) { .tips-split__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 64rem) { .tips-split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--s7); } }
 #consult-track + .carousel__nav .btn { border-radius: 50%; } /* round outline arrows, 56px (--tap-md) */
+
+/* Lab steps: numbered circles joined by a dotted connector (vertical on phones, horizontal from 40rem) */
+.hc-steps--dotted { gap: 0; }
+.hc-steps--dotted li { position: relative; padding: 0 0 var(--s5); border: 0; border-radius: 0; background: none; }
+.hc-steps--dotted li:last-child { padding-bottom: 0; }
+.hc-steps--dotted li::before { background: var(--mist); color: var(--ink); border: 1px solid var(--line); position: relative; z-index: 1; }
+.hc-steps--dotted li:not(:last-child)::after { content: ""; position: absolute; left: 1rem; top: 2rem; bottom: 0; border-left: 2px dotted var(--line); transform: translateX(-1px); }
+@media (min-width: 40rem) {
+  .hc-steps--dotted { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hc-steps--dotted li { flex-direction: column; align-items: flex-start; padding: 0 var(--s3) 0 0; }
+  .hc-steps--dotted li:not(:last-child)::after { left: 2rem; right: 0; top: 1rem; bottom: auto; border-left: 0; border-top: 2px dotted var(--line); transform: translateY(-1px); }
+}
+.concern-circles + .dir-filters { margin-top: var(--s3); }
+.spec-circle[aria-current="true"] .spec-circle__badge { border-color: var(--ink); }
+.concern-circles .spec-circle__badge { background: var(--paper); border-color: var(--line); }

@@ -187,7 +187,7 @@ test('unknown pages and articles give a 404 with the new layout and a way forwar
         foreach (["page.php?slug=nope&lang=$lang", "post.php?id=99999&lang=$lang", "specialty.php?id=99999&lang=$lang"] as $p) {
             $r = (new Client($base))->get($p);
             assert_same(404, $r->code, $p);
-            assert_contains($r->body, 'class="section not-found"');
+            assert_contains($r->body, 'class="section section--mist not-found"');
             assert_contains($r->body, 'not-found__links');
             assert_contains($r->body, 'href="doctors.php"');
             assert_not_contains($r->body, 'btn--navy');

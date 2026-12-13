@@ -379,3 +379,30 @@ test('search_index() and the page JSON leave out inactive doctors and inactive h
         db()->exec("DELETE FROM packages WHERE name = 'Zzhidden Check'");
     }
 });
+
+test('lab tests page: dotted steps, one concern circle per tag in use, at most one red action per card', function () use ($base) {
+    db()->exec("INSERT INTO packages (name, price, tests, active, tag) VALUES ('Circle A', 1, 'X', 1, 'diabetes'), ('Circle B', 1, 'X', 1, 'heart'), ('Circle C', 1, 'X', 1, 'heart')");
+    try {
+        $x = page_xpath((new Client($base))->get('health-checks.php')->body);
+        assert_xpath($x, '//ol[contains(@class,"hc-steps--dotted")]');
+        assert_same(2, $x->query('//ul[contains(@class,"concern-circles")]/li')->length);
+        assert_xpath($x, '//ul[contains(@class,"concern-circles")]//a[contains(@href,"health-checks.php?tag=heart")]');
+        $x = page_xpath((new Client($base))->get('health-checks.php?tag=heart')->body);
+        assert_xpath($x, '//ul[contains(@class,"concern-circles")]//a[@aria-current="true"]');
+        foreach ($x->query('//li[contains(@class,"hc-card")]') as $card) {
+            assert_true($x->query('.//a[contains(@class,"btn--red")]', $card)->length <= 1, 'one red action');
+        }
+    } finally {
+        db()->exec("DELETE FROM packages WHERE name LIKE 'Circle _'");
+    }
+});
+
+test('404: illustration, nf.gone, search box, btn--line home link, still HTTP 404', function () use ($base) {
+    $r = (new Client($base))->get('page.php?slug=no-such-page-zz');
+    assert_same(404, $r->code);
+    $x = page_xpath($r->body);
+    assert_xpath($x, '//section[contains(@class,"not-found")]//svg[@aria-hidden="true"][@focusable="false"]');
+    assert_contains($r->body, 'Sorry! This page is no longer available.');
+    assert_xpath($x, '//input[@id="nf-q"]');
+    assert_xpath($x, '//a[contains(@class,"btn--line")][contains(@class,"btn--lg")]');
+});

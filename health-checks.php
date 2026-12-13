@@ -12,6 +12,8 @@ $soon = !$list && $tag === '' && $q === ''; // nothing published yet: no search,
 $phone = setting('phone');
 $labTests = lab_tests(); // the lab's price list (Admin → Lab tests)
 $waLab = sms_number(setting('whatsapp'));
+$tagsInUse = array_values(array_intersect(PACKAGE_TAGS, array_column(health_packages(), 'tag')));
+$tagIcon = ['diabetes' => 'drop', 'heart' => 'heart', 'women' => 'female', 'seniors' => 'user', 'fullbody' => 'report'];
 
 /** health-checks.php with the given tag (and the current search) */
 $url = function (string $forTag) use ($q): string {
@@ -31,7 +33,7 @@ require __DIR__ . '/includes/header.php';
 
     <section class="hc-how" aria-labelledby="hc-how-title">
       <h2 id="hc-how-title" class="hc-how__title"><?= e(t('health.how')) ?></h2>
-      <ol class="hc-steps">
+      <ol class="hc-steps hc-steps--dotted">
         <li><span class="hc-steps__text"><strong><?= e(t('health.step1')) ?></strong> <span><?= e(t('health.step1_sub')) ?></span></span></li>
         <li><span class="hc-steps__text"><strong><?= e(t('health.step2')) ?></strong> <span><?= e(t('health.step2_sub')) ?></span></span></li>
         <li><span class="hc-steps__text"><a href="<?= e(base_url('reports.php')) ?>"><strong><?= e(t('health.step3')) ?></strong></a> <span><?= e(t('health.step3_sub')) ?></span></span></li>
@@ -50,14 +52,19 @@ require __DIR__ . '/includes/header.php';
       <button class="btn" type="submit"><?= e(t('health.search')) ?></button>
     </form>
 
+    <?php if ($tagsInUse): ?>
+    <ul class="spec-circles concern-circles" aria-label="<?= e(t('health.filters')) ?>">
+      <?php foreach ($tagsInUse as $t): ?>
+        <li><a class="spec-circle" href="<?= e($url($t)) ?>"<?= $tag === $t ? ' aria-current="true"' : '' ?>>
+          <span class="spec-circle__badge"><?= icon($tagIcon[$t] ?? 'cross') ?></span>
+          <span class="spec-circle__name"><?= e(t("health.tag_$t")) ?></span>
+        </a></li>
+      <?php endforeach; ?>
+    </ul>
     <nav class="dir-filters" aria-label="<?= e(t('health.filters')) ?>">
-      <ul class="chips">
-        <li><a class="chip" href="<?= e($url('')) ?>"<?= $tag === '' ? ' aria-current="true"' : '' ?>><?= e(t('health.all')) ?></a></li>
-        <?php foreach (PACKAGE_TAGS as $t): ?>
-          <li><a class="chip" href="<?= e($url($t)) ?>"<?= $tag === $t ? ' aria-current="true"' : '' ?>><?= e(t("health.tag_$t")) ?></a></li>
-        <?php endforeach; ?>
-      </ul>
+      <ul class="chips"><li><a class="chip" href="<?= e($url('')) ?>"<?= $tag === '' ? ' aria-current="true"' : '' ?>><?= e(t('health.all')) ?></a></li></ul>
     </nav>
+    <?php endif; ?>
 
     <p class="dir-count" aria-live="polite" aria-atomic="true"><?= e(tn('health.count', count($list))) ?></p>
 

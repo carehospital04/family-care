@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Pins the schema version (DB_SCHEMA_VERSION, now 24): fresh databases have it, and an older database keeps its data when upgraded.
+// Pins the schema version (DB_SCHEMA_VERSION, now 25): fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
@@ -261,4 +261,28 @@ test('v24 adds lab result lines, lab results, invoices.results_at and the letter
     assert_same(1, (int)$pdo->query("SELECT COUNT(*) FROM settings WHERE skey = 'lh_top_mm'")->fetchColumn());
     assert_same('', $pdo->query("SELECT svalue FROM settings WHERE skey = 'lab_phone'")->fetchColumn(), 'the website footer lab phone is left alone');
     assert_same('24', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
+});
+
+test('v25 moves the old CH numbers into the 027941 order, oldest first; typed numbers stay; a taken number is skipped', function () {
+    $pdo = db();
+    $add = function (string $no) use ($pdo): int {
+        $pdo->prepare('INSERT INTO patients (patient_no, name, phone, loyalty, created_at) VALUES (?,?,?,1,?)')
+            ->execute([$no, 'Old ' . $no, '07' . random_int(10000000, 99999999), date('Y-m-d H:i:s')]);
+        return (int)$pdo->lastInsertId();
+    };
+    $next = (int)$pdo->query("SELECT value FROM counters WHERE name = 'patient_no'")->fetchColumn() + 1;
+    $a = $add('CH000001');
+    $typed = $add('KH-0042');
+    $taken = $add(sprintf('%06d', $next + 1)); // typed by hand earlier, inside the range the count will reach
+    $b = $add('CH000002');
+    $c = $add('CH000003');
+    db_migrate_v25($pdo);
+    db_migrate_v25($pdo);
+    $no = fn(int $id) => $pdo->query('SELECT patient_no FROM patients WHERE id = ' . $id)->fetchColumn();
+    assert_same([sprintf('%06d', $next), 'KH-0042', sprintf('%06d', $next + 1), sprintf('%06d', $next + 2), sprintf('%06d', $next + 3)],
+        [$no($a), $no($typed), $no($taken), $no($b), $no($c)]);
+    assert_same(0, (int)$pdo->query("SELECT COUNT(*) FROM patients WHERE patient_no LIKE 'CH%'")->fetchColumn());
+    assert_same('25', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
+    // A new patient follows on
+    assert_same(sprintf('%06d', $next + 4), find_or_create_patient(['name' => 'After Move', 'phone' => '0779998881'])['patient_no']);
 });

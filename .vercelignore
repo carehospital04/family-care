@@ -9,6 +9,7 @@ data
 uploads
 _site
 node_modules
+android
 vendor
 *.md
 *.sqlite

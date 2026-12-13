@@ -871,6 +871,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var box = document.createElement('div'), opts = [], cur = -1;
     box.id = input.id + '-list'; box.className = 'suggest'; box.setAttribute('role', 'listbox'); box.hidden = true;
     input.form.appendChild(box);
+    box.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep focus in the input so the click still lands
     input.setAttribute('role', 'combobox'); input.setAttribute('aria-controls', box.id); input.setAttribute('aria-expanded', 'false');
     function mark(i) {
       if (opts[cur]) opts[cur].classList.remove('is-active');
@@ -879,27 +880,31 @@ document.addEventListener('DOMContentLoaded', function () {
       if (opts[i]) input.setAttribute('aria-activedescendant', opts[i].id); else input.removeAttribute('aria-activedescendant');
     }
     function close() { box.hidden = true; input.setAttribute('aria-expanded', 'false'); mark(-1); }
-    input.addEventListener('input', function () {
+    function render() {
       var q = input.value.trim().toLowerCase(), n = 0;
       box.textContent = ''; opts = []; cur = -1;
       if (q.length >= 2) ['doctors', 'specialties', 'tests'].forEach(function (g) {
         var hits = data[g].filter(function (r) { return r.name.toLowerCase().indexOf(q) > -1; }).slice(0, 5);
         if (!hits.length) return;
-        var h = document.createElement('div'); h.className = 'suggest__group'; h.setAttribute('role', 'presentation'); h.textContent = src.getAttribute('data-' + g);
-        box.appendChild(h);
+        var w = document.createElement('div'), h = document.createElement('div');
+        h.id = box.id + '-' + g; h.className = 'suggest__group'; h.textContent = src.getAttribute('data-' + g);
+        w.setAttribute('role', 'group'); w.setAttribute('aria-labelledby', h.id); w.appendChild(h); box.appendChild(w);
         hits.forEach(function (r) {
           var a = document.createElement('a'); a.href = r.url; a.id = box.id + '-' + n++; a.className = 'suggest__opt'; a.setAttribute('role', 'option'); a.tabIndex = -1;
           a.textContent = r.name;
           if (r.sub) { var s = document.createElement('small'); s.textContent = r.sub; a.appendChild(s); }
-          box.appendChild(a); opts.push(a);
+          w.appendChild(a); opts.push(a);
         });
       });
       box.hidden = !opts.length; input.setAttribute('aria-expanded', opts.length ? 'true' : 'false'); input.removeAttribute('aria-activedescendant');
-    });
+    }
+    input.addEventListener('input', render);
+    input.addEventListener('focus', render);
+    input.form.addEventListener('focusout', function (e) { if (!box.contains(e.relatedTarget)) close(); });
     input.addEventListener('keydown', function (e) {
-      if (box.hidden) return;
+      if (box.hidden) { if (e.key === 'ArrowDown') { e.preventDefault(); render(); } return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark((cur + (e.key === 'ArrowDown' ? 1 : opts.length)) % opts.length); }
-      else if (e.key === 'Escape') close();
+      else if (e.key === 'Escape') { e.preventDefault(); close(); } // keeps the typed text (type=search would clear it)
       else if (e.key === 'Enter' && opts[cur]) { e.preventDefault(); location.href = opts[cur].href; }
     });
     document.addEventListener('click', function (e) { if (!input.form.contains(e.target)) close(); });

@@ -362,3 +362,20 @@ test('the search index is embedded where a search form is, not elsewhere; its JS
     foreach (['doctors.php', 'health-checks.php', 'doctor.php?id=999999'] as $p) assert_true(str_contains((new Client($base))->get($p)->body, 'id="search-index"'), "$p");
     assert_true(!str_contains((new Client($base))->get('contact.php')->body, 'id="search-index"'), 'contact.php has none');
 });
+
+test('search_index() and the page JSON leave out inactive doctors and inactive health checks', function () use ($base) {
+    $d = doctors()[0];
+    try {
+        db()->prepare('UPDATE doctors SET active = 0 WHERE id = ?')->execute([$d['id']]);
+        db()->exec("INSERT INTO packages (name, price, tests, active) VALUES ('Zzhidden Check', 1, 'X', 0)");
+        $names = array_column(search_index()['doctors'], 'name');
+        assert_true(!in_array($d['name'], $names, true), 'inactive doctor in search_index()');
+        assert_same([], array_filter(search_index()['tests'], fn($t) => $t['name'] === 'Zzhidden Check'));
+        $body = (new Client($base))->get('index.php')->body;
+        assert_true(!str_contains($body, 'doctor.php?id=' . $d['id'] . '"'), 'inactive doctor in the page JSON');
+        assert_true(!str_contains($body, 'Zzhidden'), 'inactive check in the page JSON');
+    } finally {
+        db()->prepare('UPDATE doctors SET active = 1 WHERE id = ?')->execute([$d['id']]);
+        db()->exec("DELETE FROM packages WHERE name = 'Zzhidden Check'");
+    }
+});

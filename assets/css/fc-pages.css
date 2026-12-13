@@ -1315,5 +1315,9 @@ video.media-tile__media { object-fit: contain; }
   .hc-steps--dotted li:not(:last-child)::after { left: 2rem; right: 0; top: 1rem; bottom: auto; border-left: 0; border-top: 2px dotted var(--line); transform: translateY(-1px); }
 }
 .concern-circles + .dir-filters { margin-top: var(--s3); }
-.spec-circle[aria-current="true"] .spec-circle__badge { border-color: var(--ink); }
+.spec-circle[aria-current="true"] .spec-circle__badge { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.spec-circle[aria-current="true"] .spec-circle__name { text-decoration: underline; text-underline-offset: .25em; }
+.concern-circles .spec-circle[aria-current="true"] .spec-circle__badge { background: var(--ink); }
 .concern-circles .spec-circle__badge { background: var(--paper); border-color: var(--line); }
+.nf-art__post { fill: var(--line); } .nf-art__ink { fill: var(--ink); } .nf-art__red { fill: var(--red); }
+.nf-art__blank { fill: var(--paper); stroke: var(--ink); stroke-width: 4; }

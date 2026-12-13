@@ -18,7 +18,7 @@ $nfMore = [
 ?>
 <section class="section section--mist not-found">
   <div class="wrap not-found__inner">
-    <svg class="not-found__art" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><rect x="74" y="20" width="12" height="130" rx="3" fill="#C9D4E6"/><rect x="40" y="152" width="80" height="8" rx="4" fill="#C9D4E6"/><path d="M80 30h50l14 14-14 14H80z" fill="#0F2A52"/><path d="M80 66H30L16 80l14 14h50z" fill="#fff" stroke="#0F2A52" stroke-width="4"/><path d="M80 102h42l12 12-12 12H80z" fill="#C8102E"/></svg>
+    <svg class="not-found__art" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><rect x="74" y="20" width="12" height="130" rx="3" class="nf-art__post"/><rect x="40" y="152" width="80" height="8" rx="4" class="nf-art__post"/><path d="M80 30h50l14 14-14 14H80z" class="nf-art__ink"/><path d="M80 66H30L16 80l14 14h50z" class="nf-art__blank"/><path d="M80 102h42l12 12-12 12H80z" class="nf-art__red"/></svg>
     <div class="not-found__body">
     <h1><?= e($nfTitle) ?></h1>
     <p class="lead"><?= e(t('nf.gone')) ?></p>

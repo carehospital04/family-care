@@ -402,7 +402,7 @@ test('404: illustration, nf.gone, search box, btn--line home link, still HTTP 40
     assert_same(404, $r->code);
     $x = page_xpath($r->body);
     assert_xpath($x, '//section[contains(@class,"not-found")]//svg[@aria-hidden="true"][@focusable="false"]');
-    assert_contains($r->body, 'Sorry! This page is no longer available.');
+    assert_contains($r->body, 'Sorry! We can&#039;t find this page.');
     assert_xpath($x, '//input[@id="nf-q"]');
     assert_xpath($x, '//a[contains(@class,"btn--line")][contains(@class,"btn--lg")]');
 });

@@ -551,10 +551,10 @@ $profile = function (string $name, string $q = '') use ($http) {
     return [$id, page_xpath($http->get("doctor.php?id=$id$q")->body)];
 };
 
-test('a channelling doctor: doc-layout holds doc-main and the booking aside with the date chips and their Book links', function () use ($profile, $demo) {
+test('a channelling doctor: doc-profile holds doc-main and the booking aside with the date chips and their Book links', function () use ($profile, $demo) {
     [$id, $x] = $profile($demo);
-    assert_same(1, $x->query('//div[' . cls('doc-layout') . ']/div[' . cls('doc-main') . ']')->length);
-    $aside = $x->query('//div[' . cls('doc-layout') . ']/aside[' . cls('doc-book-panel') . '][@aria-labelledby="doctor-book-title"]')->item(0);
+    assert_same(1, $x->query('//div[' . cls('doc-profile') . ']/div[' . cls('doc-main') . ']')->length);
+    $aside = $x->query('//div[' . cls('doc-profile') . ']/aside[' . cls('doc-book-panel') . '][@aria-labelledby="doctor-book-title"]')->item(0);
     assert_true($aside !== null, 'aside');
     assert_true($x->query('.//ul[@id="dates"]/li', $aside)->length >= 1, 'chips');
     assert_true($x->query('.//a[contains(@href,"book.php?doctor=' . $id . '&date=")]', $aside)->length >= 1, 'Book link');
@@ -586,21 +586,31 @@ test('a doctor with no open dates: the panel has the fallback text and a Call bu
     assert_contains(squash($aside), 'No open sessions');
 });
 
-test('the tablist is there only with two panels, and no panel carries hidden in the server HTML', function () use ($profile, $demo) {
-    // Gamage: timings only, no bio, so a plain panel and no tablist
+test('the tabs are plain links and sections in the server HTML (no ARIA roles, no hidden), and only when there are two panels', function () use ($profile, $demo) {
+    // Gamage: timings only, no bio, so one plain panel and no tab row
     [, $x] = $profile('Dr. V.P. Gamage');
-    assert_same(0, $x->query('//*[@role="tablist"]')->length);
+    assert_same(0, $x->query('//*[' . cls('doc-tabs') . ']')->length);
     assert_same(1, $x->query('//*[@id="timings"]')->length);
-    // The demo doctor has timings and a bio: two tabs, both panels printed, none hidden
+    // The demo doctor has timings and a bio: two links, both panels printed
     [, $x] = $profile($demo);
-    assert_same(1, $x->query('//*[@role="tablist"]')->length);
-    assert_same(2, $x->query('//*[@role="tablist"]//*[@role="tab"]')->length);
-    $panels = $x->query('//*[@role="tabpanel"]');
-    assert_same(2, $panels->length);
-    foreach ($panels as $p) assert_true(!$p->hasAttribute('hidden'), 'panel hidden');
-    foreach ($x->query('//*[@role="tab"]') as $t) {
-        $p = $x->query('//*[@id="' . $t->getAttribute('aria-controls') . '"]')->item(0);
-        assert_same($t->getAttribute('id'), $p->getAttribute('aria-labelledby'));
+    assert_same(1, $x->query('//*[' . cls('doc-tabs') . ']')->length);
+    assert_same(2, $x->query('//*[' . cls('doc-tabs') . ']/a[starts-with(@href,"#doc-panel-")]')->length);
+    assert_same(0, $x->query('//*[@role="tablist" or @role="tab" or @role="tabpanel" or @aria-selected]')->length);
+    assert_same(2, $x->query('//*[' . cls('doc-panel') . ']')->length);
+    assert_same(0, $x->query('//*[' . cls('doc-panel') . '][@hidden]')->length);
+    assert_same(1, $x->query('//*[@id="doc-panel-timings"]//*[@id="timings"]')->length);
+});
+
+test('a doctor with a bio but no schedules still has the Timings panel with the unlisted text, and #timings', function () use ($profile, $demo) {
+    $id = (int)db()->query("SELECT id FROM doctors WHERE name = '$demo'")->fetchColumn();
+    $saved = db()->query("SELECT id, active FROM schedules WHERE doctor_id = $id")->fetchAll(PDO::FETCH_KEY_PAIR);
+    db()->exec("UPDATE schedules SET active = 0 WHERE doctor_id = $id");
+    try {
+        [, $x] = $profile($demo);
+    } finally {
+        foreach ($saved as $sid => $a) db()->exec("UPDATE schedules SET active = $a WHERE id = $sid");
     }
     assert_same(1, $x->query('//*[@id="doc-panel-timings"]//*[@id="timings"]')->length);
+    assert_same(1, $x->query('//*[@id="timings"]//*[' . cls('doctor-times__none') . ']')->length);
+    assert_same(2, $x->query('//*[' . cls('doc-tabs') . ']/a')->length);
 });

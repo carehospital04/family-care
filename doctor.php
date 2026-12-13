@@ -55,9 +55,8 @@ $hasBio = trim((string)$doc['bio']) !== '';
 $faqs = doctor_faqs($id);
 $docReviews = testimonials($id);
 $hasInfo = $hasBio || $services || $education || $faqs || $docReviews;
-$hasTimings = $schedules || !$hasInfo; // an empty profile still says the times are unlisted
-$tabbed = $hasInfo && $hasTimings;     // the tablist only when there are two panels to switch between
-$panel = fn(string $k): string => $tabbed ? ' id="doc-panel-' . $k . '" role="tabpanel" aria-labelledby="doc-tab-' . $k . '"' : '';
+$tabbed = $hasInfo; // Timings always renders (table or the "unlisted, call us" text); with Info too there are two panels, so a tablist
+
 
 $firstOpen = current(array_filter($chips, fn($c) => $c['state'] === 'open')) ?: null;
 $address = trim(setting('address'));
@@ -102,7 +101,7 @@ require __DIR__ . '/includes/header.php';
 
 
 <div class="section">
-<div class="wrap doc-layout">
+<div class="wrap doc-profile">
 <aside class="doc-book-panel doctor-book" aria-labelledby="doctor-book-title">
   <?php if ($walkin): ?>
     <h2 id="doctor-book-title"><?= e(t('doctor.walk_in_title')) ?></h2>
@@ -147,13 +146,13 @@ require __DIR__ . '/includes/header.php';
 
 <div class="doc-main">
 <?php if ($tabbed): ?>
-  <div class="doc-tabs" role="tablist" aria-label="<?= e(t('doctor.sections')) ?>">
-    <a role="tab" id="doc-tab-info" href="#doc-panel-info" aria-controls="doc-panel-info" aria-selected="true"><?= e(t('doctor.tab_info')) ?></a>
-    <a role="tab" id="doc-tab-timings" href="#doc-panel-timings" aria-controls="doc-panel-timings" aria-selected="false"><?= e(t('doctor.sec_timings')) ?></a>
+  <div class="doc-tabs" data-label="<?= e(t('doctor.sections')) ?>">
+    <a id="doc-tab-info" href="#doc-panel-info"><?= e(t('doctor.tab_info')) ?></a>
+    <a id="doc-tab-timings" href="#doc-panel-timings"><?= e(t('doctor.sec_timings')) ?></a>
   </div>
 <?php endif; ?>
 <?php if ($hasInfo): ?>
-  <div class="doc-panel doctor-details"<?= $panel('info') ?>>
+  <div class="doc-panel doctor-details" id="doc-panel-info">
     <?php if ($hasBio): ?>
       <div class="doctor-about" id="about">
         <h2><?= e(t('doctor.about')) ?></h2>
@@ -190,8 +189,7 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
   </div>
 <?php endif; ?>
-<?php if ($hasTimings): ?>
-  <div class="doc-panel doctor-details"<?= $panel('timings') ?>>
+  <div class="doc-panel doctor-details" id="doc-panel-timings">
     <div class="doctor-times" id="timings">
       <h2><?= e(t($walkin ? 'doctor.duty' : 'doctor.weekly')) ?></h2>
       <?php if (!$schedules): ?>
@@ -210,7 +208,6 @@ require __DIR__ . '/includes/header.php';
       <?php endif; ?>
     </div>
   </div>
-<?php endif; ?>
 </div>
 </div>
 </div>

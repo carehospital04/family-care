@@ -155,7 +155,7 @@ test('a doctor with all details shows experience, SLMC number, tabs, service chi
     $r = $web->get("doctor.php?id=$demoId");
     assert_contains($r->body, '12 years experience');
     assert_contains($r->body, 'SLMC Reg. No. 12345');
-    assert_contains($r->body, 'role="tablist"');
+    assert_contains($r->body, 'class="doc-tabs"');
     foreach (['about', 'timings', 'services', 'education'] as $k) {
         assert_contains($r->body, 'id="' . $k . '"');
     }
@@ -211,7 +211,7 @@ test('experience 0 renders no experience line, and the section bar needs two sec
     db()->prepare('UPDATE doctors SET experience_years = 0 WHERE id = ?')->execute([$demoId]);
     assert_not_contains($web->get("doctor.php?id=$demoId")->body, 'experience');
     $id = doc_id('Dr. V.P. Gamage');
-    assert_not_contains($web->get("doctor.php?id=$id")->body, 'role="tablist"');
+    assert_not_contains($web->get("doctor.php?id=$id")->body, 'class="doc-tabs"');
 });
 
 test('portal: after an error the typed qualifications and bio stay, and an array POST prints no "Array"', function () use ($base, $seed) {

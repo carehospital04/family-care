@@ -475,7 +475,7 @@
 .date-chip.is-off :is(.date-chip__top, .date-chip__day, .date-chip__sub) { color: var(--muted); }
 .date-chip.is-off .date-chip__day { font-weight: 700; }
 
-.doc-layout { display: grid; gap: var(--s6); }
+.doc-profile { display: grid; gap: var(--s6); }
 .doc-main, .doc-book-panel { min-width: 0; }
 .doc-book-panel { padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-raise); }
 .doc-tabs { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin-bottom: var(--s5); border-bottom: 1px solid var(--line); }
@@ -499,10 +499,9 @@
 /* Sticky booking panel beside the tabs. The header is sticky at --header-h; the panel scrolls inside itself when taller than the space left */
 @media (min-width: 64rem) {
   .doc-book-panel { padding: var(--s5); }
-  .doc-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--s8); align-items: start; }
-  .doc-book-panel { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--header-h, 4.5rem) + 1rem); max-height: calc(100vh - var(--header-h, 4.5rem) - 2rem); overflow: auto; }
+  .doc-profile { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--s8); align-items: start; }
+  .doc-book-panel { padding: var(--s5); grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--header-h, 4.5rem) + 1rem); max-height: calc(100vh - var(--header-h, 4.5rem) - 2rem); overflow: auto; }
   .doc-main { grid-column: 1; grid-row: 1; }
-}
 }
 
 /* ==========================================================================
@@ -1051,7 +1050,6 @@
 .doc-side__call { margin: var(--s4) 0 0; }
 .doc-side__call a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
 @media (min-width: 64rem) {
-  .doc-book-panel { padding: var(--s5); }
   .doc-layout { grid-template-columns: minmax(0, 1fr) 20rem; }
   .doc-side { position: sticky; top: calc(var(--header-compact) + var(--s5)); }
 }

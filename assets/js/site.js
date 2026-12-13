@@ -911,13 +911,15 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 
-// Doctor profile tabs (doctor.php): the server prints a tablist of links and every panel (all visible without
-// JavaScript). Here one panel shows at a time; arrow keys, Home and End move between tabs, and a link to
-// something inside a hidden panel (#timings) opens its tab.
+// Doctor profile tabs (doctor.php): the server prints a row of links and every panel (all visible without
+// JavaScript). Here they become ARIA tabs, one panel at a time; arrows, Home, End, Space and Enter work, and a
+// link to something inside a hidden panel (#timings) opens its tab.
 document.addEventListener('DOMContentLoaded', function () {
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('.doc-tabs [role=tab]'));
+  var list = document.querySelector('.doc-tabs');
+  var tabs = list ? Array.prototype.slice.call(list.querySelectorAll('a')) : [];
   if (tabs.length < 2) return;
-  function panel(t) { return document.getElementById(t.getAttribute('aria-controls')); }
+  list.setAttribute('role', 'tablist'); list.setAttribute('aria-label', list.getAttribute('data-label') || '');
+  function panel(t) { return document.getElementById(t.getAttribute('href').slice(1)); }
   function show(t, focus) {
     tabs.forEach(function (x) {
       x.setAttribute('aria-selected', x === t ? 'true' : 'false'); x.tabIndex = x === t ? 0 : -1; panel(x).hidden = x !== t;
@@ -925,13 +927,15 @@ document.addEventListener('DOMContentLoaded', function () {
     if (focus) t.focus();
   }
   function fromHash() {
-    var el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (!el) return;
-    tabs.forEach(function (t) { if (panel(t).contains(el)) { show(t); el.scrollIntoView(); } });
+    var el; try { el = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { return; }
+    if (el) tabs.forEach(function (t) { if (panel(t).contains(el)) { show(t); el.scrollIntoView(); } });
   }
   tabs.forEach(function (t, i) {
+    t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', panel(t).id);
+    panel(t).setAttribute('role', 'tabpanel'); panel(t).setAttribute('aria-labelledby', t.id);
     t.addEventListener('click', function (e) { e.preventDefault(); show(t); });
     t.addEventListener('keydown', function (e) {
+      if (e.key === ' ') { e.preventDefault(); show(t); return; }
       var k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
       if (k === undefined) return;
       e.preventDefault(); show(tabs[(k + tabs.length) % tabs.length], true);

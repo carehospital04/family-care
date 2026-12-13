@@ -338,7 +338,7 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 
 /* Patient no. on an invoice: the number with a Change button beside it */
 .inline-edit { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
-.inline-edit input { width: 9.5rem; font-weight: 700; text-transform: uppercase; }
+.inline-edit input { width: 7.5rem; font-weight: 700; text-transform: uppercase; }
 
 /* ---------- Phones (the admin app and phone browsers) ----------
    A bar of the pages used all day stays at the bottom of the screen (Menu opens the rest); the top bar is shorter;

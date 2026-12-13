@@ -69,7 +69,7 @@ admin_header($p['name'], 'reception');
   <?php desk_visit_actions($visits, $visitInvoice, 'reception.php?q=' . urlencode($p['phone']) . '#book'); ?>
   <form method="post" class="grid-form">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="save">
-    <label>Patient no. <input name="patient_no" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9/\-]{0,11}" title="Up to 12 letters and numbers (a dash or / is fine)" value="<?= e($p['patient_no']) ?>" aria-describedby="no-help"><small class="hint" id="no-help">Changes it on all of their invoices and slips.</small></label>
+    <label>Patient no. <span class="help" id="no-help">(changes it on all of their invoices and slips)</span> <input name="patient_no" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9/\-]{0,11}" title="Up to 12 letters and numbers (a dash or / is fine)" value="<?= e($p['patient_no']) ?>" aria-describedby="no-help"></label>
     <label>Name <input name="name" required value="<?= e($p['name']) ?>"></label>
     <label>Age <input name="age" type="number" min="0" max="120" value="<?= e((string)$p['age']) ?>"></label>
     <label>Gender <select name="gender"><option value="">–</option><?php foreach (['female' => 'Female', 'male' => 'Male', 'other' => 'Other'] as $k => $l): ?><option value="<?= $k ?>"<?= $p['gender'] === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>

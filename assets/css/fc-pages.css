@@ -1242,3 +1242,26 @@ video.media-tile__media { object-fit: contain; }
 .opd-card--done img, .opd-card--off img { opacity: .72; }
 .opd-card--off .opd-card__state { background: #F3F4F6; color: #4B5563; }
 .opd-today { max-width: none; }
+
+/* ---------- Consultation carousel (home): department cards, 4:3 icon panel, name, doctor count ---------- */
+.consult-card { flex: 0 0 min(72%, 15rem); scroll-snap-align: start; }
+.consult-card__link {
+  display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card);
+  background: var(--paper); box-shadow: var(--shadow-card); color: inherit; text-decoration: none;
+  transition: box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) { .consult-card__link:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); } }
+.consult-card__media { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--mist); color: var(--ink); }
+.consult-card__media .icon { width: 3.5rem; height: 3.5rem; }
+.consult-card__name { padding: var(--s3) var(--s4) 0; font-weight: 700; overflow-wrap: break-word; }
+.consult-card__count { padding: var(--s1) var(--s4) var(--s4); color: var(--muted); font-size: var(--t-small); }
+
+/* ---------- Health tips split: intro on the left, the 2 latest cards on the right ---------- */
+.tips-split { display: grid; gap: var(--s5); }
+.tips-split > * { min-width: 0; }
+.tips-split__intro { align-self: start; }
+.tips-split__intro h2 { margin: 0; }
+.tips-split__intro .btn { margin-top: var(--s4); }
+.tips-split__cards { display: grid; gap: var(--s4); }
+@media (min-width: 40rem) { .tips-split__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .tips-split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--s7); } }

@@ -75,7 +75,7 @@ test('doctor count wording: one doctor, several doctors, in both languages', fun
 
 test('home: the carousel has one doc-tile per active channelling doctor, with prev/next buttons that control the track', function () use ($base) {
     $x = hs_x((new Client($base))->get('index.php')->body);
-    $car = $x->query('//*[' . hs_c('carousel') . '][@data-carousel]');
+    $car = $x->query('//*[' . hs_c('carousel') . '][@data-carousel][.//*[@id="doctor-track"]]');
     assert_same(1, $car->length);
     $track = $x->query('.//*[' . hs_c('carousel__track') . ']', $car->item(0))->item(0);
     assert_true($track !== null && $track->getAttribute('id') !== '');
@@ -95,7 +95,7 @@ test('home: the carousel has one doc-tile per active channelling doctor, with pr
 
 test('home: carousel cards are keyboard reachable: one name link and one action each, in order', function () use ($base) {
     $x = hs_x((new Client($base))->get('index.php')->body);
-    foreach ($x->query('//ul[' . hs_c('carousel__track') . ']/li') as $li) {
+    foreach ($x->query('//ul[@id="doctor-track"]/li') as $li) {
         assert_same(1, $x->query('.//*[' . hs_c('doc-tile__name') . ']/a', $li)->length);
         assert_same(1, $x->query('.//a[' . hs_c('doc-tile__action') . ']', $li)->length);
         assert_same(0, $x->query('.//*[@tabindex]', $li)->length, 'no stray tabindex');

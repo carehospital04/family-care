@@ -539,7 +539,7 @@ test('home: specialties are tiles to their department page; services are one pla
     assert_same(0, $x->query("$section//*[@role=\"tab\" or @role=\"tablist\"]")->length, 'no A-Z tabs');
 });
 
-test('home: the IHT band and the latest three health tips', function () use ($home) {
+test('home: the IHT band and the latest two health tips', function () use ($home) {
     db()->prepare("INSERT INTO posts (title, kind, summary, body, published_on, published) VALUES ('Staying well in the heat', 'tip', 'Drink water.', 'Drink water.', ?, 1)")
         ->execute([date('Y-m-d')]);
     $id = (int)db()->lastInsertId();
@@ -549,7 +549,7 @@ test('home: the IHT band and the latest three health tips', function () use ($ho
         assert_contains(text_at($x, '//main'), setting('academy_name'));
         $titles = [];
         foreach ($x->query('//section[@aria-labelledby="tips-title"]//article//h3') as $h) $titles[] = trim($h->textContent);
-        assert_same(['Staying well in the heat', 'Dengue: when to see a doctor', 'Know your numbers: blood sugar and blood pressure'], $titles);
+        assert_same(['Staying well in the heat', 'Dengue: when to see a doctor'], $titles);
     } finally {
         db()->prepare('DELETE FROM posts WHERE id = ?')->execute([$id]);
     }

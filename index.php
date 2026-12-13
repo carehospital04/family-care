@@ -45,7 +45,7 @@ $specialtyCount = count($specialtiesInUse);
 $about = get_page('about');
 $aboutFirst = $about ? trim(preg_split('/\n\s*\n/', trim((string)$about['body']))[0] ?? '') : '';
 $courses = db()->query('SELECT title, level, duration FROM courses WHERE active = 1 ORDER BY sort_order, title LIMIT 4')->fetchAll();
-$tips = posts(3);
+$tips = array_slice(posts(2), 0, 2);
 $media = media_items(true);
 $mapEmbed = setting('map_embed_url');
 $mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $mapEmbed);
@@ -134,6 +134,33 @@ require __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <?php if ($specialists): ?>
+<?php if ($specialtiesInUse): ?>
+<section class="section section--sky" aria-labelledby="consult-title">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-head__text"><h2 id="consult-title"><?= e(t('home.consult_title')) ?></h2><p class="section-head__sub"><?= e(t('home.consult_sub')) ?></p></div>
+    </div>
+    <div class="carousel" data-carousel>
+      <ul class="carousel__track" id="consult-track">
+        <?php foreach ($specialtiesInUse as $s): ?>
+          <li class="consult-card">
+            <a class="consult-card__link" href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>">
+              <span class="consult-card__media" aria-hidden="true"><?= icon(specialty_icon($s)) ?></span>
+              <span class="consult-card__name"><?= e(spec_name($s)) ?></span>
+              <span class="consult-card__count"><?= e(tn('home.tile_doctors', (int)$s['doctor_count'])) ?></span>
+            </a>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+      <div class="carousel__nav">
+        <button class="btn btn--line carousel__prev" type="button" aria-controls="consult-track" aria-label="<?= e(t('home.prev_consult')) ?>" disabled><?= icon('chevron') ?></button>
+        <button class="btn btn--line carousel__next" type="button" aria-controls="consult-track" aria-label="<?= e(t('home.next_consult')) ?>"><?= icon('chevron') ?></button>
+      </div>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
 <section class="section section--mist" aria-labelledby="specialists-title">
   <div class="wrap">
     <div class="section-head">
@@ -192,8 +219,10 @@ require __DIR__ . '/includes/header.php';
   <div class="wrap">
     <section class="home-iht" aria-labelledby="iht-title">
       <img class="home-iht__logo" src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="" width="148" height="72" loading="lazy" decoding="async">
-      <h2 id="iht-title"><?= e(setting('academy_name')) ?></h2>
-      <?php if (setting('academy_tagline') !== ''): ?><p class="home-iht__tagline"><?= e(setting('academy_tagline')) ?></p><?php endif; ?>
+      <div class="section-head">
+        <div class="section-head__text"><h2 id="iht-title"><?= e(setting('academy_name')) ?></h2><?php if (setting('academy_tagline') !== ''): ?><p class="section-head__sub home-iht__tagline"><?= e(setting('academy_tagline')) ?></p><?php endif; ?></div>
+        <a class="btn btn--line btn--sm section-head__all" href="<?= e(base_url('academy.php')) ?>"><?= e(t('footer.iht_link', ['short' => setting('academy_short')])) ?></a>
+      </div>
       <?php if (setting('academy_intro') !== ''): ?><p><?= e(setting('academy_intro')) ?></p><?php endif; ?>
       <?php if ($courses): ?>
         <ul class="home-iht__courses">
@@ -202,7 +231,6 @@ require __DIR__ . '/includes/header.php';
           <?php endforeach; ?>
         </ul>
       <?php endif; ?>
-      <a class="btn" href="<?= e(base_url('academy.php')) ?>"><?= e(t('footer.iht_link', ['short' => setting('academy_short')])) ?></a>
     </section>
   </div>
 </div>
@@ -245,12 +273,13 @@ require __DIR__ . '/includes/header.php';
 
 <?php if ($tips): ?>
 <section class="section" aria-labelledby="tips-title">
-  <div class="wrap">
-    <div class="section-head">
-      <div class="section-head__text"><h2 id="tips-title"><?= e(t('nav.health_tips')) ?></h2></div>
-      <a class="btn btn--line btn--sm section-head__all" href="<?= e(base_url('news.php')) ?>"><?= e(t('home.tips_all')) ?></a>
+  <div class="wrap tips-split">
+    <div class="tips-split__intro">
+      <h2 id="tips-title"><?= e(t('nav.health_tips')) ?></h2>
+      <p class="section-head__sub"><?= e(t('home.tips_sub')) ?></p>
+      <a class="btn btn--line btn--sm" href="<?= e(base_url('news.php')) ?>"><?= e(t('home.tips_all')) ?></a>
     </div>
-    <div class="post-grid">
+    <div class="tips-split__cards">
       <?php $pcArrive = true; foreach ($tips as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
     </div>
   </div>

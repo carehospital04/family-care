@@ -242,3 +242,29 @@ test('home: section heads use .section-head with a View all outline button', fun
     assert_xpath($x, '//*[contains(@class, "section-head")]//*[contains(@class, "section-head__sub")]', 'sub line');
     assert_xpath($x, '//*[contains(@class, "section-head")]//a[contains(@class, "section-head__all")][contains(@class, "btn--line")]');
 });
+
+test('home: consultation carousel has one card per specialty in use, linked; absent with none', function () use ($en, $base) {
+    $x = page_xpath($en->body);
+    assert_same('Book an appointment for an in-hospital consultation', xtext($x, '//section[@aria-labelledby="consult-title"]//h2'));
+    $opd = opd_specialty_id();
+    $want = [];
+    foreach (specialties_in_use() as $s) if ((int)$s['id'] !== $opd) $want[] = 'specialty.php?id=' . (int)$s['id'];
+    $got = [];
+    foreach ($x->query('//*[@id="consult-track"]//*[contains(@class, "consult-card")]//a') as $a) $got[] = $a->getAttribute('href');
+    assert_same($want, $got, 'one card per specialty, OPD excluded');
+    assert_xpath($x, '//*[@id="consult-track"]/ancestor::*[@data-carousel]//button[@aria-controls="consult-track"]', 'arrows');
+    db()->exec('UPDATE doctors SET active = 0');
+    try {
+        $none = page_xpath((new Client($base))->get('index.php')->body);
+        assert_same(0, $none->query('//section[@aria-labelledby="consult-title"]')->length, 'no specialties, no section');
+    } finally {
+        db()->exec('UPDATE doctors SET active = 1');
+    }
+});
+
+test('home: health tips split shows at most two post cards', function () use ($en) {
+    $x = page_xpath($en->body);
+    assert_xpath($x, '//*[contains(concat(" ", normalize-space(@class), " "), " tips-split ")]');
+    $n = $x->query('//*[contains(@class, "tips-split")]//*[contains(concat(" ", normalize-space(@class), " "), " post-card ")]')->length;
+    assert_true($n >= 1 && $n <= 2, "post cards: $n");
+});

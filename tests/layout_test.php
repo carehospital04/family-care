@@ -129,6 +129,55 @@ test('the footer has the phones, address, hours, page links, the IHT line and bo
     }
 });
 
+test('the footer has six columns after the phone band, and every link it had before', function () use ($en, $si) {
+    foreach ([[$en, ['Care Hospital', 'For patients', 'Specialties', 'For doctors', 'More', 'Follow us']], [$si, null]] as [$page, $heads]) {
+        $x = page_xpath($page->body);
+        $cols = $x->query('//footer//*[contains(@class, "site-footer__grid")]/*/h2[1]');
+        assert_same(6, $cols->length, 'six columns');
+        if ($heads) { $got = []; foreach ($cols as $h) $got[] = trim($h->textContent); assert_same($heads, $got); }
+        assert_xpath($x, '//footer//*[contains(@class, "site-footer__hotlines")][not(preceding::*[contains(@class, "site-footer__grid")])]');
+        // every link the footer had before this change
+        foreach (['index.php', 'doctors.php', 'opd.php', 'timetable.php', 'check.php', 'account.php', 'news.php', 'page.php?slug=about', 'services.php',
+                  'gallery.php', 'careers.php', 'academy.php', 'contact.php', 'portal/login.php', 'admin/login.php'] as $href) {
+            assert_xpath($x, '//footer//a[@href="' . $href . '"]', $href);
+        }
+        assert_xpath($x, '//footer//a[@hreflang]');
+        assert_xpath($x, '//footer//a[contains(@class, "site-footer__directions")]');
+        assert_xpath($x, '//footer//a[@href="https://www.facebook.com/example"]');
+        assert_contains(xtext($x, '//footer'), setting('academy_name'));
+        if (trim(setting('address')) !== '') assert_xpath($x, '//footer//*[contains(@class, "site-footer__base")]//address');
+        assert_xpath($x, '//footer//*[contains(@class, "site-footer__base")]//a[contains(@class, "site-footer__emergency")][@href="tel:+94112223333"]');
+        assert_xpath($x, '//footer//*[contains(@class, "site-footer__base")]//img[contains(@class, "brand__logo")]');
+    }
+    // the doctors column: portal sign-in and careers
+    $x = page_xpath($en->body);
+    assert_xpath($x, '//footer//*[contains(@class, "site-footer__grid")]/*[h2[normalize-space()="For doctors"]]//a[@href="portal/login.php"]');
+    assert_xpath($x, '//footer//*[contains(@class, "site-footer__grid")]/*[h2[normalize-space()="For doctors"]]//a[@href="careers.php"]');
+});
+
+test('the footer Specialties column lists at most 8 specialties in use, OPD excluded, each linked', function () use ($en) {
+    $opd = opd_specialty_id();
+    $want = [];
+    foreach (specialties_in_use() as $s) if ((int)$s['id'] !== $opd) $want[] = 'specialty.php?id=' . (int)$s['id'];
+    $x = page_xpath($en->body);
+    $got = [];
+    foreach ($x->query('//footer//*[contains(@class, "site-footer__grid")]/*[h2[normalize-space()="Specialties"]]//li/a[starts-with(@href, "specialty.php")]') as $a) $got[] = $a->getAttribute('href');
+    assert_same(array_slice($want, 0, 8), $got);
+    assert_same(count($want) > 8, $x->query('//footer//*[contains(@class, "site-footer__grid")]/*[h2[normalize-space()="Specialties"]]//a[@href="doctors.php"]')->length > 0, 'view all only past 8');
+});
+
+test('the footer emergency number (amber) has 4.5:1 contrast on the night background', function () {
+    $css = file_get_contents(__DIR__ . '/../assets/css/fc-base.css');
+    preg_match('/--night:\s*(#\w{6})/', $css, $n); preg_match('/--amber:\s*(#\w{6})/', $css, $a);
+    $lum = function (string $hex): float {
+        $c = array_map(fn($v) => ($v /= 255) <= .03928 ? $v / 12.92 : (($v + .055) / 1.055) ** 2.4, sscanf($hex, '#%02x%02x%02x'));
+        return .2126 * $c[0] + .7152 * $c[1] + .0722 * $c[2];
+    };
+    [$hi, $lo] = [max($lum($a[1]), $lum($n[1])), min($lum($a[1]), $lum($n[1]))];
+    assert_true(($hi + .05) / ($lo + .05) >= 4.5, 'contrast');
+    assert_contains(file_get_contents(__DIR__ . '/../assets/css/fc-components.css'), '.site-footer__emergency');
+});
+
 test('the header has the emergency number as a tel: link with a spoken label', function () use ($en, $si) {
     assert_same('Emergency call +94 11 222 3333', xtext(page_xpath($en->body), '//header//a[contains(@class, "site-header__emergency")][@href="tel:+94112223333"]'));
     assert_same('හදිසි ඇමතුම +94 11 222 3333', xtext(page_xpath($si->body), '//header//a[contains(@class, "site-header__emergency")][@href="tel:+94112223333"]'));

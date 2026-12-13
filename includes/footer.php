@@ -22,17 +22,19 @@ $fcPatients = [
     ['timetable.php', t('nav.timetable')],
     ['check.php', t('nav.check')],
     ['account.php', t('nav.patient')],
-    ['news.php', t('nav.health_tips')],
 ];
-$fcPages = [];
+$fcMore = [];
 foreach (pages() as $pg) {
-    if ($pg['slug'] !== 'careers') $fcPages[] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
+    if ($pg['slug'] !== 'careers') $fcMore[] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
 }
-$fcPages[] = ['services.php', t('nav.services')];
-$fcPages[] = ['gallery.php', t('media.title')];
-$fcPages[] = ['careers.php', t('nav.careers')];
-$fcPages[] = ['academy.php', t('nav.academy', ['short' => setting('academy_short')])];
-$fcPages[] = ['contact.php', t('nav.contact')];
+$fcMore[] = ['academy.php', t('nav.academy', ['short' => setting('academy_short')])];
+$fcMore[] = ['gallery.php', t('media.title')];
+$fcMore[] = ['news.php', t('nav.health_tips')];
+$fcHospital6 = [['services.php', t('nav.services')], ['contact.php', t('nav.contact')]];
+$fcDoctors = [['portal/login.php', t('footer.doctor_sign_in')], ['careers.php', t('nav.careers')]];
+// Specialties in use, the OPD left out (it has its own link); the first 8
+$fcOpd = opd_specialty_id();
+$fcSpecs = array_values(array_filter(specialties_in_use(), fn($sp) => (int)$sp['id'] !== $fcOpd));
 ?>
 </main>
 
@@ -80,45 +82,56 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
       <?php endif; ?>
     </section>
     <?php endif; ?>
-    <a class="brand" href="<?= e(base_url('index.php')) ?>">
-      <img class="brand__logo" src="<?= e(base_url('assets/img/logo.png')) ?>" alt="" width="40" height="51">
-      <span class="brand__text"><span class="brand__name"><?= e(setting('hospital_name')) ?></span> <span class="brand__town"><?= e(setting('hospital_town')) ?></span></span>
-    </a>
-
     <div class="site-footer__grid">
-      <section class="site-footer__col" aria-labelledby="footer-visit">
-        <h2 class="site-footer__heading" id="footer-visit"><?= e(t('footer.find_us')) ?></h2>
-        <?php if (trim(setting('address')) !== ''): ?><address class="site-footer__address"><?= nl2br(e(setting('address'))) ?></address><?php endif; ?>
+      <nav class="site-footer__col" aria-labelledby="footer-hospital">
+        <h2 class="site-footer__heading" id="footer-hospital"><?= e(t('footer.hospital')) ?></h2>
+        <ul class="site-footer__links">
+          <?php foreach ($fcHospital6 as [$href, $label]): ?><li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li><?php endforeach; ?>
+        </ul>
+        <h3 class="site-footer__subheading"><?= e(t('footer.hours')) ?></h3>
+        <p class="site-footer__hours"><?= nl2br(e(setting('opening_hours'))) ?></p>
         <?php if (web_url(setting('map_url')) !== ''): ?>
           <p><a class="site-footer__directions" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a></p>
         <?php endif; ?>
-        <h2 class="site-footer__heading" id="footer-hours"><?= e(t('footer.hours')) ?></h2>
-        <p class="site-footer__hours"><?= nl2br(e(setting('opening_hours'))) ?></p>
-        <?php if ($fcSocial): ?>
-        <h2 class="site-footer__heading" id="footer-follow"><?= e(t('footer.follow')) ?></h2>
-        <ul class="site-footer__links site-footer__social" aria-labelledby="footer-follow">
-          <?php foreach ($fcSocial as $name => $url): ?><li><a href="<?= e($url) ?>" rel="noopener"><?= e($name) ?></a></li><?php endforeach; ?>
-        </ul>
-        <?php endif; ?>
-      </section>
+      </nav>
 
       <nav class="site-footer__col" aria-labelledby="footer-patients">
         <h2 class="site-footer__heading" id="footer-patients"><?= e(t('footer.patients')) ?></h2>
         <ul class="site-footer__links">
-          <?php foreach ($fcPatients as [$href, $label]): ?>
-            <li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li>
-          <?php endforeach; ?>
+          <?php foreach ($fcPatients as [$href, $label]): ?><li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li><?php endforeach; ?>
         </ul>
       </nav>
 
-      <nav class="site-footer__col" aria-labelledby="footer-hospital">
-        <h2 class="site-footer__heading" id="footer-hospital"><?= e(t('footer.hospital')) ?></h2>
+      <nav class="site-footer__col" aria-labelledby="footer-specialties">
+        <h2 class="site-footer__heading" id="footer-specialties"><?= e(t('footer.specialties')) ?></h2>
         <ul class="site-footer__links">
-          <?php foreach ($fcPages as [$href, $label]): ?>
-            <li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li>
-          <?php endforeach; ?>
+          <?php foreach (array_slice($fcSpecs, 0, 8) as $sp): ?><li><a href="<?= e(base_url('specialty.php?id=' . (int)$sp['id'])) ?>"><?= e(spec_name($sp)) ?></a></li><?php endforeach; ?>
+          <?php if (count($fcSpecs) > 8): ?><li><a class="site-footer__directions" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('footer.view_all')) ?></a></li><?php endif; ?>
         </ul>
       </nav>
+
+      <nav class="site-footer__col" aria-labelledby="footer-doctors">
+        <h2 class="site-footer__heading" id="footer-doctors"><?= e(t('footer.doctors_col')) ?></h2>
+        <ul class="site-footer__links">
+          <?php foreach ($fcDoctors as [$href, $label]): ?><li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li><?php endforeach; ?>
+        </ul>
+      </nav>
+
+      <nav class="site-footer__col" aria-labelledby="footer-more">
+        <h2 class="site-footer__heading" id="footer-more"><?= e(t('footer.more')) ?></h2>
+        <ul class="site-footer__links">
+          <?php foreach ($fcMore as [$href, $label]): ?><li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li><?php endforeach; ?>
+        </ul>
+      </nav>
+
+      <?php if ($fcSocial): ?>
+      <section class="site-footer__col" aria-labelledby="footer-follow">
+        <h2 class="site-footer__heading" id="footer-follow"><?= e(t('footer.follow')) ?></h2>
+        <ul class="site-footer__links site-footer__social">
+          <?php foreach ($fcSocial as $name => $url): ?><li><a href="<?= e($url) ?>" rel="noopener"><?= e($name) ?></a></li><?php endforeach; ?>
+        </ul>
+      </section>
+      <?php endif; ?>
     </div>
 
     <div class="site-footer__iht">
@@ -128,6 +141,12 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
     </div>
 
     <div class="site-footer__base">
+      <a class="brand" href="<?= e(base_url('index.php')) ?>">
+        <img class="brand__logo" src="<?= e(base_url('assets/img/logo.png')) ?>" alt="" width="40" height="51">
+        <span class="brand__text"><span class="brand__name"><?= e(setting('hospital_name')) ?></span> <span class="brand__town"><?= e(setting('hospital_town')) ?></span></span>
+      </a>
+      <?php if (trim(setting('address')) !== ''): ?><address class="site-footer__address"><?= nl2br(e(setting('address'))) ?></address><?php endif; ?>
+      <?php if ($fcEmergency !== ''): ?><a class="site-footer__emergency" href="<?= e(tel($fcEmergency)) ?>"><?= e(t('chrome.emergency')) ?> <?= e($fcEmergency) ?></a><?php endif; ?>
       <p>&copy; <?= date('Y') ?> <?= e($fcHospital) ?></p>
       <ul class="site-footer__signin">
         <li><a data-keep-scroll href="<?= e(lang_url($fcOther)) ?>" hreflang="<?= $fcOther ?>" lang="<?= $fcOther ?>"><?= e(t('lang.' . $fcOther)) ?></a></li>

@@ -257,8 +257,14 @@ test('home: consultation carousel has one card per specialty in use, linked; abs
     try {
         $none = page_xpath((new Client($base))->get('index.php')->body);
         assert_same(0, $none->query('//section[@aria-labelledby="consult-title"]')->length, 'no specialties, no section');
+        // every doctor walk-in: no channelling doctors, yet the departments besides the busiest (the OPD) still show
+        $modes = db()->query('SELECT id, booking_mode FROM doctors')->fetchAll(PDO::FETCH_KEY_PAIR);
+        db()->exec("UPDATE doctors SET active = 1, booking_mode = 'walkin'");
+        $walk = page_xpath((new Client($base))->get('index.php')->body);
+        assert_xpath($walk, '//section[@aria-labelledby="consult-title"]', 'walk-in-only doctors still show the department carousel');
     } finally {
         db()->exec('UPDATE doctors SET active = 1');
+        foreach ($modes ?? [] as $id => $m) db()->prepare('UPDATE doctors SET booking_mode = ? WHERE id = ?')->execute([$m, $id]);
     }
 });
 

@@ -133,7 +133,6 @@ require __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
-<?php if ($specialists): ?>
 <?php if ($specialtiesInUse): ?>
 <section class="section section--sky" aria-labelledby="consult-title">
   <div class="wrap">
@@ -161,6 +160,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
+<?php if ($specialists): ?>
 <section class="section section--mist" aria-labelledby="specialists-title">
   <div class="wrap">
     <div class="section-head">

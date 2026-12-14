@@ -247,6 +247,11 @@ test('confirm books exactly one appointment, redirects to booking.php and sends 
     assert_same('34', (string)$row['age']);
     assert_same('female', $row['gender']);
     assert_same(1, sms_count($ref), 'patient SMS');
+    $a = get_appointment_by_ref($ref);
+    $sms = rows("SELECT message FROM sms_log WHERE appointment_id = ? AND kind = 'patient_booked'", [$a['id']])[0]['message'];
+    $no = rows('SELECT patient_no FROM patients WHERE id = ?', [$a['patient_id']])[0]['patient_no'];
+    foreach (['Test Patient', "(No. $no)", $a['doctor_name'], 'session ' . fmt_time($a['start_time']), 'Token No. 1', 'est. time', "Ref $ref", 'come 15 min early'] as $part)
+        assert_true(str_contains($sms, $part), "patient SMS has $part: $sms");
     assert_same(200, $c->get((string)$done->location)->code);
 });
 

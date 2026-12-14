@@ -26,6 +26,7 @@ admin_header('User manual', 'manual');
     <li><a href="#patients">What patients can do on the website</a></li>
     <li><a href="#day">End of day</a></li>
     <li><a href="#help">Problems and safety</a></li>
+    <li><a href="#phone">On a phone: the admin app</a></li>
   </ol>
 </nav>
 
@@ -88,6 +89,15 @@ admin_header('User manual', 'manual');
     <li>A registered patient shows with their details, last visits and invoices. Open the name to see the full <strong>patient profile</strong>.</li>
     <li>If nobody is found, it says <strong>Not registered yet</strong>. To channel them now, go straight to <strong>Book an appointment</strong> below: the patient is registered with the booking. (<em>Only register them</em> registers without a booking.)</li>
   </ol>
+  <h3>Patient numbers</h3>
+  <p>Each new patient gets the next number in order: <strong>027941, 027942, 027943…</strong> Two desks never get the same number. Patients registered earlier keep their numbers. To find a patient by number, type it with or without the zeros in front (<em>27941</em> finds <em>027941</em>).</p>
+  <h3>Change a patient's Patient no.</h3>
+  <ol>
+    <li>Open the <strong>patient profile</strong>, type the new number in <strong>Patient no.</strong> and press <strong>Save details</strong>. Or, on any of the patient's invoices, type it next to <strong>Patient no.</strong> and press <strong>Change</strong>.</li>
+    <li>The number belongs to the patient, so <strong>every invoice, doctor slip, lab bill and lab report</strong> of that patient shows the new number at once, old ones too.</li>
+    <li>Up to 12 letters and numbers (a dash or / is fine), no spaces. Small letters are saved as capitals (<em>opd 2041</em> becomes <em>OPD2041</em>), and a number with only digits is 6 wide (<em>27941</em> becomes <em>027941</em>). A number typed by hand does not change the order new patients are numbered in.</li>
+    <li>A number that another patient already has is refused, with that patient's name, so two patients never share one. Nothing is changed then.</li>
+  </ol>
   <h3>Book an appointment at the desk (walk-in or phone)</h3>
   <ol>
     <li>On the patient, under <strong>Book an appointment</strong>, choose the date and press <strong>Show sessions</strong>.</li>
@@ -116,6 +126,8 @@ admin_header('User manual', 'manual');
     <li><?php if ($fee > 0): ?>Online channelling is <strong>Rs. <?= number_format($fee) ?></strong>, and it covers the consultation and the medicine.<?php else: ?>The channelling amount is the doctor's fee plus the hospital charge (or the online channelling price, if one is set in Hospital settings).<?php endif; ?> Patients pay at the counter, in <strong>cash or by online transfer</strong>.</li>
     <li><strong>Record payment:</strong> on the invoice, enter the amount, choose <em>Cash</em> or <em>Online</em> and press <em>Record payment</em>. Part payments are allowed; the amount still due shows on the invoice and on the patient's profile.</li>
     <li><strong>Take back</strong> removes a payment that was entered by mistake.</li>
+    <li><strong>Patient no.:</strong> to correct it, type the right number next to <em>Patient no.</em> on the invoice and press <em>Change</em>. It changes on all of the patient's invoices and slips (see <a href="#reception">Change a patient's Patient no.</a>).</li>
+    <li><strong>One tap is enough:</strong> after you press a button such as <em>Record payment</em> or <em>Book and make invoice</em>, it says <em>Please wait…</em> and more taps are ignored until the page answers, so nothing is saved twice.</li>
     <li><strong>Loyalty discount:</strong> tick <em>Loyalty discount</em> and press <em>Update invoice</em> to give registered patients <?= $loyal > 0 ? $loyal . '%' : 'the loyalty' ?> off. The totals are worked out again automatically.</li>
     <li><strong>Cancel this invoice</strong> if the visit did not happen. Cancelled invoices stay in the records but are not counted.</li>
     <li><strong>Printing:</strong> press Print. Invoices and slips print on <strong>A5</strong> with the print time. They say <em>"Issued by"</em> your name. You can change that name next to the Print button, or for good in <a href="account.php">My account → Name on printouts</a>.</li>
@@ -138,8 +150,8 @@ admin_header('User manual', 'manual');
   <ol>
     <li>Once for each test: in <a href="lab_tests.php">Lab tests</a> press <strong>Edit</strong> and add its <strong>result lines</strong>: the name (for example PPBS), a line under it if wanted (Postprandial plasma glucose), the unit (mg/dL) and the normal range (70 - 140, &lt; 200 or &gt; 40).</li>
     <li>In <a href="lab_orders.php">Lab orders &amp; bills</a> press <strong>Type results</strong>, type each value and press <strong>Save results</strong>. A value above the range prints with <strong>H</strong>, below it with <strong>L</strong>.</li>
-    <li><strong>Print on letterhead paper</strong>: put the hospital's printed report paper in the printer. The top and bottom stay blank for the printed head and footer. If it prints too high or low, the main admin changes the blank space in Hospital settings (Lab report: blank space at the top / bottom).</li>
-    <li><strong>PDF with letterhead</strong>: the same report with the letterhead drawn in. Choose <strong>Save as PDF</strong> as the printer to send it, or to put it online below.</li>
+    <li><strong>Print with letterhead</strong> (the blue button): the report with the hospital's letterhead drawn in at the top and bottom of every page. Use it on plain A4 paper, or choose <strong>Save as PDF</strong> as the printer to send it or put it online below.</li>
+    <li><strong>On pre-printed letterhead paper</strong>: only when the hospital's printed report paper is in the printer. This print has no head or footer of its own; the top and bottom stay blank for the printed ones. If it prints too high or low, the main admin changes the blank space in Hospital settings (Lab report: blank space at the top / bottom).</li>
     <li>In the print box keep paper <strong>A4</strong>, scale <strong>100% (Default)</strong> and margins <strong>Default</strong>.</li>
   </ol>
   <h3>Upload a report (lab)</h3>
@@ -233,6 +245,7 @@ admin_header('User manual', 'manual');
         <li><strong>Reset a password</strong>: type a new one and press <em>Reset</em>. The person is signed out on every device at once; give them the new password in person.</li>
         <li><strong>Remove</strong> someone who has left, on their last day. They can never sign in again, but their invoices and payments keep their name. Their username becomes free for someone new.</li>
         <li>You can't remove your own account, and there must always be at least one main admin.</li>
+        <li><strong>Development team</strong> accounts are permanent: nobody can remove them or give them another role. Their role shows as <em>Permanent</em>.</li>
       </ul>
     </li>
     <li>Secret keys (SMS, WhatsApp) are never shown again after saving. Leave the box empty to keep the saved one.</li>
@@ -270,6 +283,20 @@ admin_header('User manual', 'manual');
     <li><strong>A photo won't upload:</strong> use JPG, PNG or WebP under 4 MB.</li>
     <li>Never share your password or write it where others can see it. Each person uses their own account, so the records show who did what.</li>
     <li>Patient details are private. Only look up patients you are helping.</li>
+  </ul>
+</section>
+
+<section class="panel" id="phone">
+  <h2>14. On a phone: the admin app</h2>
+  <ul>
+    <li>The main admin can use the admin panel on an Android phone with the <strong>Care Hospital Admin</strong> app (the APK file from the development team). Install it once: open the file on the phone and allow <em>Install unknown apps</em> for the app you opened it with when the phone asks. Updates of the admin panel need no new app: it opens the live site.</li>
+    <li>Sign in with your usual username and password. You stay signed in until you press <em>Sign out</em> or have been away for 2 hours.</li>
+    <li><strong>Bottom bar:</strong> the pages used all day are one tap away at the bottom of the screen (main admin: <em>Home</em>, <em>Find patient</em>, <em>New patient</em>, <em>Today</em>; lab: the lab pages). <strong>Menu</strong> opens every other page; press it again to close.</li>
+    <li>Lists show as <strong>cards</strong>, one per row, with each label beside its value. Scroll down for more.</li>
+    <li><strong>Print</strong> opens the phone's print screen: choose the printer (or <em>Save as PDF</em>). Invoices and slips are set to A5, lab reports to A4. CSV and PDF downloads go to the phone's Downloads.</li>
+    <li>Links to WhatsApp, phone numbers and maps open in the phone's own apps. The phone's <strong>back</strong> button goes back a page.</li>
+    <li>No internet: the app says so and has <strong>Try again</strong>. Nothing is lost: check the page after it loads before you do it again.</li>
+    <li>The same screen works in a phone's browser at the admin address. Lock your phone with a PIN, and sign out if anyone else uses it.</li>
   </ul>
 </section>
 </div>

@@ -74,7 +74,9 @@ if (is_post()) {
             flash('success', $id === (int)$me['id'] ? "Saved. You now sign in as \"$u\"." : "Saved. $n now signs in as \"$u\".");
         }
     } elseif ($target && $action === 'role' && isset($giveRoles[$_POST['role'] ?? ''])) {
-        if (in_array($target['role'], ['main', 'dev'], true) && !in_array($_POST['role'], ['main', 'dev'], true) && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
+        // A development team account is permanent: moving it to another role would let it be removed afterwards
+        if ($target['role'] === 'dev' && $_POST['role'] !== 'dev') flash('error', 'A development team account always keeps its role.');
+        elseif (in_array($target['role'], ['main', 'dev'], true) && !in_array($_POST['role'], ['main', 'dev'], true) && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
         else {
             $pdo->prepare('UPDATE admins SET role = ? WHERE id = ?')->execute([$_POST['role'], $id]);
             flash('success', $target['name'] . ' is now ' . strtolower(ADMIN_ROLES[$_POST['role']]) . '.');
@@ -87,7 +89,8 @@ if (is_post()) {
             flash('success', 'Password reset for ' . $target['name'] . '. They are signed out everywhere; give them the new password in person.');
         }
     } elseif ($target && $action === 'delete') {
-        if ($id === (int)$me['id']) flash('error', 'You can\'t remove your own account.');
+        if ($target['role'] === 'dev') flash('error', 'A development team account can\'t be removed.');
+        elseif ($id === (int)$me['id']) flash('error', 'You can\'t remove your own account.');
         elseif (in_array($target['role'], ['main', 'dev'], true) && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
         else {
             // Kept for the records (invoices and payments still show who made them), but it can never sign in again,
@@ -106,7 +109,7 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
 <?php if ($isMain): ?>
 <section class="panel">
   <h2>Who can sign in to the admin panel</h2>
-  <p class="muted"><strong>Development team</strong>: full access to everything. <strong>Main admin</strong>: everything, including staff accounts, doctors' logins, hospital settings and SMS. <strong>Reception</strong>: the front desk only (patients, appointments, invoices, payments, the day summary). <strong>Lab &amp; nurses</strong>: lab orders, lab test prices and lab reports only. <strong>Staff</strong>: appointments, inbox, doctors' sessions and leave, and website content.</p>
+  <p class="muted"><strong>Development team</strong>: full access to everything; these accounts can't be removed or given another role. <strong>Main admin</strong>: everything, including staff accounts, doctors' logins, hospital settings and SMS. <strong>Reception</strong>: the front desk only (patients, appointments, invoices, payments, the day summary). <strong>Lab &amp; nurses</strong>: lab orders, lab test prices and lab reports only. <strong>Staff</strong>: appointments, inbox, doctors' sessions and leave, and website content.</p>
   <div class="table-scroll">
   <table class="table table--stack">
     <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>Reset password</th><th><span class="sr-only">Remove</span></th></tr></thead>
@@ -128,6 +131,9 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
           </div>
         </td>
         <td data-label="Role">
+          <?php if ($a['role'] === 'dev'): ?>
+          <span><?= e(ADMIN_ROLES['dev']) ?></span> <small class="muted">Permanent</small>
+          <?php else: ?>
           <form method="post" class="inline-status">
             <?= csrf_field() ?><input type="hidden" name="action" value="role"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>">
             <label class="sr-only" for="role-<?= (int)$a['id'] ?>">Role for <?= e($a['name']) ?></label>
@@ -136,6 +142,7 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
             </select>
             <button class="btn btn--ghost btn--small" type="submit" aria-label="Save role of <?= e($a['name']) ?>">Save role</button>
           </form>
+          <?php endif; ?>
         </td>
         <td data-label="Last sign-in" class="nowrap"><?= e(time_ago($a['last_login_at'])) ?></td>
         <td data-label="Reset password">
@@ -148,7 +155,7 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
           </form>
           <?php endif; ?>
         </td>
-        <td><?php if (!$self): ?>
+        <td><?php if (!$self && $a['role'] !== 'dev'): ?>
           <form method="post" class="inline" onsubmit="return confirm(this.dataset.ask)" data-ask="<?= e('Remove ' . $a['name'] . '\'s account? They will no longer be able to sign in. Their invoices and records stay.') ?>"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>"><button class="btn btn--danger btn--small">Remove</button></form>
         <?php endif; ?></td>
       </tr>

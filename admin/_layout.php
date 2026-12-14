@@ -59,8 +59,8 @@ function admin_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
 <link rel="stylesheet" href="../assets/css/fc-base.css?v=13">
-<link rel="stylesheet" href="../assets/css/admin.css?v=20">
-<script src="../assets/js/admin.js?v=15" defer></script>
+<link rel="stylesheet" href="../assets/css/admin.css?v=22">
+<script src="../assets/js/admin.js?v=16" defer></script>
 </head>
 <body class="admin">
 <?php if ($admin): ?>
@@ -87,6 +87,20 @@ function admin_header(string $title, string $active = ''): void
     <?php endforeach; ?>
   <?php endforeach; ?>
   <a href="#main" class="menu-close">Close menu</a>
+</nav>
+<?php
+    // Phones (the admin app): the pages used all day stay one tap away at the bottom of the screen; Menu has the rest
+    $tabs = array_filter([
+        'dashboard' => ['index.php', 'Home'], 'reception' => ['reception.php', 'Find patient'], 'walkin' => ['walkin.php', 'New patient'],
+        'day' => ['day.php', 'Today'], 'lab_orders' => ['lab_orders.php', 'Lab orders'], 'lab_reports' => ['lab_reports.php', 'Lab reports'],
+        'lab_tests' => ['lab_tests.php', 'Lab prices'],
+    ], fn($t) => admin_can($t[0], $admin['role'] ?? ''));
+    ?>
+<nav class="tabbar" aria-label="Quick links">
+  <?php foreach (array_slice($tabs, 0, 4, true) as $key => [$href, $label]): ?>
+    <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+  <?php endforeach; ?>
+  <a href="#admin-menu" class="tabbar__menu" aria-controls="admin-menu">Menu</a>
 </nav>
 <?php endif; ?>
 <main id="main" class="main<?= $admin ? '' : ' main--solo' ?>">

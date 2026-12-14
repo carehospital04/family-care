@@ -21,6 +21,16 @@ document.addEventListener('DOMContentLoaded', function () {
   btn.setAttribute('role', 'button');
   btn.addEventListener('click', toggle);
   btn.addEventListener('keydown', function (e) { if (e.key === ' ') toggle(e); });
+  // Phones: Menu in the bottom bar opens the same sheet, which sits under the top bar, so go up to it
+  var tab = document.querySelector('.tabbar__menu');
+  if (tab) {
+    tab.setAttribute('role', 'button');
+    tab.addEventListener('click', function (e) {
+      toggle(e);
+      tab.setAttribute('aria-expanded', btn.getAttribute('aria-expanded'));
+      if (body.classList.contains('menu-toggled')) { scrollTo(0, 0); var first = menu.querySelector('a'); if (first) first.focus({ preventScroll: true }); }
+    });
+  }
   menu.querySelector('.menu-close').addEventListener('click', function (e) { if (body.classList.contains('menu-toggled')) toggle(e); btn.focus(); });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && body.classList.contains('menu-toggled') && !wide()) { toggle(e); btn.focus(); }
@@ -89,3 +99,24 @@ document.addEventListener('DOMContentLoaded', function () {
     sync();
   });
 });
+
+// One tap, one save: a second tap on a form that is already sending (a slow phone network) is ignored, so a booking,
+// invoice or payment is never made twice. The tapped button says "Please wait…". Forms whose confirm() was answered
+// Cancel are not sending. Leaving the page and coming back (back button) makes the forms usable again.
+document.addEventListener('submit', function (e) {
+  var form = e.target;
+  // getAttribute: a field named "method" or "target" (the payment form has one) hides form.method and form.target
+  if (e.defaultPrevented || (form.getAttribute('method') || '').toLowerCase() !== 'post' || form.getAttribute('target') === '_blank') return;
+  if (form.dataset.sending) { e.preventDefault(); return; }
+  form.dataset.sending = '1';
+  form.setAttribute('aria-busy', 'true');
+  var b = e.submitter;
+  if (b && b.tagName === 'BUTTON') { b.dataset.label = b.textContent; b.textContent = 'Please wait…'; }
+  setTimeout(function () { unlock(form); }, 15000);   // no answer for a long time: let them try again
+});
+function unlock(form) {
+  delete form.dataset.sending;
+  form.removeAttribute('aria-busy');
+  form.querySelectorAll('button[data-label]').forEach(function (b) { b.textContent = b.dataset.label; delete b.dataset.label; });
+}
+addEventListener('pageshow', function () { document.querySelectorAll('form[data-sending]').forEach(unlock); });

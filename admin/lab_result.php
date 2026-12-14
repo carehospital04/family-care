@@ -102,10 +102,10 @@ if (($_GET['print'] ?? '') === '1') {
 </head>
 <body>
 <div class="bar">
-  <button type="button" onclick="window.print()"><?= $head ? 'Print or save as PDF' : 'Print on letterhead paper' ?></button>
-  <a href="lab_result.php?invoice=<?= $id ?>&amp;print=1<?= $head ? '' : '&amp;head=1' ?>"><?= $head ? 'For letterhead paper instead' : 'PDF with letterhead instead' ?></a>
+  <button type="button" onclick="window.print()"><?= $head ? 'Print or save as PDF' : 'Print on pre-printed paper' ?></button>
+  <a href="lab_result.php?invoice=<?= $id ?>&amp;print=1<?= $head ? '' : '&amp;head=1' ?>"><?= $head ? 'On pre-printed letterhead paper instead' : 'Print with letterhead instead' ?></a>
   <a href="lab_result.php?invoice=<?= $id ?>">Back</a>
-  <p><?= $head ? 'To make a PDF: choose "Save as PDF" as the printer.' : 'Put the letterhead paper in the printer.' ?> In the print box: paper A4, scale 100% (Default), margins Default.</p>
+  <p><?= $head ? 'Plain A4 paper: the letterhead prints on every page. To make a PDF, choose "Save as PDF" as the printer.' : '<strong>No letterhead on this print.</strong> Put the hospital\'s pre-printed letterhead paper in the printer. On plain paper, use Print with letterhead.' ?> In the print box: paper A4, scale 100% (Default), margins Default, and turn off "Headers and footers".</p>
 </div>
 <div class="page">
 <?php if ($head): ?>
@@ -173,9 +173,10 @@ admin_header('Lab results ' . $inv['invoice_no'], 'lab_orders');
   <?php if ($inv['age'] === null): ?><p class="muted">The patient's age is not saved, so the report shows –. Add it on the <a href="patient.php?id=<?= (int)$inv['patient_id'] ?>">patient profile</a>.</p><?php endif; ?>
   <?php if ($inv['status'] !== 'paid' && $inv['status'] !== 'void'): ?><p><strong>This lab invoice is not fully paid yet.</strong></p><?php endif; ?>
   <?php if ($results): ?>
+  <p class="muted"><strong>Print with letterhead</strong> prints the hospital's head and footer on plain A4 paper, or saves a PDF. Use <strong>On pre-printed letterhead paper</strong> only when that paper is in the printer: it leaves the top and bottom blank.</p>
   <div class="row-gap">
-    <a class="btn btn--navy" href="lab_result.php?invoice=<?= $id ?>&amp;print=1" target="_blank">Print on letterhead paper</a>
-    <a class="btn btn--ghost" href="lab_result.php?invoice=<?= $id ?>&amp;print=1&amp;head=1" target="_blank">PDF with letterhead</a>
+    <a class="btn btn--navy" href="lab_result.php?invoice=<?= $id ?>&amp;print=1&amp;head=1" target="_blank">Print with letterhead</a>
+    <a class="btn btn--ghost" href="lab_result.php?invoice=<?= $id ?>&amp;print=1" target="_blank">On pre-printed letterhead paper</a>
     <?php if (admin_can('lab_reports.php', current_admin()['role'])): ?><a class="btn btn--ghost" href="lab_reports.php?invoice=<?= $id ?>">Put the PDF online for the patient</a><?php endif; ?>
   </div>
   <?php endif; ?>

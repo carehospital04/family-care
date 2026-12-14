@@ -19,15 +19,15 @@ $error = '';
 $asking = false;
 $cancelledNow = false;
 
-// simple brute-force guard: 20 lookups per 10 minutes per browser session
-$_SESSION['lookups'] = array_filter($_SESSION['lookups'] ?? [], fn($t) => $t > time() - 600);
+// brute-force guard: 20 lookups per IP per 15 minutes (the login_attempts window), its own counter apart from sign-ins
+$lookupKey = 'c:' . client_ip();
 
 if (is_post()) {
     verify_csrf();
-    if (count($_SESSION['lookups']) >= 20) {
+    if (login_blocked($lookupKey, 20)) {
         $error = t_phone('check.too_many', $hospitalPhone);
     } else {
-        $_SESSION['lookups'][] = time();
+        login_failed($lookupKey, false);
         $found = $ref !== '' ? get_appointment_by_ref($ref) : null;
         if ($found && hash_equals($found['phone'], $phone)) {
             $a = $found;

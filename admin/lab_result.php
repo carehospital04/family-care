@@ -70,7 +70,7 @@ if (($_GET['print'] ?? '') === '1') {
   .res th small { display: block; font-size: 7.5pt; text-transform: uppercase; }
   .res td { padding: 1.5mm 0; vertical-align: top; font-weight: 700; }
   .res td.c { width: 5mm; font-weight: 400; }
-  .res td.v { width: 38mm; white-space: nowrap; }
+  .res td.v { width: 38mm; padding-right: 3mm; overflow-wrap: anywhere; } /* a long text result wraps in its column, never into the range */
   .res .flag { display: inline-block; margin-left: 1.5mm; padding: 0 1.2mm; border: 1px solid #000; }
   .sign { width: 85mm; margin: 14mm 0 0 auto; break-inside: avoid; text-align: left; }
   .sign span { display: block; border-top: 1.5px dotted #000; padding-top: 1.5mm; font-size: 9.5pt; font-weight: 700; font-style: italic; text-transform: uppercase; }

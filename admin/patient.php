@@ -64,6 +64,7 @@ admin_header($p['name'], 'reception');
       <?php if ($p['loyalty']): ?><span class="badge badge--completed">Loyalty customer</span><?php endif; ?>
       <span>To pay: <strong class="<?= $due > 0 ? 'due' : '' ?>"><?= e(money($due)) ?></strong></span>
       <a class="btn btn--red btn--small" href="reception.php?q=<?= e(urlencode($p['phone'])) ?>#book">New appointment</a>
+      <?= delete_button('patient', $id, 'Delete patient') ?>
     </div>
   </div>
   <?php desk_visit_actions($visits, $visitInvoice, 'reception.php?q=' . urlencode($p['phone']) . '#book'); ?>

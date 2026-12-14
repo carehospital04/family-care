@@ -14,11 +14,6 @@ if ($id) {
 
 if (is_post()) {
     verify_csrf();
-    if (($_POST['action'] ?? '') === 'delete' && $row) {
-        $pdo->prepare('DELETE FROM vacancies WHERE id = ?')->execute([$id]);
-        flash('success', 'Vacancy deleted.');
-        redirect('vacancies.php');
-    }
     $title = trim((string)($_POST['title'] ?? ''));
     $closing = (string)($_POST['closing_date'] ?? '');
     if ($title === '') { flash('error', 'Enter a job title.'); redirect($id ? "vacancies.php?id=$id" : 'vacancies.php?new=1'); }
@@ -46,7 +41,7 @@ if ($row || isset($_GET['new'])) {
       <div class="span-4"><button class="btn btn--red" type="submit">Save vacancy</button></div>
     </form>
     <?php if ($row): ?>
-      <form method="post" onsubmit="return confirm('Delete this vacancy?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><input type="hidden" name="action" value="delete"><button class="btn btn--danger" type="submit">Delete vacancy</button></form>
+      <?= delete_button('vacancy', (int)$row['id'], 'Delete vacancy') ?>
     <?php endif;
     admin_footer();
     exit;

@@ -14,11 +14,6 @@ if ($id) {
 
 if (is_post()) {
     verify_csrf();
-    if (($_POST['action'] ?? '') === 'delete' && $row) {
-        $pdo->prepare('DELETE FROM packages WHERE id = ?')->execute([$id]);
-        flash('success', 'Health check deleted.');
-        redirect('packages.php');
-    }
     $back = $id ? "packages.php?id=$id" : 'packages.php?new=1';
     $name = trim((string)($_POST['name'] ?? ''));
     $price = trim((string)($_POST['price'] ?? ''));
@@ -55,7 +50,7 @@ if ($row || isset($_GET['new'])) {
       <div class="span-4"><button class="btn btn--red" type="submit">Save health check</button></div>
     </form>
     <?php if ($row): ?>
-      <form method="post" onsubmit="return confirm('Delete this health check?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><input type="hidden" name="action" value="delete"><button class="btn btn--danger" type="submit">Delete health check</button></form>
+      <?= delete_button('package', (int)$row['id'], 'Delete health check') ?>
     <?php endif;
     admin_footer();
     exit;

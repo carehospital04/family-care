@@ -27,6 +27,7 @@ admin_header('User manual', 'manual');
     <li><a href="#day">End of day</a></li>
     <li><a href="#help">Problems and safety</a></li>
     <li><a href="#phone">On a phone: the admin app</a></li>
+    <li><a href="#delete">Deleting, and putting back</a></li>
   </ol>
 </nav>
 
@@ -299,5 +300,15 @@ admin_header('User manual', 'manual');
     <li>The same screen works in a phone's browser at the admin address. Lock your phone with a PIN, and sign out if anyone else uses it.</li>
   </ul>
 </section>
+<section class="panel" id="delete">
+  <h2>15. Deleting, and putting back</h2>
+  <ol>
+    <li>Press <strong>Delete</strong> on the patient, invoice, appointment, doctor, article or other item.</li>
+    <li>A page lists everything that goes with it. Deleting a patient also deletes their appointments, invoices, payments and lab results.</li>
+    <li>Type what it asks for (the Patient no., the invoice no., the booking ref, or DELETE) and press <strong>Delete for good</strong>. Anything else deletes nothing.</li>
+  </ol>
+  <p>Reception and the main admin can delete patients, invoices and appointments. Everything deleted is kept in <strong>Settings → Deleted items</strong> for 90 days, with who deleted it and when. The main admin can press <strong>Put back</strong> there to restore it exactly as it was. After 90 days it is gone for good.</p>
+</section>
+
 </div>
 <?php admin_footer(); ?>

@@ -45,7 +45,7 @@ test('admin: add, edit and delete a package', function () use ($admin, $good, $c
     $row = db()->query('SELECT * FROM packages WHERE id = ' . (int)$row['id'])->fetch();
     assert_same('Renamed', $row['name']);
     assert_true($row['report_hours'] === null && $row['tag'] === null, 'empty becomes null');
-    pkg_post($admin, ['action' => 'delete', 'id' => $row['id']]);
+    admin_delete($admin, 'package', (int)$row['id']);
     assert_same($n, $count());
 });
 

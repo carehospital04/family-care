@@ -15,12 +15,6 @@ if ($id) {
 
 if (is_post()) {
     verify_csrf();
-    if (($_POST['action'] ?? '') === 'delete' && $post) {
-        delete_site_image($post['image']);
-        $pdo->prepare('DELETE FROM posts WHERE id = ?')->execute([$id]);
-        flash('success', 'Article deleted.');
-        redirect('posts.php');
-    }
     $title = trim((string)($_POST['title'] ?? ''));
     $date = (string)($_POST['published_on'] ?? '');
     $yt = trim((string)($_POST['youtube_url'] ?? ''));
@@ -100,9 +94,6 @@ admin_header($post ? 'Edit article' : 'Write an article', 'posts');
   <div class="span-4"><button class="btn btn--red" type="submit">Save article</button></div>
 </form>
 <?php if ($post): ?>
-<form method="post" onsubmit="return confirm('Delete this article?')">
-  <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$post['id'] ?>"><input type="hidden" name="action" value="delete">
-  <button class="btn btn--danger" type="submit">Delete article</button>
-</form>
+<p><?= delete_button('post', (int)$post['id'], 'Delete article') ?></p>
 <?php endif; ?>
 <?php admin_footer(); ?>

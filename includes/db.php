@@ -144,11 +144,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 23) db_migrate_v23($pdo);
     if ($version < 24) db_migrate_v24($pdo);
     if ($version < 25) db_migrate_v25($pdo);
+    if ($version < 26) db_migrate_v26($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 25;
+const DB_SCHEMA_VERSION = 26;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1147,3 +1148,23 @@ const LAB_LETTERHEAD_DEFAULTS = [
     'lh_top_mm' => '62',
     'lh_bottom_mm' => '62',
 ];
+
+/**
+ * v26: deleted items kept for 90 days (includes/trash.php). data holds every row the delete removed, as JSON, so the
+ * main admin can put it back as it was from Deleted items.
+ */
+function db_migrate_v26(PDO $pdo): void
+{
+    $auto = db_auto();
+    $engine = db_engine();
+    $big = DB_DRIVER === 'mysql' ? 'MEDIUMTEXT' : 'TEXT';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS trash (
+        id $auto,
+        kind VARCHAR(30) NOT NULL,
+        label VARCHAR(255) NOT NULL,
+        data $big NOT NULL,
+        deleted_by VARCHAR(120) NOT NULL,
+        deleted_at VARCHAR(19) NOT NULL
+    )$engine");
+    $pdo->exec("UPDATE settings SET svalue = '26' WHERE skey = 'schema_version'");
+}

@@ -94,3 +94,17 @@ function start_server(array $phpArgs = [], array $env = []): string
     }
     throw new RuntimeException('Test server did not start');
 }
+
+/** The 3-step delete (admin/delete.php): open it, then confirm by typing $word. Returns the confirm response. */
+function admin_delete(Client $c, string $kind, int $id, string $word = 'DELETE'): Response
+{
+    $page = $c->get("admin/delete.php?kind=$kind&id=$id");
+    return $c->post('admin/delete.php', ['csrf' => $page->csrf(), 'kind' => $kind, 'id' => (string)$id, 'confirm' => $word]);
+}
+
+/** Deleted items: remove the newest backup for good (its files go too). Needs a main admin client. */
+function admin_forget_newest(Client $c): Response
+{
+    $id = (int)db()->query('SELECT MAX(id) FROM trash')->fetchColumn();
+    return $c->post('admin/trash.php', ['csrf' => $c->get('admin/trash.php')->csrf(), 'action' => 'forget', 'id' => (string)$id, 'confirm' => 'DELETE']);
+}

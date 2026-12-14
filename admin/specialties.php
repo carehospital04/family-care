@@ -15,10 +15,6 @@ if (is_post()) {
     } elseif ($action === 'update') {
         if ($name === '') flash('error', 'Specialty name can\'t be empty.');
         else { $pdo->prepare('UPDATE specialties SET name=?, description=?, sort_order=? WHERE id=?')->execute([$name, $desc, $sort, (int)$_POST['sid']]); flash('success', 'Specialty saved.'); }
-    } elseif ($action === 'delete') {
-        $pdo->prepare('UPDATE doctors SET specialty_id = NULL WHERE specialty_id = ?')->execute([(int)$_POST['sid']]);
-        $pdo->prepare('DELETE FROM specialties WHERE id = ?')->execute([(int)$_POST['sid']]);
-        flash('success', 'Specialty deleted.');
     }
     redirect('specialties.php');
 }
@@ -40,7 +36,7 @@ admin_header('Departments (specialties)', 'specialties');
         <td class="nowrap">
           <form id="<?= $fid ?>" method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="update"><input type="hidden" name="sid" value="<?= (int)$s['id'] ?>"><button class="btn btn--navy btn--small">Save</button></form>
           <a class="btn btn--ghost btn--small" href="specialty_edit.php?id=<?= (int)$s['id'] ?>">Department page</a>
-          <form method="post" class="inline" onsubmit="return confirm('Delete this specialty? Doctors in it will have no specialty.')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="sid" value="<?= (int)$s['id'] ?>"><button class="btn btn--danger btn--small">Delete</button></form>
+          <?= delete_button('specialty', (int)$s['id']) ?>
         </td>
       </tr>
     <?php endforeach; ?>

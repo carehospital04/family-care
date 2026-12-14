@@ -20,19 +20,6 @@ if (is_post() && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) >
 } elseif (is_post()) {
     verify_csrf();
     $action = input_str($_POST, 'action');
-    if ($action === 'delete') {
-        $st = $pdo->prepare('SELECT file FROM lab_reports WHERE id = ?');
-        $st->execute([(int)($_POST['id'] ?? 0)]);
-        if ($file = $st->fetchColumn()) {
-            if (!storage_delete('private/' . basename($file))) {
-                flash('error', 'The file could not be deleted, so the report was kept. Check the folder permissions.');
-            } else {
-                $pdo->prepare('DELETE FROM lab_reports WHERE id = ?')->execute([(int)$_POST['id']]);
-                flash('success', 'Lab report deleted.');
-            }
-        }
-        redirect('lab_reports.php');
-    }
     if ($action === 'upload') {
         foreach ($form as $k => $_) $form[$k] = trim(input_str($_POST, $k));
         $phone = normalize_phone($form['phone']);
@@ -103,7 +90,7 @@ admin_header('Lab reports', 'lab_reports');
         <td data-label="Doctor"><?= e((string)($r['doctor_name'] ?? '')) ?></td>
         <td data-label="Paid"><?= lab_report_unlocked($r) ? 'Yes, open' : '<span class="badge badge--unpaid">Not paid: locked</span>' ?></td>
         <td data-label="Uploaded" class="nowrap"><?= e(date('j M Y', (int)$r['created_at'])) ?></td>
-        <td><form method="post" onsubmit="return confirm('Delete this report?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn--danger btn--small" type="submit">Delete</button></form></td>
+        <td><?= delete_button('lab_report', (int)$r['id']) ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

@@ -222,7 +222,13 @@ async function flows() {
     const page = await ctx.newPage();
     page.setDefaultTimeout(15000);
     const w = audit.watch(page);
-    try { await fn(page, w); } catch (e) { fail(`${audit.label(c)} ${name}`, `stopped: ${e.message.split('\n')[0]}`); }
+    try { await fn(page, w); } catch (e) {
+      // where it stopped: the address and a picture, so a failure on CI can be traced without running it again
+      const shot = path.join(OUT, `stopped-${audit.label(c).replace(/[^a-z0-9]+/gi, '-')}-${name.replace(/\W+/g, '-')}.png`);
+      fs.mkdirSync(OUT, { recursive: true });
+      await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
+      fail(`${audit.label(c)} ${name}`, `stopped at ${page.url()}: ${e.message.split('\n')[0]} (see ${path.basename(shot)})`);
+    }
     await ctx.close();
     console.log(`flow ${audit.label(c)} ${name}`);
   };

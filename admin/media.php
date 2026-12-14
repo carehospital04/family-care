@@ -26,12 +26,6 @@ $form = $row ?? ['kind' => 'video_link', 'title' => '', 'caption' => '', 'url' =
 if (is_post()) {
     verify_csrf();
     $action = (string)($_POST['action'] ?? 'save');
-    if ($action === 'delete' && $row) {
-        media_delete_files($row);
-        $pdo->prepare('DELETE FROM media WHERE id = ?')->execute([$id]);
-        flash('success', 'Deleted "' . $row['title'] . '".');
-        redirect('media.php');
-    }
     if (($action === 'up' || $action === 'down') && $row) {
         // renumber 1, 2, 3… with this item swapped with its neighbour (also tidies equal numbers)
         $ids = array_map('intval', $pdo->query('SELECT id FROM media ORDER BY sort_order, id')->fetchAll(PDO::FETCH_COLUMN));
@@ -130,7 +124,7 @@ if ($row || isset($_GET['new']) || $errors) {
       <div class="span-4"><button class="btn btn--red" type="submit">Save</button></div>
     </form>
     <?php if ($row): ?>
-      <form method="post" onsubmit="return confirm('Delete this item? Its files are deleted too.')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><input type="hidden" name="action" value="delete"><button class="btn btn--danger" type="submit">Delete</button></form>
+      <?= delete_button('media', (int)$row['id']) ?>
     <?php endif;
     admin_footer();
     exit;
@@ -158,7 +152,7 @@ admin_header('Photos & videos', 'media');
           <?php endforeach; ?>
         </td>
         <td class="nowrap"><a class="btn btn--ghost btn--small" href="media.php?id=<?= (int)$m['id'] ?>">Edit</a>
-          <form method="post" class="inline" onsubmit="return confirm('Delete this item? Its files are deleted too.')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><input type="hidden" name="action" value="delete"><button class="btn btn--danger btn--small" type="submit" aria-label="<?= e('Delete: ' . $m['title']) ?>">Delete</button></form></td>
+          <?= delete_button('media', (int)$m['id']) ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

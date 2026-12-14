@@ -15,9 +15,6 @@ if (is_post()) {
     } elseif ($action === 'update') {
         if ($name === '') flash('error', 'Service name can\'t be empty.');
         else { $pdo->prepare('UPDATE services SET name=?, description=?, sort_order=? WHERE id=?')->execute([$name, $desc, $sort, (int)$_POST['sid']]); flash('success', 'Service saved.'); }
-    } elseif ($action === 'delete') {
-        $pdo->prepare('DELETE FROM services WHERE id = ?')->execute([(int)$_POST['sid']]);
-        flash('success', 'Service deleted.');
     }
     redirect('services.php');
 }
@@ -38,7 +35,7 @@ admin_header('Website: services', 'services');
         <td data-label="Short description"><input form="<?= $fid ?>" name="description" value="<?= e($s['description']) ?>" aria-label="Description"></td>
         <td class="nowrap">
           <form id="<?= $fid ?>" method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="update"><input type="hidden" name="sid" value="<?= (int)$s['id'] ?>"><button class="btn btn--navy btn--small">Save</button></form>
-          <form method="post" class="inline" onsubmit="return confirm('Delete this service?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="sid" value="<?= (int)$s['id'] ?>"><button class="btn btn--danger btn--small">Delete</button></form>
+          <?= delete_button('service', (int)$s['id']) ?>
         </td>
       </tr>
     <?php endforeach; ?>

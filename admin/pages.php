@@ -15,12 +15,6 @@ if ($id) {
 
 if (is_post()) {
     verify_csrf();
-    if (($_POST['action'] ?? '') === 'delete' && $page) {
-        delete_site_image($page['image']);
-        $pdo->prepare('DELETE FROM pages WHERE id = ?')->execute([$id]);
-        flash('success', 'Page deleted.');
-        redirect('pages.php');
-    }
     $title = trim((string)($_POST['title'] ?? ''));
     $slug = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', (string)($_POST['slug'] ?? '') ?: $title), '-'));
     $taken = $pdo->prepare('SELECT 1 FROM pages WHERE slug = ? AND id <> ?');
@@ -94,9 +88,6 @@ admin_header($page ? 'Edit page: ' . $page['title'] : 'Add a page', 'pages');
   <div class="span-4 row-gap"><button class="btn btn--red" type="submit">Save page</button></div>
 </form>
 <?php if ($page): ?>
-<form method="post" onsubmit="return confirm('Delete this page? This can\'t be undone.')">
-  <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$page['id'] ?>"><input type="hidden" name="action" value="delete">
-  <button class="btn btn--danger" type="submit">Delete page</button>
-</form>
+<p><?= delete_button('page', (int)$page['id'], 'Delete page') ?></p>
 <?php endif; ?>
 <?php admin_footer(); ?>

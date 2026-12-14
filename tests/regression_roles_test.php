@@ -73,15 +73,14 @@ test('staff cannot add accounts, change a doctor login or delete a doctor', func
 
     db()->exec("INSERT INTO doctors (name, active, created_at) VALUES ('Dr. Delete Me', 1, '2026-01-01 00:00:00')");
     $victim = (int)db()->lastInsertId();
-    $page = $staff->get('admin/doctors.php');
-    $r = $staff->post('admin/doctors.php', ['csrf' => $page->csrf(), 'action' => 'delete', 'id' => (string)$victim]);
-    assert_contains(follow($staff, $r, 'admin/')->body, 'Only the main admin can delete doctors.');
+    assert_not_contains($staff->get('admin/doctors.php')->body, 'delete.php?kind=doctor');
+    $r = admin_delete($staff, 'doctor', $victim);
+    assert_contains(follow($staff, $staff->get("admin/delete.php?kind=doctor&id=$victim"), 'admin/')->body, e('Your account can\'t delete that.'));
     assert_same(1, (int)scalar("SELECT COUNT(*) FROM doctors WHERE id = $victim"), 'doctor still exists');
 
     // control: the main admin can delete that same doctor
     $main = admin_client($base, $seed['admin']);
-    $page = $main->get('admin/doctors.php');
-    $main->post('admin/doctors.php', ['csrf' => $page->csrf(), 'action' => 'delete', 'id' => (string)$victim]);
+    admin_delete($main, 'doctor', $victim);
     assert_same(0, (int)scalar("SELECT COUNT(*) FROM doctors WHERE id = $victim"), 'main admin deleted the doctor');
 });
 

@@ -249,8 +249,11 @@ test('R2 site: a lab report uploaded by staff goes to the bucket; the patient do
     assert_true(($r->headers['content-type'][0] ?? '') !== 'application/pdf', 'wrong phone gets no file');
     assert_same(404, $c->get('media.php?f=private/' . $row['file'])->code, 'private files are never served by media.php');
 
-    $r = $admin->post('admin/lab_reports.php', ['csrf' => $admin->get('admin/lab_reports.php')->csrf(), 'action' => 'delete', 'id' => $row['id']]);
+    $r = admin_delete($admin, 'lab_report', (int)$row['id']);
     assert_same(302, $r->code);
+    assert_true(is_file("$s3dir/uploads/private/{$row['file']}"), 'kept in the bucket with the backup');
+    admin_forget_newest($admin);
+    clearstatcache();
     assert_true(!is_file("$s3dir/uploads/private/{$row['file']}"), 'deleted from the bucket');
     assert_same(0, (int)db()->query("SELECT COUNT(*) FROM lab_reports WHERE patient_name = 'R2 Patient'")->fetchColumn());
 });
@@ -267,9 +270,10 @@ test('R2 site: a CV in the bucket downloads for staff only', function () use ($a
     assert_contains($r->headers['content-disposition'][0] ?? '', 'filename="my cv.pdf"');
     $anon = (new Client($site))->get("admin/download.php?id=$id");
     assert_true($anon->body !== '%PDF cv bytes', 'not for visitors');
-    $r = $admin->post('admin/inbox.php', ['csrf' => $admin->get("admin/inbox.php?id=$id")->csrf(), 'id' => $id, 'action' => 'delete']);
+    $r = admin_delete($admin, 'enquiry', $id);
     assert_same(302, $r->code);
     assert_same(404, $admin->get("admin/download.php?id=$id")->code);
+    admin_forget_newest($admin);
     assert_same(null, r2_run('echo json_encode(storage_get("private/" . $argv[1]));', $r2env, [$name]), 'deleted from the bucket with the message');
 });
 

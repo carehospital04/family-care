@@ -8,19 +8,6 @@ if (is_post()) {
     if (($_POST['action'] ?? '') === 'toggle') {
         db()->prepare('UPDATE doctors SET active = 1 - active WHERE id = ?')->execute([$id]);
         flash('success', 'Doctor visibility updated.');
-    } elseif (($_POST['action'] ?? '') === 'delete' && !is_main_admin()) {
-        flash('error', 'Only the main admin can delete doctors. You can hide them instead.');
-    } elseif (($_POST['action'] ?? '') === 'delete') {
-        $st = db()->prepare("SELECT COUNT(*) FROM appointments WHERE doctor_id = ?");
-        $st->execute([$id]);
-        if ((int)$st->fetchColumn() > 0) {
-            flash('error', 'This doctor has appointment records, so they can\'t be deleted. Hide them from the website instead.');
-        } else {
-            $doc = get_doctor($id, false);
-            if ($doc) delete_photo($doc['photo'], 'doctors');
-            db()->prepare('DELETE FROM doctors WHERE id = ?')->execute([$id]);
-            flash('success', 'Doctor deleted.');
-        }
     }
     redirect('doctors.php');
 }
@@ -55,10 +42,7 @@ admin_header('Doctors & sessions', 'doctors');
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$d['id'] ?>"><input type="hidden" name="action" value="toggle">
             <button class="btn btn--ghost btn--small" type="submit"><?= $d['active'] ? 'Hide' : 'Show' ?></button>
           </form>
-          <?php if (is_main_admin()): ?><form method="post" class="inline" onsubmit="return confirm('Delete <?= e(addslashes($d['name'])) ?>? This can\'t be undone.')">
-            <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$d['id'] ?>"><input type="hidden" name="action" value="delete">
-            <button class="btn btn--danger btn--small" type="submit">Delete</button>
-          </form><?php endif; ?>
+          <?= delete_button('doctor', (int)$d['id']) ?>
         </td>
       </tr>
     <?php endforeach; ?>

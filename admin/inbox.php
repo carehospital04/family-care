@@ -14,11 +14,6 @@ if (is_post()) {
         flash('success', 'Marked ' . strtolower(ENQUIRY_STATUSES[$_POST['status']]) . '.');
         redirect('inbox.php?id=' . $id);
     }
-    if ($row && ($_POST['action'] ?? '') === 'delete') {
-        if ($row['attachment']) storage_delete('private/' . basename($row['attachment']));
-        $pdo->prepare('DELETE FROM enquiries WHERE id = ?')->execute([$id]);
-        flash('success', 'Message deleted.');
-    }
     redirect('inbox.php');
 }
 
@@ -54,8 +49,7 @@ if (isset($_GET['id'])) {
           <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><input type="hidden" name="action" value="status"><input type="hidden" name="status" value="<?= e($k) ?>">
             <button class="btn btn--ghost<?= $m['status'] === $k ? ' is-current' : '' ?>" type="submit"><?= e($l) ?></button></form>
         <?php endforeach; ?>
-        <form method="post" class="inline" onsubmit="return confirm('Delete this message<?= $m['attachment'] ? ' and its CV' : '' ?>?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><input type="hidden" name="action" value="delete">
-          <button class="btn btn--danger" type="submit">Delete</button></form>
+        <?= delete_button('enquiry', (int)$m['id']) ?>
       </div>
     </section>
     <?php

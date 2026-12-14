@@ -31,12 +31,6 @@ if (is_post()) {
         flash('success', 'Academy details saved.');
         redirect('courses.php');
     }
-    if ($action === 'delete' && $row) {
-        delete_site_image($row['image']);
-        $pdo->prepare('DELETE FROM courses WHERE id = ?')->execute([$id]);
-        flash('success', 'Course deleted.');
-        redirect('courses.php');
-    }
     $title = trim((string)($_POST['title'] ?? ''));
     if ($title === '') { flash('error', 'Enter a course title.'); redirect($id ? "courses.php?id=$id" : 'courses.php?new=1'); }
     [$image, $err] = save_site_image($_FILES['image'] ?? [], $row['image'] ?? null);
@@ -74,7 +68,7 @@ if ($row || isset($_GET['new'])) {
       <div class="span-4"><button class="btn btn--red" type="submit">Save course</button></div>
     </form>
     <?php if ($row): ?>
-      <form method="post" onsubmit="return confirm('Delete this course?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><input type="hidden" name="action" value="delete"><button class="btn btn--danger" type="submit">Delete course</button></form>
+      <?= delete_button('course', (int)$row['id'], 'Delete course') ?>
     <?php endif;
     admin_footer();
     exit;

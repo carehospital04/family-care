@@ -104,6 +104,7 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
       <?= a5_issuer_form(admin_print_name($me), $isLab ? 'Print lab invoice (A5)' : 'Print invoice (A5)', ['action' => 'invoice.php', 'hidden' => ['id' => $id], 'class' => 'row-gap print-as', 'button_class' => 'btn btn--navy btn--small']) ?>
       <?php if ($inv['appointment_id']): ?><a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$inv['appointment_id'] ?>&amp;print=1">Doctor slip</a><?php endif; ?>
       <?php if ($inv['patient_id']): ?><a class="btn btn--ghost btn--small" href="patient.php?id=<?= (int)$inv['patient_id'] ?>">Patient profile</a><?php endif; ?>
+      <?= delete_button('invoice', $id, 'Delete invoice') ?>
     </div>
   </div>
   <dl class="facts-grid">

@@ -155,14 +155,14 @@ test('admin media: up and down change the order, delete removes the item', funct
     $c = staff_client($base, $seed['staff']);
     $ids = fn() => array_map('intval', $pdo->query('SELECT id FROM media ORDER BY sort_order, id')->fetchAll(PDO::FETCH_COLUMN));
     $list = $c->get('admin/media.php');
-    assert_contains($list->body, "confirm(");
+    assert_contains($list->body, 'href="delete.php?kind=media&amp;id=');
     [$first, $second] = $ids();
     $c->post('admin/media.php', ['csrf' => $list->csrf(), 'action' => 'down', 'id' => (string)$first]);
     assert_same([$second, $first], array_slice($ids(), 0, 2));
     $c->post('admin/media.php', ['csrf' => $list->csrf(), 'action' => 'up', 'id' => (string)$first]);
     assert_same([$first, $second], array_slice($ids(), 0, 2));
     $tour = (int)$pdo->query("SELECT id FROM media WHERE title = 'Test tour'")->fetchColumn();
-    $c->post('admin/media.php', ['csrf' => $list->csrf(), 'action' => 'delete', 'id' => (string)$tour]);
+    admin_delete($c, 'media', $tour);
     assert_same(false, $pdo->query("SELECT 1 FROM media WHERE id = $tour")->fetchColumn());
 });
 

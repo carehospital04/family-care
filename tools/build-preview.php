@@ -120,6 +120,8 @@ function map_url(string $path): ?string
         'admin/settings.php'     => 'admin/settings.html',
         'admin/translations.php' => 'admin/translations.html',
         'admin/sms.php'          => 'admin/sms.html',
+        'admin/trash.php'        => 'admin/trash.html',
+        'admin/delete.php'       => 'admin/delete.html', // one example: the preview saves nothing, so every Delete shows the same steps
         'admin/account.php'      => 'admin/account.html',
         'admin/manual.php'       => 'admin/manual.html',
         'admin/editor.php'       => 'admin/editor.html',
@@ -349,6 +351,8 @@ foreach (['index', 'timetable', 'password', 'profile'] as $p) save_page(fetch("p
 // Show the SMS page as if a provider were set up (no bookings happen after this point)
 $pdo->exec("UPDATE settings SET svalue = 'notify_lk' WHERE skey = 'sms_provider'");
 save_page(fetch('admin/sms.php', $adminJar), 'admin/sms.html');
+save_page(fetch('admin/trash.php', $adminJar), 'admin/trash.html');
+save_page(fetch('admin/delete.php?kind=patient&id=1', $adminJar), 'admin/delete.html');
 
 /* ---------- 5. assets ---------- */
 function copy_or_die(string $from, string $to): void

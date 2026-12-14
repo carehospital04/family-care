@@ -189,6 +189,7 @@ admin_header('Appointments', 'appointments');
             </select>
             <button class="btn btn--small btn--navy" type="submit">Save</button>
           </form>
+          <?= delete_button('appointment', (int)$r['id']) ?>
         </td>
       </tr>
     <?php endforeach; ?>

@@ -225,8 +225,8 @@ const ADMIN_ROLES = ['dev' => 'Development team', 'main' => 'Main admin', 'recep
 
 /** Roles that may open only some pages: the first page is where they land after signing in */
 const ROLE_PAGES = [
-    'reception' => ['reception.php', 'walkin.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'account.php', 'manual.php', 'logout.php'],
-    'lab' => ['lab_orders.php', 'lab_result.php', 'lab_reports.php', 'lab_tests.php', 'account.php', 'manual.php', 'logout.php'],
+    'reception' => ['reception.php', 'walkin.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'delete.php', 'account.php', 'manual.php', 'logout.php'],
+    'lab' => ['lab_orders.php', 'lab_result.php', 'lab_reports.php', 'lab_tests.php', 'delete.php', 'account.php', 'manual.php', 'logout.php'],
 ];
 
 /** May this role open this admin page (a file name like "settings.php")? Main-only pages are checked by require_main() */
@@ -834,6 +834,7 @@ require_once __DIR__ . '/sms.php';
 require_once __DIR__ . '/whatsapp.php';
 require_once __DIR__ . '/firebase.php';
 require_once __DIR__ . '/frontdesk.php';
+require_once __DIR__ . '/trash.php';
 
 /* ---------- doctor login ---------- */
 

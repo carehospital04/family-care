@@ -15,11 +15,6 @@ if ($id) {
 
 if (is_post()) {
     verify_csrf();
-    if (($_POST['action'] ?? '') === 'delete' && $row) {
-        $pdo->prepare('DELETE FROM testimonials WHERE id = ?')->execute([$id]);
-        flash('success', 'Review deleted.');
-        redirect('testimonials.php');
-    }
     $back = $id ? "testimonials.php?id=$id" : 'testimonials.php?new=1';
     $name = trim(mb_substr((string)($_POST['name'] ?? ''), 0, 120));
     $quote = trim(mb_substr((string)($_POST['quote'] ?? ''), 0, 600));
@@ -56,7 +51,7 @@ if ($row || isset($_GET['new'])) {
       <div class="span-4"><button class="btn btn--red" type="submit">Save review</button></div>
     </form>
     <?php if ($row): ?>
-      <form method="post" onsubmit="return confirm('Delete this review?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><input type="hidden" name="action" value="delete"><button class="btn btn--danger" type="submit">Delete review</button></form>
+      <?= delete_button('testimonial', (int)$row['id'], 'Delete review') ?>
     <?php endif;
     admin_footer();
     exit;

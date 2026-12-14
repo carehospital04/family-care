@@ -37,7 +37,7 @@ test('staff add, hide and delete a review; the section disappears with none show
     db()->exec('UPDATE testimonials SET active = 0');
     assert_not_contains((new Client($base))->get('index.php')->body, 'What our patients say');
     $id = (int)db()->query("SELECT id FROM testimonials WHERE name = 'N. Fernando'")->fetchColumn();
-    $admin->post('admin/testimonials.php', ['csrf' => $admin->get("admin/testimonials.php?id=$id")->csrf(), 'id' => $id, 'action' => 'delete']);
+    admin_delete($admin, 'testimonial', $id);
     assert_same(0, (int)db()->query("SELECT COUNT(*) FROM testimonials WHERE id = $id")->fetchColumn());
     db()->exec('UPDATE testimonials SET active = 1');
 });

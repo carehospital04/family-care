@@ -25,10 +25,6 @@ if (is_post()) {
             else $pdo->prepare('INSERT INTO lab_tests (name, price, active, sort_order) VALUES (?,?,?,?)')->execute($args);
             flash('success', 'Lab test saved.');
         }
-    } elseif ($action === 'delete' && $id) {
-        $pdo->prepare('DELETE FROM lab_test_params WHERE lab_test_id = ?')->execute([$id]);
-        $pdo->prepare('DELETE FROM lab_tests WHERE id = ?')->execute([$id]);
-        flash('success', 'Lab test removed. Invoices and reports already made keep what they had.');
     } elseif ($action === 'param_save' || $action === 'param_delete') {
         // A result line of a test: what the report prints (name, a line under it, unit, normal range)
         $testId = (int)($_POST['test_id'] ?? 0);
@@ -95,7 +91,7 @@ admin_header('Lab tests', 'lab_tests');
     <tbody><?php foreach ($tests as $t): ?>
       <tr class="<?= $t['active'] ? '' : 'is-muted' ?>"><td data-label="Test"><strong><?= e($t['name']) ?></strong><br><small class="muted"><?= ($n = (int)($lineCount[$t['id']] ?? 0)) ? $n . ' result line' . ($n === 1 ? '' : 's') : 'No result lines yet: Edit to add them' ?></small></td><td data-label="Price"><?= e(money($t['price'])) ?></td><td data-label="In use"><?= $t['active'] ? 'Yes' : 'No' ?></td>
         <td data-label=""><div class="row-gap"><a class="btn btn--ghost btn--small" href="lab_tests.php?edit=<?= (int)$t['id'] ?>">Edit</a>
-          <form method="post" class="inline" onsubmit="return confirm('Remove this test?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>"><button class="linkish" type="submit">Remove</button></form></div></td></tr>
+          <?= delete_button('lab_test', (int)$t['id'], 'Remove') ?></div></td></tr>
     <?php endforeach; ?></tbody>
   </table></div>
   <?php endif; ?>

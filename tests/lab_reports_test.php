@@ -115,10 +115,13 @@ test('a file over the server limit gets a too-large message', function () use ($
     assert_contains($r->body, 'too large');
 });
 
-test('admin delete removes the row and the file', function () use ($admin, $row) {
-    $r = $admin->post('admin/lab_reports.php', ['csrf' => $admin->get('admin/lab_reports.php')->csrf(), 'action' => 'delete', 'id' => $row['id']]);
+test('admin delete removes the row and keeps the file until the backup is removed for good', function () use ($admin, $row) {
+    $r = admin_delete($admin, 'lab_report', (int)$row['id']);
     assert_same(302, $r->code);
     assert_same(0, (int)db()->query('SELECT COUNT(*) FROM lab_reports')->fetchColumn());
+    clearstatcache();
+    assert_true(is_file(PRIVATE_UPLOAD_DIR . "/" . $row["file"]), "file kept with the backup");
+    admin_forget_newest($admin);
     clearstatcache();
     assert_true(!is_file(PRIVATE_UPLOAD_DIR . "/" . $row["file"]), "file gone");
 });

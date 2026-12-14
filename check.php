@@ -19,7 +19,8 @@ $error = '';
 $asking = false;
 $cancelledNow = false;
 
-// brute-force guard: 20 lookups per IP per 15 minutes (the login_attempts window), its own counter apart from sign-ins
+// brute-force guard: 20 misses (wrong reference or phone) per IP per 15 minutes, its own counter apart from sign-ins.
+// Only misses count: many patients share one address (mobile carriers' CGNAT, hospital Wi-Fi) and a right lookup is no guess.
 $lookupKey = 'c:' . client_ip();
 
 if (is_post()) {
@@ -27,7 +28,6 @@ if (is_post()) {
     if (login_blocked($lookupKey, 20)) {
         $error = t_phone('check.too_many', $hospitalPhone);
     } else {
-        login_failed($lookupKey, false);
         $found = $ref !== '' ? get_appointment_by_ref($ref) : null;
         if ($found && hash_equals($found['phone'], $phone)) {
             $a = $found;
@@ -50,6 +50,7 @@ if (is_post()) {
                 }
             }
         } else {
+            login_failed($lookupKey, false);
             $error = t('check.not_found');
         }
     }

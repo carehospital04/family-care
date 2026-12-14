@@ -1,7 +1,7 @@
 // The _worker.js running on the Cloudflare Pages project "fcare-hospital" (https://fcare-hospital.pages.dev).
 // It serves the github.io preview as it is, so the pages.dev address always shows the latest published preview.
 // Deployed through the Cloudflare API (Pages direct upload with only this file). See docs/deploy/cloudflare.md.
-const ORIGIN = "https://sourceconnect213-pixel.github.io";
+const ORIGIN = "https://carehospital04.github.io";
 const BASE = "/family-care";
 export default {
   async fetch(request) {

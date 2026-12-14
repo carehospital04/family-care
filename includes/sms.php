@@ -103,10 +103,18 @@ function notify_booking(array $a): void
         $date = fmt_date($a['appt_date'], 'D j M');
 
         $inv = appointment_invoice((int)$a['id']);
-        $price = $inv && (float)$inv['total'] > 0 ? ' Amount ' . money((float)$inv['total']) . ', pay at reception (cash or online).' : '';
+        $price = $inv && (float)$inv['total'] > 0 ? "\nAmount " . money((float)$inv['total']) . ', pay at reception (cash or online).' : '';
         if (setting('sms_to_patient') === '1') {
+            $no = $inv['patient_no'] ?? '';
+            $help = setting('phone') !== '' ? ' Help: ' . setting('phone') : '';
             send_sms($a['phone'],
-                "Appointment confirmed. {$a['doctor_name']}, $date. Your token No. {$a['number']}, est. time $est.$price Ref {$a['ref']}. Please come 15 min early. - " . sms_signature(),
+                'Appointment confirmed - ' . sms_signature()
+                . "\nPatient: {$a['patient_name']}" . ($no !== '' ? " (No. $no)" : '')
+                . "\nDoctor: {$a['doctor_name']}" . (!empty($a['specialty']) ? " ({$a['specialty']})" : '')
+                . "\nDate: $date, session " . fmt_time($a['start_time'])
+                . "\nToken No. {$a['number']}, est. time $est" . (!empty($a['room']) ? ", {$a['room']}" : '')
+                . $price
+                . "\nRef {$a['ref']}. Please come 15 min early.$help",
                 'patient_booked', (int)$a['id']);
         }
         $official = setting('official_number');

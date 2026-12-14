@@ -16,6 +16,20 @@ if (session_status() === PHP_SESSION_NONE) {
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: same-origin');
+// Content-Security-Policy: defence in depth behind the site's output escaping. script/style keep 'unsafe-inline'
+// because admin pages carry inline <script> and many pages use inline style="" (nonces can't cover style attrs);
+// the real wins are default-src/object-src/base-uri/frame-ancestors and the tight frame/connect allowlists. img and
+// media allow any https: so photos/videos served straight from an R2 public domain (R2_PUBLIC_URL) are not blocked.
+// Allowed hosts: Google Fonts, and the portal's Firebase phone sign-in (gstatic SDK, reCAPTCHA on google.com,
+// identitytoolkit/securetoken) and YouTube embeds.
+header("Content-Security-Policy: "
+    . "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; "
+    . "img-src 'self' data: https:; media-src 'self' data: https:; "
+    . "font-src 'self' https://fonts.gstatic.com; "
+    . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    . "script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com; "
+    . "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.google.com; "
+    . "frame-src 'self' https://www.google.com https://www.youtube-nocookie.com");
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

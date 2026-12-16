@@ -156,6 +156,7 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
       <?php if (trim(setting('address')) !== ''): ?><address class="site-footer__address"><?= nl2br(e(setting('address'))) ?></address><?php endif; ?>
       <?php if ($fcEmergency !== ''): ?><a class="site-footer__emergency" href="<?= e(tel($fcEmergency)) ?>"><?= e(t('chrome.emergency')) ?> <?= e($fcEmergency) ?></a><?php endif; ?>
       <p>&copy; <?= date('Y') ?> <?= e($fcHospital) ?></p>
+      <?= powered_by() ?>
       <ul class="site-footer__signin">
         <li><a data-keep-scroll href="<?= e(lang_url($fcOther)) ?>" hreflang="<?= $fcOther ?>" lang="<?= $fcOther ?>"><?= e(t('lang.' . $fcOther)) ?></a></li>
         <li><a href="<?= e(base_url('admin/login.php')) ?>"><?= e(t('footer.staff_sign_in')) ?></a></li>

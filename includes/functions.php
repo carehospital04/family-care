@@ -37,6 +37,12 @@ const STATUSES = ['booked' => 'Booked', 'arrived' => 'Arrived', 'completed' => '
 
 /* ---------- output helpers ---------- */
 
+// the site builder's credit, at the foot of every public, admin and portal page
+function powered_by(): string
+{
+    return '<p class="powered-by">Powered by <a href="https://hexoraworks.com" rel="noopener">Hexora</a></p>';
+}
+
 function e($v): string
 {
     return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');

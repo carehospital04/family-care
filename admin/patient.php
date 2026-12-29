@@ -21,21 +21,24 @@ if (is_post()) {
         $gender = in_array($_POST['gender'] ?? '', ['male', 'female', 'other'], true) ? $_POST['gender'] : null;
         $nic = strtoupper(trim((string)($_POST['nic'] ?? '')));
         $no = clean_patient_no((string)($_POST['patient_no'] ?? $p['patient_no']));
+        $birthIn = input_str($_POST, 'birthday');
+        $birthday = $birthIn !== '' ? clean_birthday($birthIn) : ($nic !== (string)$p['nic'] ? nic_birthday($nic) : null);
         $noChanged = $no !== $p['patient_no'];
         if (mb_strlen($name) < 2) flash('error', 'Enter the patient\'s name.');
         elseif ($age !== '' && (!ctype_digit($age) || (int)$age > 120)) flash('error', 'Age must be a number up to 120.');
         elseif (!valid_nic($nic)) flash('error', 'That NIC number doesn\'t look right.');
+        elseif ($birthIn !== '' && !$birthday) flash('error', 'That date of birth can\'t be right.');
         elseif ($noChanged && ($noErr = set_patient_no($id, $no))) flash('error', $noErr);
         else {
-            $pdo->prepare('UPDATE patients SET name = ?, age = ?, gender = ?, nic = ?, loyalty = ? WHERE id = ?')
-                ->execute([$name, $age !== '' ? (int)$age : null, $gender, $nic ?: null, empty($_POST['loyalty']) ? 0 : 1, $id]);
+            $pdo->prepare('UPDATE patients SET name = ?, age = ?, gender = ?, nic = ?, birthday = ?, greet = ?, loyalty = ? WHERE id = ?')
+                ->execute([$name, $age !== '' ? (int)$age : null, $gender, $nic ?: null, $birthday, empty($_POST['greet']) ? 0 : 1, empty($_POST['loyalty']) ? 0 : 1, $id]);
             flash('success', $noChanged ? 'Patient details saved. Patient no. is now ' . $no . ' on all of their invoices, slips and lab bills.' : 'Patient details saved.');
         }
     } elseif ($action === 'lab') {
         $res = create_lab_invoice($id, (array)($_POST['tests'] ?? []), (int)($_POST['doctor_id'] ?? 0) ?: null, (int)$me['id']);
         if (is_string($res)) flash('error', $res);
         else {
-            if (!empty($_POST['loyalty'])) set_invoice_loyalty($res, true);
+            if (!empty($_POST['loyalty'])) set_invoice_loyalty($res, true); // only a loyalty customer gets it
             flash('success', 'Lab invoice made, separate from the channelling invoice. Print it with "Print lab invoice" and take the payment before the slip goes to the lab.');
             redirect('invoice.php?id=' . $res);
         }
@@ -61,7 +64,7 @@ admin_header($p['name'], 'reception');
   <div class="panel__head">
     <h2><?= e($p['patient_no']) ?> · <?= e($p['phone']) ?></h2>
     <div class="row-gap">
-      <?php if ($p['loyalty']): ?><span class="badge badge--completed">Loyalty customer</span><?php endif; ?>
+      <?php if ($p['loyalty']): ?><span class="badge badge--completed">Loyalty customer</span> <a class="btn btn--navy btn--small" href="card.php?id=<?= $id ?>">Loyalty card</a><?php endif; ?>
       <span>To pay: <strong class="<?= $due > 0 ? 'due' : '' ?>"><?= e(money($due)) ?></strong></span>
       <a class="btn btn--red btn--small" href="reception.php?q=<?= e(urlencode($p['phone'])) ?>#book">New appointment</a>
       <?= delete_button('patient', $id, 'Delete patient') ?>
@@ -75,10 +78,12 @@ admin_header($p['name'], 'reception');
     <label>Age <input name="age" type="number" min="0" max="120" value="<?= e((string)$p['age']) ?>"></label>
     <label>Gender <select name="gender"><option value="">–</option><?php foreach (['female' => 'Female', 'male' => 'Male', 'other' => 'Other'] as $k => $l): ?><option value="<?= $k ?>"<?= $p['gender'] === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>
     <label>NIC <input name="nic" value="<?= e((string)$p['nic']) ?>"></label>
+    <label>Date of birth <input name="birthday" type="date" min="1900-01-01" max="<?= e(date('Y-m-d')) ?>" value="<?= e((string)$p['birthday']) ?>"><small class="muted">Filled in from a new NIC when left empty</small></label>
+    <label class="check span-2"><input type="checkbox" name="greet" value="1"<?= $p['greet'] ? ' checked' : '' ?>> Send greeting messages (birthday, New Year)</label>
     <label class="check span-2"><input type="checkbox" name="loyalty" value="1"<?= $p['loyalty'] ? ' checked' : '' ?>> Loyalty customer (can get the <?= (int)setting('loyalty_pct', '10') ?>% discount)</label>
     <div><button class="btn btn--navy" type="submit">Save details</button></div>
   </form>
-  <p class="muted">Registered <?= e(date('d M Y', strtotime($p['created_at']))) ?><?= $p['last_login_at'] ? ' · last signed in online ' . e(time_ago($p['last_login_at'])) : '' ?>.</p>
+  <p class="muted">Registered <?= e(date('d M Y', strtotime($p['created_at']))) ?><?= $p['last_login_at'] ? ' · last signed in online ' . e(time_ago($p['last_login_at'])) : '' ?>.<?php if ($p['loyalty']): $ls = loyalty_stats($id); ?> <?= $ls['visits'] ?> <?= $ls['visits'] === 1 ? 'visit' : 'visits' ?>, <?= e(money($ls['saved'])) ?> saved with the loyalty discount.<?php endif; ?></p>
 </section>
 
 <section class="panel" id="lab">
@@ -96,7 +101,7 @@ admin_header($p['name'], 'reception');
       <label class="span-2">Doctor who asked for them
         <select name="doctor_id"><option value="">–</option><?php foreach ($doctors as $d): ?><option value="<?= (int)$d['id'] ?>"<?= (int)$lastDoctor === (int)$d['id'] ? ' selected' : '' ?>><?= e($d['name']) ?></option><?php endforeach; ?></select>
       </label>
-      <label class="check"><input type="checkbox" name="loyalty" value="1"> Loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)</label>
+      <?php if ($p['loyalty']): ?><label class="check"><input type="checkbox" name="loyalty" value="1" checked> Loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)</label><?php endif; ?>
       <div><button class="btn btn--red" type="submit">Make lab invoice</button></div>
     </div>
   </form>

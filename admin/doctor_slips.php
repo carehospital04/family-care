@@ -1,6 +1,7 @@
 <?php
 /** @var array $slips from issue_doctor_logins(); printed once, right after the passwords are created */
 if (!isset($slips)) { // opened by its own address instead of from doctor_accounts.php: there is nothing to print
+    require_once __DIR__ . '/../includes/functions.php'; // the private staff address applies here too
     header('Location: doctor_accounts.php');
     exit;
 }

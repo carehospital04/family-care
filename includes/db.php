@@ -145,11 +145,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 24) db_migrate_v24($pdo);
     if ($version < 25) db_migrate_v25($pdo);
     if ($version < 26) db_migrate_v26($pdo);
+    if ($version < 27) db_migrate_v27($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 26;
+const DB_SCHEMA_VERSION = 27;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1167,4 +1168,50 @@ function db_migrate_v26(PDO $pdo): void
         deleted_at VARCHAR(19) NOT NULL
     )$engine");
     $pdo->exec("UPDATE settings SET svalue = '26' WHERE skey = 'schema_version'");
+}
+
+/**
+ * v27: loyalty card numbers, dates of birth and the "no greetings" choice on patients; greeting messages
+ * (includes/greetings.php), all switched off; the private staff address (includes/door.php), also off, with its key.
+ */
+function db_migrate_v27(PDO $pdo): void
+{
+    $auto = db_auto();
+    $engine = db_engine();
+    db_add_column($pdo, 'patients', 'loyalty_no', 'VARCHAR(14) NULL');
+    db_add_column($pdo, 'patients', 'birthday', 'VARCHAR(10) NULL');
+    db_add_column($pdo, 'patients', 'greet', 'INT NOT NULL DEFAULT 1');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS greetings (
+        id $auto,
+        kind VARCHAR(12) NOT NULL,
+        name VARCHAR(80) NOT NULL,
+        send_on VARCHAR(10) NULL,
+        message TEXT NOT NULL,
+        active INT NOT NULL DEFAULT 0
+    )$engine");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS greeting_sends (
+        id $auto,
+        greeting_id INT NOT NULL,
+        patient_id INT NOT NULL,
+        occasion VARCHAR(10) NOT NULL,
+        status VARCHAR(10) NOT NULL,
+        created_at VARCHAR(19) NOT NULL,
+        UNIQUE (greeting_id, patient_id, occasion)
+    )$engine");
+    try { $pdo->exec('CREATE UNIQUE INDEX idx_patient_loyalty_no ON patients (loyalty_no)'); } catch (PDOException $e) {} // already there
+    if ((int)$pdo->query('SELECT COUNT(*) FROM greetings')->fetchColumn() === 0) {
+        $st = $pdo->prepare('INSERT INTO greetings (kind, name, send_on, message, active) VALUES (?,?,?,?,0)');
+        foreach ([
+            ['welcome', 'Welcome', null, 'Dear {name}, welcome to {hospital}. You are now registered with us as a loyalty customer. Thank you for trusting us with your care.'],
+            ['birthday', 'Birthday', null, 'Dear {name}, happy birthday! Wishing you good health and happiness. - {hospital}'],
+            ['date', 'New Year', '01-01', 'Dear {name}, happy New Year! Wishing you and your family a healthy year ahead. - {hospital}'],
+            ['date', 'Sinhala & Tamil New Year', '04-14', 'Dear {name}, happy Sinhala and Tamil New Year! Wishing you and your family health and prosperity. - {hospital}'],
+        ] as $g) $st->execute($g);
+    }
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    $st = $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)');
+    foreach (['greetings_on' => '0', 'admin_door' => '0', 'admin_door_key' => bin2hex(random_bytes(12))] as $k => $v) {
+        if (!in_array($k, $have, true)) $st->execute([$k, $v]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '27' WHERE skey = 'schema_version'");
 }

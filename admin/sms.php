@@ -37,7 +37,8 @@ if (is_post()) {
 }
 
 $log = $pdo->query('SELECT * FROM sms_log ORDER BY id DESC LIMIT 100')->fetchAll();
-$kinds = ['official_enquiry' => 'Official: website message', 'patient_booked' => 'Patient: booked', 'patient_cancelled' => 'Patient: cancelled', 'official_booked' => 'Official: new channelling', 'official_cancelled' => 'Official: cancelled', 'test' => 'Test'];
+$kinds = ['official_enquiry' => 'Official: website message', 'patient_booked' => 'Patient: booked', 'patient_cancelled' => 'Patient: cancelled', 'official_booked' => 'Official: new channelling', 'official_cancelled' => 'Official: cancelled', 'test' => 'Test',
+    'login_code' => 'Patient: sign-in code', 'greet_welcome' => 'Greeting: welcome', 'greet_birthday' => 'Greeting: birthday', 'greet_date' => 'Greeting'];
 $hasKey = setting('sms_api_key') !== '';
 
 admin_header('SMS messages', 'sms');

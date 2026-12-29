@@ -20,6 +20,7 @@ if (is_post()) {
     $action = (string)($_POST['action'] ?? '');
     if ($action === 'loyalty') {
         if ($inv['status'] === 'void') flash('error', 'That invoice is cancelled.');
+        elseif (!empty($_POST['loyalty']) && !(int)$inv['loyalty']) flash('error', 'Only a loyalty customer gets the discount. Tick Loyalty customer on the patient\'s profile first.');
         elseif (!empty($_POST['loyalty']) && (float)$inv['paid'] > round((float)$inv['subtotal'] * (100 - (int)setting('loyalty_pct', '10')) / 100, 2) + 0.001) {
             flash('error', 'This invoice is already paid more than the discounted total. Take the payment back first, add the discount, then record the payment again.');
         } else {
@@ -156,7 +157,7 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
   <h2>Loyalty discount</h2>
   <form method="post" class="row-gap">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="loyalty">
-    <label class="check"><input type="checkbox" name="loyalty" value="1"<?= (int)$inv['discount_pct'] > 0 ? ' checked' : '' ?>> Give the loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)<?= $inv['loyalty'] ? ': registered patient' : '' ?></label>
+    <label class="check"><input type="checkbox" name="loyalty" value="1"<?= (int)$inv['discount_pct'] > 0 ? ' checked' : '' ?>> Give the loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)<?= $inv['loyalty'] ? ': loyalty customer' : ' · this patient is not a loyalty customer' ?></label>
     <button class="btn btn--navy btn--small" type="submit">Update invoice</button>
   </form>
 </section>

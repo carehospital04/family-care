@@ -118,6 +118,17 @@ if (is_post()) {
         }
     }
 
+    if ($action === 'greetings' && $me) {
+        $in = input_str($_POST, 'birthday');
+        $birthday = $in === '' ? null : clean_birthday($in);
+        if ($in !== '' && !$birthday) $error = t('account.birthday_bad');
+        else {
+            db()->prepare('UPDATE patients SET birthday = ?, greet = ? WHERE id = ?')->execute([$birthday, empty($_POST['greet']) ? 0 : 1, (int)$me['id']]);
+            flash('success', t('account.greet_saved'));
+            redirect(base_url('account.php') . '#greetings');
+        }
+    }
+
     if ($action === 'report' && $me) {
         $st = db()->prepare('SELECT * FROM lab_reports WHERE id = ? AND patient_id = ?');
         $st->execute([(int)input_str($_POST, 'report'), (int)$me['id']]);
@@ -138,6 +149,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section section--mist my-booking account">
   <div class="wrap confirm__wrap">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.patient')]]) ?>
+    <?= render_flash() ?>
     <?php if ($error !== ''): ?><div class="alert alert--error" role="alert" tabindex="-1" data-focus><?= icon('alert') ?> <span><?= e($error) ?></span></div><?php endif; ?>
 
 <?php if ($stage === 'start'): $fb = firebase_ready(); ?>
@@ -220,6 +232,16 @@ require __DIR__ . '/includes/header.php';
       <?php if ($due > 0): ?><span class="muted"><?= e(t('account.pay_where')) ?></span><?php endif; ?>
     </div>
 
+    <?php if ($cardNo = loyalty_no($me)): $ls = loyalty_stats((int)$me['id']); ?>
+    <section class="loyalty-card" aria-labelledby="loyalty-title">
+      <div class="loyalty-card__top"><h2 id="loyalty-title"><?= e(t('account.card')) ?></h2><span><?= e(setting('hospital_name') . ' ' . setting('hospital_town')) ?></span></div>
+      <p class="loyalty-card__name"><?= e($me['name']) ?></p>
+      <p><?= e(t('account.card_stats', ['visits' => $ls['visits'], 'saved' => fmt_price($ls['saved'])])) ?></p>
+      <div class="loyalty-card__code"><?= code128_svg($cardNo, t('account.card_barcode')) ?><strong><?= e(loyalty_no_text($cardNo)) ?></strong></div>
+      <p><?= e(t('account.card_how', ['pct' => (int)setting('loyalty_pct', '10')])) ?></p>
+    </section>
+    <?php endif; ?>
+
     <h2><?= e(t('account.appointments')) ?></h2>
     <?php if (!$appts): ?>
       <p class="muted"><?= e(t('account.no_appointments')) ?> <a href="<?= e(base_url('doctors.php')) ?>"><?= e(t('nav.channel')) ?></a></p>
@@ -283,6 +305,17 @@ require __DIR__ . '/includes/header.php';
       <?php endforeach; ?>
     </ul>
     <?php endif; ?>
+
+    <h2 id="greetings"><?= e(t('account.greetings')) ?></h2>
+    <form class="card my-booking__form" method="post" action="<?= e(base_url('account.php')) ?>">
+      <?= csrf_field() ?><input type="hidden" name="action" value="greetings">
+      <div class="field">
+        <label for="birthday"><?= e(t('account.birthday')) ?></label>
+        <input id="birthday" name="birthday" type="date" autocomplete="bday" min="1900-01-01" max="<?= e(date('Y-m-d')) ?>" value="<?= e((string)$me['birthday']) ?>">
+      </div>
+      <label class="check"><input type="checkbox" name="greet" value="1"<?= (int)$me['greet'] ? ' checked' : '' ?>> <?= e(t('account.greet')) ?></label>
+      <button class="btn" type="submit"><?= e(t('account.greet_save')) ?></button>
+    </form>
 <?php endif; ?>
   </div>
 </section>

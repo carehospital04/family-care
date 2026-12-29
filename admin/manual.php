@@ -130,7 +130,9 @@ admin_header('User manual', 'manual');
     <li><strong>Take back</strong> removes a payment that was entered by mistake.</li>
     <li><strong>Patient no.:</strong> to correct it, type the right number next to <em>Patient no.</em> on the invoice and press <em>Change</em>. It changes on all of the patient's invoices and slips (see <a href="#reception">Change a patient's Patient no.</a>).</li>
     <li><strong>One tap is enough:</strong> after you press a button such as <em>Record payment</em> or <em>Book and make invoice</em>, it says <em>Please wait…</em> and more taps are ignored until the page answers, so nothing is saved twice.</li>
-    <li><strong>Loyalty discount:</strong> tick <em>Loyalty discount</em> and press <em>Update invoice</em> to give registered patients <?= $loyal > 0 ? $loyal . '%' : 'the loyalty' ?> off. The totals are worked out again automatically.</li>
+    <li><strong>Loyalty discount:</strong> tick <em>Loyalty discount</em> and press <em>Update invoice</em> to give a loyalty customer <?= $loyal > 0 ? $loyal . '%' : 'the loyalty' ?> off. The totals are worked out again automatically.</li>
+    <li><strong>Loyalty card:</strong> open the patient's profile and press <em>Loyalty card</em>, then print it on paper or on a card printer. Next time, scan the barcode (or type the card number) in <em>Find a patient</em>. Patients also see their card in My account on the website.</li>
+    <li>Every registered patient is a loyalty customer. To stop it for someone, untick <em>Loyalty customer</em> on their profile: the discount and the card stop.</li>
     <li><strong>Cancel this invoice</strong> if the visit did not happen. Cancelled invoices stay in the records but are not counted.</li>
     <li><strong>Printing:</strong> press Print. Invoices and slips print on <strong>A5</strong> with the print time. They say <em>"Issued by"</em> your name. You can change that name next to the Print button, or for good in <a href="account.php">My account → Name on printouts</a>.</li>
   </ul>
@@ -215,7 +217,7 @@ admin_header('User manual', 'manual');
     <li><a href="specialties.php">Departments</a> and <a href="services.php">General services</a>: names, descriptions and pages.</li>
     <li><a href="pages.php">Pages</a>: About us and other text pages.</li>
     <li><a href="posts.php">Health tips &amp; news</a>: write articles with a photo.</li>
-    <li><a href="media.php">Photos &amp; videos</a>: add photos, a video link (YouTube) or a short video file. Only use photos you have permission to show.</li>
+    <li><a href="media.php">Photos &amp; videos</a>: add photos, a video link (YouTube) or a short video file. <em>Add several photos at once</em> takes many photos together and makes large phone photos smaller. Only use photos you have permission to show.</li>
     <li><a href="packages.php">Health checks</a>: add packages with prices. While there are none, the site says "Coming soon".</li>
     <li><a href="testimonials.php">Patient reviews</a>, <a href="vacancies.php">Careers</a> and <a href="courses.php">Training</a> courses.</li>
     <li><a href="editor.php"><strong>Visual editor</strong></a> (main admin): the easiest way to change words on the website.
@@ -239,6 +241,15 @@ admin_header('User manual', 'manual');
   <ul>
     <li><a href="settings.php">Hospital settings</a>: name, address, phone numbers, email, map, social links, opening hours, hospital charge, how many days ahead patients can book, when online booking closes, online channelling price, loyalty discount %, the years shown on the home page, and how patient sign-in codes are sent (SMS or WhatsApp).</li>
     <li><a href="sms.php">SMS messages</a>: enter the SMS provider details and choose who gets messages. Use <em>Send a test SMS</em> to check. <strong>Until SMS is set up, patients don't get booking texts or sign-in codes.</strong></li>
+    <li><a href="greetings.php">Greeting messages</a>: automatic texts for new patients, birthdays, New Year and other days you add.
+      <ol>
+        <li>Set up <a href="sms.php">SMS messages</a> first. Every greeting costs an SMS for each patient.</li>
+        <li>Read each message, change the words if you like, tick <em>Send this greeting</em> and save.</li>
+        <li>Press <em>Switch greetings on</em>. They go out each morning. If some are still waiting, press <em>Send the waiting greetings now</em>.</li>
+        <li>A birthday greeting needs the patient's <em>Date of birth</em>. It is filled in from a new NIC, or type it on their profile. If a patient doesn't want greetings, untick <em>Send greeting messages</em> there.</li>
+      </ol>
+    </li>
+    <li><a href="door.php">Staff address</a>: hides the admin panel, so people who type <code>/admin</code> see "Not found". Save the private address before you turn it on, and open it once on each staff phone and computer.</li>
     <li><a href="account.php">Staff accounts</a>:
       <ul>
         <li><strong>Add</strong> an account with a name, username, password and role (Reception, Lab &amp; nurses, Staff or Main admin).</li>

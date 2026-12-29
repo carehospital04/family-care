@@ -48,6 +48,14 @@ function e($v): string
     return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 }
 
+/** Save one setting; the page reads it back after its redirect (setting() keeps what it read first) */
+function save_setting(string $key, string $value): void
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM settings WHERE skey = ?');
+    $st->execute([$key]);
+    db()->prepare((int)$st->fetchColumn() ? 'UPDATE settings SET svalue = ? WHERE skey = ?' : 'INSERT INTO settings (svalue, skey) VALUES (?, ?)')->execute([$value, $key]);
+}
+
 function setting(string $key, string $default = ''): string
 {
     static $cache = null;
@@ -245,12 +253,12 @@ const ADMIN_ROLES = ['dev' => 'Development team', 'main' => 'Main admin', 'recep
 
 /** Roles that may open only some pages: the first page is where they land after signing in */
 const ROLE_PAGES = [
-    'reception' => ['reception.php', 'walkin.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'delete.php', 'account.php', 'manual.php', 'logout.php'],
+    'reception' => ['reception.php', 'walkin.php', 'patient.php', 'card.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'delete.php', 'account.php', 'manual.php', 'logout.php'],
     'lab' => ['lab_orders.php', 'lab_result.php', 'lab_reports.php', 'lab_tests.php', 'delete.php', 'account.php', 'manual.php', 'logout.php'],
 ];
 
 /** Front desk, money and lab pages: not for the Staff role (appointments, inbox, doctors and website content only) */
-const STAFF_BLOCKED_PAGES = ['reception.php', 'walkin.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'lab_orders.php', 'lab_result.php', 'lab_reports.php', 'lab_tests.php'];
+const STAFF_BLOCKED_PAGES = ['reception.php', 'walkin.php', 'patient.php', 'card.php', 'invoice.php', 'slip.php', 'day.php', 'lab_orders.php', 'lab_result.php', 'lab_reports.php', 'lab_tests.php'];
 
 /** May this role open this admin page (a file name like "settings.php")? Main-only pages are checked by require_main() */
 function admin_can(string $page, string $role): bool
@@ -893,6 +901,9 @@ require_once __DIR__ . '/sms.php';
 require_once __DIR__ . '/whatsapp.php';
 require_once __DIR__ . '/firebase.php';
 require_once __DIR__ . '/frontdesk.php';
+require_once __DIR__ . '/loyalty.php';
+require_once __DIR__ . '/greetings.php';
+require_once __DIR__ . '/door.php';
 require_once __DIR__ . '/trash.php';
 
 /* ---------- doctor login ---------- */
@@ -1190,3 +1201,5 @@ function filter_doctors(array $doctors, string $q, ?int $specialtyId, string $wh
         return str_contains(mb_strtolower((string)$d['name']), $q) || str_contains(mb_strtolower($spec), $q);
     }));
 }
+
+staff_door_guard(); // last: it needs everything above

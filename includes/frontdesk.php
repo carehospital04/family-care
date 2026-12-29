@@ -38,7 +38,8 @@ function find_or_create_patient(array $p): array
     $phone = normalize_phone((string)$p['phone']);
     if ($row = patient_by_phone($phone)) {
         $fill = [];
-        foreach (['age', 'gender', 'nic'] as $k) {
+        $p['birthday'] = $row['nic'] ? '' : nic_birthday($p['nic'] ?? ''); // a NIC given now carries the date of birth
+        foreach (['age', 'gender', 'nic', 'birthday'] as $k) {
             if (($row[$k] === null || $row[$k] === '') && ($p[$k] ?? '') !== '') $fill[$k] = $k === 'age' ? (int)$p[$k] : $p[$k];
         }
         if ($fill) {
@@ -48,9 +49,9 @@ function find_or_create_patient(array $p): array
         }
         return $row;
     }
-    $pdo->prepare('INSERT INTO patients (patient_no, name, phone, age, gender, nic, loyalty, created_at) VALUES (?,?,?,?,?,?,1,?)')->execute([
+    $pdo->prepare('INSERT INTO patients (patient_no, name, phone, age, gender, nic, birthday, loyalty, created_at) VALUES (?,?,?,?,?,?,?,1,?)')->execute([
         'TMP' . bin2hex(random_bytes(4)), trim((string)$p['name']), $phone,
-        ($p['age'] ?? '') !== '' ? (int)$p['age'] : null, ($p['gender'] ?? '') ?: null, ($p['nic'] ?? '') ?: null, date('Y-m-d H:i:s'),
+        ($p['age'] ?? '') !== '' ? (int)$p['age'] : null, ($p['gender'] ?? '') ?: null, ($p['nic'] ?? '') ?: null, nic_birthday($p['nic'] ?? ''), date('Y-m-d H:i:s'),
     ]);
     $id = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([next_patient_no(), $id]);
@@ -184,12 +185,14 @@ function invoice_recalc(int $id): void
     $pdo->prepare('UPDATE invoices SET subtotal = ?, discount = ?, total = ?, paid = ?, status = ? WHERE id = ?')->execute([$sub, $discount, $total, $paid, $status, $id]);
 }
 
-/** Tick or untick the loyalty discount (setting loyalty_pct, 10%); the totals update */
-function set_invoice_loyalty(int $id, bool $on): void
+/** Tick or untick the loyalty discount (setting loyalty_pct, 10%); the totals update. Only a loyalty customer gets it. */
+function set_invoice_loyalty(int $id, bool $on): bool
 {
+    if ($on && !(int)(get_invoice($id)['loyalty'] ?? 0)) return false;
     $pct = $on ? max(0, min(100, (int)setting('loyalty_pct', '10'))) : 0;
     db()->prepare('UPDATE invoices SET discount_pct = ? WHERE id = ?')->execute([$pct, $id]);
     invoice_recalc($id);
+    return true;
 }
 
 /** Record a payment (part or full). @return ?string error */
@@ -552,9 +555,9 @@ function desk_book(array $in, int $adminId): array
         $msg .= ' Doctor fee ' . money($fee) . '.';
     }
     if ($inv && !empty($in['loyalty'])) {
-        set_invoice_loyalty((int)$inv['id'], true);
+        $added = set_invoice_loyalty((int)$inv['id'], true);
         $inv = get_invoice((int)$inv['id']);
-        $msg .= ' Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added.';
+        $msg .= $added ? ' Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added.' : ' No loyalty discount: this patient is not a loyalty customer.';
     }
     // Paid at the counter now: the whole invoice, cash or online. "Not paid yet" leaves it unpaid (pay later on the invoice).
     $pay = (string)($in['payment'] ?? '');

@@ -37,6 +37,7 @@ $patient = null;
 if ($q !== '') {
     $phone = normalize_phone($q);
     if (valid_phone($phone)) $patient = patient_by_phone($phone);
+    if (!$patient) $patient = patient_by_loyalty_no($q); // a loyalty card, scanned or typed
     if (!$patient) {
         $st = $pdo->prepare('SELECT * FROM patients WHERE name ' . db_like() . ' ? OR patient_no = ? OR phone ' . db_like() . ' ? ORDER BY name LIMIT 20');
         $st->execute(['%' . $q . '%', ctype_digit($q) ? str_pad($q, 6, '0', STR_PAD_LEFT) : strtoupper($q), '%' . preg_replace('/\D+/', '', $q) . '%']);
@@ -76,7 +77,7 @@ admin_header('Reception', 'reception');
 <section class="panel">
   <h2>Find a patient</h2>
   <form method="get" class="lookup" role="search">
-    <label>Mobile number, name or patient number <input type="search" name="q" value="<?= e($q) ?>" placeholder="07X XXX XXXX" autofocus autocomplete="off"></label>
+    <label>Mobile number, name, patient number or loyalty card <input type="search" name="q" value="<?= e($q) ?>" placeholder="07X XXX XXXX" autofocus autocomplete="off"></label>
     <button class="btn btn--navy" type="submit">Find</button>
   </form>
 </section>
@@ -98,7 +99,7 @@ admin_header('Reception', 'reception');
   <div class="panel__head">
     <h2><?= e($patient['name']) ?> <small class="muted"><?= e($patient['patient_no']) ?></small></h2>
     <div class="row-gap">
-      <?php if ($patient['loyalty']): ?><span class="badge badge--completed">Loyalty customer</span><?php endif; ?>
+      <?php if ($patient['loyalty']): ?><span class="badge badge--completed">Loyalty customer</span> <a class="btn btn--ghost btn--small" href="card.php?id=<?= (int)$patient['id'] ?>">Loyalty card</a><?php endif; ?>
       <a class="btn btn--navy btn--small" href="patient.php?id=<?= (int)$patient['id'] ?>">Open profile</a>
     </div>
   </div>

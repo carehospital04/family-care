@@ -42,9 +42,11 @@ function admin_header(string $title, string $active = ''): void
         'Settings' => [
             'settings'     => ['settings.php', 'Hospital settings', 'main'],
             'sms'          => ['sms.php', 'SMS messages', 'main'],
+            'greetings'    => ['greetings.php', 'Greeting messages', 'main'],
             'translations' => ['translations.php', 'Translations', 'main'],
             'trash'        => ['trash.php', 'Deleted items', 'main'],
             'account'      => ['account.php', in_array($admin['role'] ?? '', ['main', 'dev'], true) ? 'Staff accounts' : 'My account'],
+            'door'         => ['door.php', 'Staff address', 'main'],
             'manual'       => ['manual.php', 'User manual'],
         ],
     ];

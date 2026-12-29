@@ -55,6 +55,10 @@ Each **doctor gets their own login** at `/portal`. There they see only their own
 
 **Front desk (Admin → Reception).** Type a phone number, name or patient number to bring up a registered patient: details, past visits, invoices and payments, and what they still owe. Every booking (online or at the desk) registers the patient by phone and makes a **channelling invoice** (number `C-yymmdd-001`) with date, token, patient name, age and phone, doctor, booking time and print time. Tick **Loyalty** for 10% off (Admin → Hospital settings) and the invoice updates. Take full or part payments, cash or online, and correct a payment if needed. Invoices print on **A5**. The **doctor slip** (A5) carries patient, doctor and token, with space for the doctor to write medicines and lab tests; the patient brings it back to reception.
 
+**Loyalty card.** Every registered patient is a loyalty customer unless staff untick it on their profile; only loyalty customers get the discount. Each has a card number (`FC` + 8 digits) with a barcode: print the card from the patient's profile (paper, or card printer size), or the patient shows it from My account. Scanning or typing it in Reception → Find a patient opens their record.
+
+**Greeting messages** (Admin → Greeting messages, main admin): SMS for new patients, birthdays and set days (New Year, Avurudu, others you add). Everything is off at first. `cron.php` sends the day's greetings; Vercel calls it three times each morning (`vercel.json`, `crons`; 9 am to 12 noon in Sri Lanka) because one run stops after 20 seconds. Each patient gets each greeting once, however often it runs. On other hosting, add a daily cron job for `https://<site>/cron.php`. Optional: set `CRON_SECRET` in Vercel so only Vercel can start it.
+
 **Lab.** Reception or the lab ticks the tests on the patient's profile; that makes a separate **lab invoice** (`L-yymmdd-001`, A5). The lab uploads the report against that invoice, with the referring doctor's name. The report opens for the patient (in My account or Lab reports) **only when the lab invoice is fully paid**. Admin → Day totals shows patients, new patients, channelling and lab billed, cash and online collected, for any date, with a CSV download.
 
 **Patient accounts.** Patients sign in at `/account.php` (or from the band on the home page) with their name and mobile number; a 6-digit code (5 minutes, 5 tries) comes as a **normal SMS** through the SMS gateway in Admin → SMS messages. If you prefer WhatsApp, choose it in Admin → Hospital settings → "Patient sign-in codes go by" and fill in the Meta WhatsApp Cloud API details (access token, phone number ID, an approved *authentication* template); if WhatsApp fails, the code still goes by SMS. Codes are stored hashed and never written to the SMS log. Patients can also reach the hospital on WhatsApp **070 299 1777** (floating button, contact page).
@@ -242,6 +246,10 @@ Online booking closes 30 minutes before a session starts (change this in setting
 - Uploaded photos are checked as real images and renamed; scripts can't run from the uploads folder.
 - Online bookings are limited to 3 per phone number per session and 10 per device per hour, with a hidden spam trap.
 - Use HTTPS on the live site (free with cPanel AutoSSL / Let's Encrypt).
+
+## Private staff address
+
+Admin → Staff address hides `admin/`: a browser that has not been let in gets "Not found" for every admin page, and the website's "Staff sign in" link goes away. Opening the private address (`/staff.php?k=…`) once lets a browser in; so does having signed in as staff since this was added (that covers the Android app). It is off until the main admin saves the address and turns it on. The password is still what protects the panel. **Lost the address?** Set `FC_STAFF_DOOR=off` in the hosting's environment variables and redeploy; `/admin/` opens again. The doctor portal is not affected.
 
 ## Files
 

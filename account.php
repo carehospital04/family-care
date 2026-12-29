@@ -181,6 +181,7 @@ if (is_post()) {
 }
 
 $pageTitle = t('account.title');
+$pageDesc = t('account.lead');
 $active = 'account';
 require __DIR__ . '/includes/header.php';
 ?>

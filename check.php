@@ -61,6 +61,7 @@ $canCancel = $a && $a['status'] === 'booked' && strtotime($a['appt_date'] . ' ' 
 $carry = fn(array $a): string => csrf_field() . '<input type="hidden" name="ref" value="' . e($a['ref']) . '"><input type="hidden" name="phone" value="' . e($a['phone']) . '">';
 
 $pageTitle = t('nav.my_booking');
+$pageDesc = t('check.lead');
 $active = 'check';
 require __DIR__ . '/includes/header.php';
 ?>

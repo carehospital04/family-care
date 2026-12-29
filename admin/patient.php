@@ -38,6 +38,7 @@ if (is_post()) {
         $res = create_lab_invoice($id, (array)($_POST['tests'] ?? []), (int)($_POST['doctor_id'] ?? 0) ?: null, (int)$me['id']);
         if (is_string($res)) flash('error', $res);
         else {
+            if (loyalty_unticked($_POST)) set_invoice_loyalty($res, false);
             flash('success', 'Lab invoice made, separate from the channelling invoice. Print it with "Print lab invoice" and take the payment before the slip goes to the lab.');
             redirect('invoice.php?id=' . $res);
         }
@@ -100,7 +101,7 @@ admin_header($p['name'], 'reception');
       <label class="span-2">Doctor who asked for them
         <select name="doctor_id"><option value="">–</option><?php foreach ($doctors as $d): ?><option value="<?= (int)$d['id'] ?>"<?= (int)$lastDoctor === (int)$d['id'] ? ' selected' : '' ?>><?= e($d['name']) ?></option><?php endforeach; ?></select>
       </label>
-      <?php if ($p['loyalty']): ?><p><span class="badge badge--completed">Loyalty customer</span> <?= loyalty_pct() ?>% is taken off this bill.</p><?php endif; ?>
+      <?php if ($p['loyalty']): ?><input type="hidden" name="loyalty_shown" value="1"><label class="check"><input type="checkbox" name="loyalty" value="1" checked> Loyalty discount: <?= loyalty_pct() ?>% off this bill</label><?php endif; ?>
       <div><button class="btn btn--red" type="submit">Make lab invoice</button></div>
     </div>
   </form>

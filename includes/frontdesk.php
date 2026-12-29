@@ -524,7 +524,7 @@ function extra_session(int $doctorId, string $date, string $start): array|string
  * Book at the front desk, from the Reception and New patient forms: registers a new patient by mobile number, books
  * the session (or an extra session: schedule "new:<doctor id>" with extra_time), makes the channelling invoice, adds
  * a loyalty customer's discount and records the payment when paid now. make_loyalty: reception makes this patient a
- * loyalty customer, with the discount on this bill too.
+ * loyalty customer, with the discount on this bill too. loyalty_shown without loyalty: staff took it off this bill.
  * @return array{ok: bool, error?: string, message?: string, invoice?: ?array, appointment?: array}
  */
 function desk_book(array $in, int $adminId): array
@@ -571,6 +571,9 @@ function desk_book(array $in, int $adminId): array
             $inv = get_invoice((int)$inv['id']);
         }
         $msg .= ' Now a loyalty customer: press Loyalty card to print the card.';
+    } elseif ($inv && loyalty_unticked($in)) { // before the payment below, so "Paid in full" is the whole price
+        set_invoice_loyalty((int)$inv['id'], false);
+        $inv = get_invoice((int)$inv['id']);
     }
     if ($inv && (int)$inv['discount_pct'] > 0) $msg .= ' Loyalty discount (' . (int)$inv['discount_pct'] . '%) taken off.';
     // Paid at the counter now: the whole invoice, cash or online. "Not paid yet" leaves it unpaid (pay later on the invoice).

@@ -3,7 +3,8 @@
  * Page chrome, part 1 of 2 (spec §5): <head>, the one-row header and the menu sheet, then opens <main>.
  * includes/footer.php closes <main> and adds the footer and the phone bottom bar.
  *
- * Pages set $pageTitle and $active before requiring this file. $active is one of the main pages
+ * Pages set $pageTitle and $active before requiring this file, and $pageDesc: a sentence about the page for Google and
+ * shared links (empty: the general one about the hospital). $active is one of the main pages
  * (home doctors opd services health academy contact), which marks the header link, or a secondary
  * page (timetable news gallery careers check page-<slug>), which marks its link in the menu sheet.
  *
@@ -11,12 +12,14 @@
  * through :target; its close link goes to #menu-closed, a fixed point that never scrolls the page.
  * assets/js/site.js turns both into buttons (aria-expanded, focus kept inside, Escape closes).
  */
-/** @var string $pageTitle @var string $active */
+/** @var string $pageTitle @var string $active @var ?string $pageDesc */
 $pageTitle = $pageTitle ?? '';
 $active = $active ?? '';
 $fcLang = current_lang();
 $fcOther = $fcLang === 'si' ? 'en' : 'si';
 $fcHospital = setting('hospital_name') . ', ' . setting('hospital_town');
+$fcDesc = trim((string)preg_replace('/\s+/u', ' ', $pageDesc ?? ''));
+$fcDesc = $fcDesc !== '' ? mb_strimwidth($fcDesc, 0, 200, '…') : t('chrome.description', ['hospital' => $fcHospital]);
 $fcCurrent = fn(string $key): string => $active === $key ? ' aria-current="page"' : '';
 $fcAsset = fn(string $path): string => e(base_url($path) . '?v=' . (@filemtime(dirname(__DIR__) . '/' . $path) ?: 1));
 
@@ -48,13 +51,13 @@ $fcMore['health'] = ['health-checks.php', t('nav.health')];
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($pageTitle !== '' ? "$pageTitle | $fcHospital" : $fcHospital . ' | ' . t('chrome.title_home')) ?></title>
-<meta name="description" content="<?= e(t('chrome.description', ['hospital' => $fcHospital])) ?>">
+<meta name="description" content="<?= e($fcDesc) ?>">
 <link rel="alternate" hreflang="en" href="<?= e(full_url(lang_url('en'))) ?>">
 <link rel="alternate" hreflang="si" href="<?= e(full_url(lang_url('si'))) ?>">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="<?= e($fcHospital) ?>">
 <meta property="og:title" content="<?= e($pageTitle !== '' ? $pageTitle : $fcHospital) ?>">
-<meta property="og:description" content="<?= e(t('chrome.description', ['hospital' => $fcHospital])) ?>">
+<meta property="og:description" content="<?= e($fcDesc) ?>">
 <meta property="og:image" content="<?= e(full_url('assets/img/hospital-share.jpg')) ?>">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

@@ -42,6 +42,7 @@ $dirUrl = function (?int $specialty, string $w, ?int $e) use ($q, $sort): string
 };
 
 $pageTitle = t('nav.doctors');
+$pageDesc = t_phone('doctors.lead', setting('phone'));
 $active = 'doctors';
 require __DIR__ . '/includes/header.php';
 ?>

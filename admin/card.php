@@ -56,5 +56,5 @@ admin_header('Loyalty card ' . $text, 'reception');
   </ol>
   <p class="muted">Try one card first. If the ink smears, set the print quality to <em>Economy</em>. Use blank PVC cards made for inkjet printers, printable on both sides.</p>
 </section>
-<script src="../assets/js/loyalty-card.js?v=3" defer></script>
+<script src="../assets/js/loyalty-card.js?v=4" defer></script>
 <?php admin_footer(); ?>

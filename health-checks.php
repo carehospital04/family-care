@@ -22,6 +22,7 @@ $url = function (string $forTag) use ($q): string {
 };
 
 $pageTitle = t('health.title');
+$pageDesc = t_phone('health.lead', $phone);
 $active = 'health';
 require __DIR__ . '/includes/header.php';
 ?>

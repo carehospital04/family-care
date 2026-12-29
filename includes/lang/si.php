@@ -197,6 +197,8 @@ $s = [
     'doctor.times_unlisted_nophone' => 'වේලාවන් තවම පළ කර නැත.',
     'doctor.next_morning'   => '(පසුදින උදේ)',
     'doctor.about'          => 'ගැන',
+    'doctor.meta'           => '{doctor}, {hospital}. වෛද්‍යවරයාගේ වේලාවන් සහ අංකයක් වෙන්කරවා ගන්නා ආකාරය බලන්න.',
+    'doctor.meta_walkin'    => '{doctor}, {hospital}. OPD රාජකාරි වේලාවන් බලන්න. කලින් වෙන්කරවා ගැනීම අවශ්‍ය නැත.',
     // Booking flow (book.php): 1 Choose a time, 2 Your details, 3 Confirm; validate_patient() and book_appointment() messages
     'book.page_title'       => '{doctor} වෙන් කරන්න',
     'book.crumb'            => 'වෙන්කිරීම',
@@ -332,6 +334,7 @@ $s = [
     'opd.on_duty_tag' => 'රාජකාරියේ',
     'opd.doctors' => 'බාහිර රෝගී අංශයේ වෛද්‍යවරු',
     'dept.offer' => 'අප සපයන සේවා',
+    'dept.meta' => '{specialty}, {hospital}. වෛද්‍යවරුන් සහ ඔවුන්ගේ වේලාවන් බලන්න.',
     'dept.specialists' => 'විශේෂඥ වෛද්‍යවරු',
     'dept.doctors' => 'අපගේ වෛද්‍යවරු',
     'dept.contact' => 'සම්බන්ධ වීමේ විස්තර',

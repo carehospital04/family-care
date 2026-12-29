@@ -197,6 +197,8 @@ $s = [
     'doctor.times_unlisted_nophone' => 'Times not listed yet.',
     'doctor.next_morning'   => '(next morning)',
     'doctor.about'          => 'About',
+    'doctor.meta'           => '{doctor}, at {hospital}. See session times and how to book an appointment.',
+    'doctor.meta_walkin'    => '{doctor}, at {hospital}. See OPD duty times. Walk in, no booking needed.',
     // Booking flow (book.php): 1 Choose a time, 2 Your details, 3 Confirm; validate_patient() and book_appointment() messages
     'book.page_title'       => 'Book {doctor}',
     'book.crumb'            => 'Book an appointment',
@@ -332,6 +334,7 @@ $s = [
     'opd.on_duty_tag' => 'On duty',
     'opd.doctors' => 'OPD doctors',
     'dept.offer' => 'What we offer',
+    'dept.meta' => '{specialty} at {hospital}. See the doctors and their session times.',
     'dept.specialists' => 'Specialists',
     'dept.doctors' => 'Our doctors',
     'dept.contact' => 'Contact details',

@@ -38,6 +38,7 @@ if (is_post()) {
 }
 
 $pageTitle = t('reports.title');
+$pageDesc = t('reports.lead');
 $active = 'reports';
 require __DIR__ . '/includes/header.php';
 ?>

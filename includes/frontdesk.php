@@ -38,7 +38,8 @@ function find_or_create_patient(array $p): array
     $phone = normalize_phone((string)$p['phone']);
     if ($row = patient_by_phone($phone)) {
         $fill = [];
-        foreach (['age', 'gender', 'nic'] as $k) {
+        $p['birthday'] = $row['nic'] ? '' : nic_birthday($p['nic'] ?? ''); // a NIC given now carries the date of birth
+        foreach (['age', 'gender', 'nic', 'birthday'] as $k) {
             if (($row[$k] === null || $row[$k] === '') && ($p[$k] ?? '') !== '') $fill[$k] = $k === 'age' ? (int)$p[$k] : $p[$k];
         }
         if ($fill) {
@@ -48,9 +49,9 @@ function find_or_create_patient(array $p): array
         }
         return $row;
     }
-    $pdo->prepare('INSERT INTO patients (patient_no, name, phone, age, gender, nic, loyalty, created_at) VALUES (?,?,?,?,?,?,1,?)')->execute([
+    $pdo->prepare('INSERT INTO patients (patient_no, name, phone, age, gender, nic, birthday, loyalty, created_at) VALUES (?,?,?,?,?,?,?,1,?)')->execute([
         'TMP' . bin2hex(random_bytes(4)), trim((string)$p['name']), $phone,
-        ($p['age'] ?? '') !== '' ? (int)$p['age'] : null, ($p['gender'] ?? '') ?: null, ($p['nic'] ?? '') ?: null, date('Y-m-d H:i:s'),
+        ($p['age'] ?? '') !== '' ? (int)$p['age'] : null, ($p['gender'] ?? '') ?: null, ($p['nic'] ?? '') ?: null, nic_birthday($p['nic'] ?? ''), date('Y-m-d H:i:s'),
     ]);
     $id = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE patients SET patient_no = ? WHERE id = ?')->execute([next_patient_no(), $id]);
@@ -184,12 +185,14 @@ function invoice_recalc(int $id): void
     $pdo->prepare('UPDATE invoices SET subtotal = ?, discount = ?, total = ?, paid = ?, status = ? WHERE id = ?')->execute([$sub, $discount, $total, $paid, $status, $id]);
 }
 
-/** Tick or untick the loyalty discount (setting loyalty_pct, 10%); the totals update */
-function set_invoice_loyalty(int $id, bool $on): void
+/** Tick or untick the loyalty discount (setting loyalty_pct, 10%); the totals update. Only a loyalty customer gets it. */
+function set_invoice_loyalty(int $id, bool $on): bool
 {
+    if ($on && !(int)(get_invoice($id)['loyalty'] ?? 0)) return false;
     $pct = $on ? max(0, min(100, (int)setting('loyalty_pct', '10'))) : 0;
     db()->prepare('UPDATE invoices SET discount_pct = ? WHERE id = ?')->execute([$pct, $id]);
     invoice_recalc($id);
+    return true;
 }
 
 /** Record a payment (part or full). @return ?string error */
@@ -207,16 +210,40 @@ function add_payment(int $invoiceId, float $amount, string $method, ?int $adminI
     return null;
 }
 
-/** Take a payment entry back (a mistake at the counter); the invoice's paid amount and status update */
+/** Marks an invoice closed by cancelling its booking (invoices.note), apart from one the main admin cancelled by hand */
+const BOOKING_CANCELLED_NOTE = 'Booking cancelled';
+
+/** A cancelled booking owes nothing: close its channelling invoice, unless money was already taken (reception pays it back first) */
+function void_cancelled_booking_invoice(int $appointmentId): void
+{
+    db()->prepare("UPDATE invoices SET status = 'void', note = ? WHERE appointment_id = ? AND kind = 'channel' AND status <> 'void'
+        AND NOT EXISTS (SELECT 1 FROM payments WHERE payments.invoice_id = invoices.id)")->execute([BOOKING_CANCELLED_NOTE, $appointmentId]);
+}
+
+/** The booking is back: open the invoice its cancellation closed (one cancelled by hand stays cancelled) */
+function reopen_cancelled_booking_invoice(int $appointmentId): void
+{
+    $st = db()->prepare("SELECT id FROM invoices WHERE appointment_id = ? AND kind = 'channel' AND status = 'void' AND note = ?");
+    $st->execute([$appointmentId, BOOKING_CANCELLED_NOTE]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        db()->prepare("UPDATE invoices SET status = 'unpaid', note = NULL WHERE id = ?")->execute([$id]);
+        invoice_recalc((int)$id);
+    }
+}
+
+/**
+ * Take a payment entry back (a mistake at the counter); the invoice's paid amount and status update. A backup with who
+ * took it back and when goes to Deleted items. When its booking is cancelled and nothing is left paid, the invoice closes.
+ */
 function delete_payment(int $paymentId): ?int
 {
-    $st = db()->prepare('SELECT invoice_id FROM payments WHERE id = ?');
+    $st = db()->prepare('SELECT pa.invoice_id, a.id AS appointment_id, a.status FROM payments pa JOIN invoices i ON i.id = pa.invoice_id
+        LEFT JOIN appointments a ON a.id = i.appointment_id WHERE pa.id = ?');
     $st->execute([$paymentId]);
-    $invoiceId = (int)$st->fetchColumn();
-    if (!$invoiceId) return null;
-    db()->prepare('DELETE FROM payments WHERE id = ?')->execute([$paymentId]);
-    invoice_recalc($invoiceId);
-    return $invoiceId;
+    $row = $st->fetch();
+    if (!$row || is_string(trash_delete('payment', $paymentId))) return null;
+    if ($row['status'] === 'cancelled') void_cancelled_booking_invoice((int)$row['appointment_id']);
+    return (int)$row['invoice_id'];
 }
 
 /** The channelling price for an appointment: online channelling is one price; a desk booking is fee + hospital charge */
@@ -528,9 +555,9 @@ function desk_book(array $in, int $adminId): array
         $msg .= ' Doctor fee ' . money($fee) . '.';
     }
     if ($inv && !empty($in['loyalty'])) {
-        set_invoice_loyalty((int)$inv['id'], true);
+        $added = set_invoice_loyalty((int)$inv['id'], true);
         $inv = get_invoice((int)$inv['id']);
-        $msg .= ' Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added.';
+        $msg .= $added ? ' Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added.' : ' No loyalty discount: this patient is not a loyalty customer.';
     }
     // Paid at the counter now: the whole invoice, cash or online. "Not paid yet" leaves it unpaid (pay later on the invoice).
     $pay = (string)($in['payment'] ?? '');

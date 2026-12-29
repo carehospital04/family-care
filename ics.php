@@ -39,13 +39,15 @@ function ics_line(string $line): string
 
 $start = session_start_ts($a, $a['appt_date']) + ((int)$a['number'] - 1) * 60 * (int)$a['minutes_per_patient'];
 $host = preg_replace('/[^a-z0-9.-]/', '', strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0])) ?: 'localhost';
-$fee = (float)$a['fee'];
+// the price on the invoice (online price, loyalty discount), as on the ticket; older bookings without one: fee + hospital charge
+$icsInvoice = appointment_invoice((int)$a['id']);
+$fee = $icsInvoice ? (float)$icsInvoice['total'] : ((float)$a['fee'] > 0 ? (float)$a['fee'] + (float)setting('hospital_fee') : 0.0);
 $range = session_range($a) . (trim((string)$a['room']) !== '' ? ', ' . $a['room'] : '');
 $description = implode("\n", array_filter([
     t('ics.desc_ref', ['ref' => $a['ref']]),
     t('book.about', ['time' => fmt_time(date('H:i', $start))]),
     t('ticket.session', ['range' => $range]),
-    $fee > 0 ? t('ics.desc_fee', ['fee' => fmt_price($fee + (float)setting('hospital_fee'))]) : t('doctor.fee_ask'),
+    $fee > 0 ? t('ics.desc_fee', ['fee' => fmt_price($fee)]) : t('doctor.fee_ask'),
     t('confirm.note_early'),
 ]));
 

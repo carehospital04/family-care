@@ -37,6 +37,19 @@ if (is_post()) {
         redirect('media.php#m-' . $id);
     }
 
+    // "Add several photos" (assets/js/media-bulk.js) sends each photo on its own and reads a JSON answer
+    if ($action === 'bulk') {
+        $title = mb_substr(trim(input_str($_POST, 'title')), 0, 200);
+        [$name, $err] = $title === '' ? [null, 'Enter a title.'] : save_photo($_FILES['photo'] ?? [], 'site', null, 1600);
+        if ($name) {
+            $next = (int)$pdo->query('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM media')->fetchColumn();
+            $pdo->prepare("INSERT INTO media (kind, title, caption, file, on_home, published, sort_order, created_at) VALUES ('photo', ?, '', ?, ?, 1, ?, ?)")
+                ->execute([$title, $name, empty($_POST['on_home']) ? 0 : 1, $next, date('Y-m-d H:i:s')]);
+        }
+        header('Content-Type: application/json');
+        exit(json_encode(['ok' => (bool)$name, 'error' => $name ? null : ($err ?? 'Choose a photo.')]));
+    }
+
     $kind = isset(MEDIA_KINDS[$_POST['kind'] ?? '']) ? $_POST['kind'] : 'photo';
     $form = [
         'kind' => $kind,
@@ -134,6 +147,16 @@ $list = $pdo->query('SELECT * FROM media ORDER BY sort_order, id')->fetchAll();
 admin_header('Photos & videos', 'media');
 ?>
 <p><a class="btn btn--red" href="media.php?new=1">Add a photo or video</a> <a class="btn btn--ghost" href="../gallery.php" target="_blank" rel="noopener">View page</a></p>
+<form id="bulk-photos" class="panel grid-form" method="post" enctype="multipart/form-data" hidden>
+  <h2 class="span-4">Add several photos at once</h2>
+  <?= csrf_field() ?><input type="hidden" name="action" value="bulk">
+  <label class="span-2">Photos <span class="help">(pick as many as you like; large phone photos are made smaller for you)</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" multiple required></label>
+  <label class="span-2">Title <span class="help">(numbered for each photo: "Our wards 1", "Our wards 2")</span><input name="title" required maxlength="190" placeholder="Our wards"></label>
+  <label class="check span-4"><input type="checkbox" name="on_home" value="1" checked> On the home page <span class="help">(up to 6 show there)</span></label>
+  <div class="span-4"><button class="btn btn--red" type="submit">Add photos</button></div>
+  <p class="span-4" role="status"></p><ul class="span-4 field-error"></ul>
+</form>
+<script src="../assets/js/media-bulk.js?v=1" defer></script>
 <section class="panel">
   <?= $help ?>
   <?php if (!$list): ?><p class="muted">No photos or videos yet.</p><?php else: ?>

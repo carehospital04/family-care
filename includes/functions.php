@@ -48,6 +48,14 @@ function e($v): string
     return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 }
 
+/** Save one setting; the page reads it back after its redirect (setting() keeps what it read first) */
+function save_setting(string $key, string $value): void
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM settings WHERE skey = ?');
+    $st->execute([$key]);
+    db()->prepare((int)$st->fetchColumn() ? 'UPDATE settings SET svalue = ? WHERE skey = ?' : 'INSERT INTO settings (svalue, skey) VALUES (?, ?)')->execute([$value, $key]);
+}
+
 function setting(string $key, string $default = ''): string
 {
     static $cache = null;
@@ -245,13 +253,17 @@ const ADMIN_ROLES = ['dev' => 'Development team', 'main' => 'Main admin', 'recep
 
 /** Roles that may open only some pages: the first page is where they land after signing in */
 const ROLE_PAGES = [
-    'reception' => ['reception.php', 'walkin.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'delete.php', 'account.php', 'manual.php', 'logout.php'],
+    'reception' => ['reception.php', 'walkin.php', 'patient.php', 'card.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'delete.php', 'account.php', 'manual.php', 'logout.php'],
     'lab' => ['lab_orders.php', 'lab_result.php', 'lab_reports.php', 'lab_tests.php', 'delete.php', 'account.php', 'manual.php', 'logout.php'],
 ];
+
+/** Front desk, money and lab pages: not for the Staff role (appointments, inbox, doctors and website content only) */
+const STAFF_BLOCKED_PAGES = ['reception.php', 'walkin.php', 'patient.php', 'card.php', 'invoice.php', 'slip.php', 'day.php', 'lab_orders.php', 'lab_result.php', 'lab_reports.php', 'lab_tests.php'];
 
 /** May this role open this admin page (a file name like "settings.php")? Main-only pages are checked by require_main() */
 function admin_can(string $page, string $role): bool
 {
+    if ($role === 'staff') return !in_array($page, STAFF_BLOCKED_PAGES, true);
     return !isset(ROLE_PAGES[$role]) || in_array($page, ROLE_PAGES[$role], true);
 }
 
@@ -846,14 +858,52 @@ function cancel_appointment(array $a, string $by, string $note = ''): bool
     $st = db()->prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ? AND status = ?");
     $st->execute([$a['id'], $a['status']]);
     if ($st->rowCount() !== 1) return false;
+    void_cancelled_booking_invoice((int)$a['id']);
     after_response(fn() => notify_cancellation($a, $note !== '' ? "$by ($note)" : $by));
     return true;
+}
+
+/**
+ * Reopen a cancelled booking with another status, only while its session still has room. The session is locked as in
+ * book_appointment(), so a booking made at the same moment can't take the place too. Its invoice opens again.
+ * @return ?string what is wrong, or null when reopened
+ */
+function reopen_appointment(array $a, string $status): ?string
+{
+    if (!isset(STATUSES[$status]) || $status === 'cancelled') return 'Choose another status.';
+    $pdo = db();
+    try {
+        if (db_is_sqlite()) $pdo->exec('BEGIN IMMEDIATE'); else $pdo->beginTransaction();
+        if (!db_is_sqlite()) $pdo->prepare('SELECT id FROM schedules WHERE id = ? FOR UPDATE')->execute([$a['schedule_id']]);
+        $sch = get_schedule((int)$a['schedule_id']);
+        $max = (int)($sch['max_patients'] ?? 0);
+        if (booked_count((int)$a['schedule_id'], $a['appt_date']) >= $max) {
+            $pdo->exec('ROLLBACK');
+            return "That session is full ($max patients), so the cancelled booking was not reopened. Raise the session's maximum first, or book another session.";
+        }
+        $st = $pdo->prepare("UPDATE appointments SET status = ? WHERE id = ? AND status = 'cancelled'");
+        $st->execute([$status, $a['id']]);
+        if ($st->rowCount() !== 1) {
+            $pdo->exec('ROLLBACK');
+            return 'That booking was changed by someone else. Check its status and try again.';
+        }
+        reopen_cancelled_booking_invoice((int)$a['id']);
+        $pdo->exec('COMMIT');
+        return null;
+    } catch (Throwable $ex) {
+        try { $pdo->exec('ROLLBACK'); } catch (Throwable $ignored) {}
+        error_log('Reopening a booking failed: ' . $ex->getMessage());
+        return 'The booking could not be reopened. Try again.';
+    }
 }
 
 require_once __DIR__ . '/sms.php';
 require_once __DIR__ . '/whatsapp.php';
 require_once __DIR__ . '/firebase.php';
 require_once __DIR__ . '/frontdesk.php';
+require_once __DIR__ . '/loyalty.php';
+require_once __DIR__ . '/greetings.php';
+require_once __DIR__ . '/door.php';
 require_once __DIR__ . '/trash.php';
 
 /* ---------- doctor login ---------- */
@@ -862,7 +912,27 @@ function current_doctor(): ?array
 {
     if (empty($_SESSION['doctor_id'])) return null;
     $doc = get_doctor((int)$_SESSION['doctor_id'], false);
-    return $doc && $doc['login_enabled'] ? $doc : null;
+    // A login switched off, or a password changed since this sign-in (by the doctor or the main admin), ends the session
+    if (!$doc || !$doc['login_enabled'] || !hash_equals(doctor_session_key((string)$doc['password_hash']), (string)($_SESSION['doctor_key'] ?? ''))) {
+        unset($_SESSION['doctor_id'], $_SESSION['doctor_key']);
+        return null;
+    }
+    return $doc;
+}
+
+/** Ties a doctor's session to the password it signed in with: a new password signs out every other session */
+function doctor_session_key(string $passwordHash): string
+{
+    return substr(hash('sha256', 'fc-doctor|' . $passwordHash), 0, 24);
+}
+
+/** Signs a doctor in on this browser (portal login, and after changing their own password) */
+function doctor_sign_in(int $id, string $passwordHash): void
+{
+    session_regenerate_id(true);
+    $_SESSION['doctor_id'] = $id;
+    $_SESSION['doctor_key'] = doctor_session_key($passwordHash);
+    $_SESSION['doctor_seen'] = time();
 }
 
 function require_doctor(): array
@@ -981,6 +1051,7 @@ require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/editor.php';
 require_once __DIR__ . '/ui.php';
 require_once __DIR__ . '/dial.php';
+require_once __DIR__ . '/seo.php';
 
 /** Breadcrumb trail: [['Home', 'index.php'], ['Doctors', 'doctors.php'], ['This page']] */
 function breadcrumbs(array $items): string
@@ -1131,3 +1202,5 @@ function filter_doctors(array $doctors, string $q, ?int $specialtyId, string $wh
         return str_contains(mb_strtolower((string)$d['name']), $q) || str_contains(mb_strtolower($spec), $q);
     }));
 }
+
+staff_door_guard(); // last: it needs everything above

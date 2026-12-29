@@ -8,6 +8,11 @@
       "excludeFiles": "{node_modules/**,vercel.json,.vercelignore,assets/fonts/**,assets/img/**}"
     }
   },
+  "crons": [
+    { "path": "/cron.php", "schedule": "30 3 * * *" },
+    { "path": "/cron.php", "schedule": "30 4 * * *" },
+    { "path": "/cron.php", "schedule": "30 5 * * *" }
+  ],
   "routes": [
     {
       "src": "/(.*)",

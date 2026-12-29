@@ -17,7 +17,9 @@ Staff use an **admin panel** at `/admin` to:
 - mark a doctor on leave for a date range, for all sessions or one session; online booking closes for those dates
 - edit specialties, hospital details (phone, address, opening hours, hospital charge, booking window) and staff accounts
 
-The **public website** has a two-row header with large "Channel your doctor" and call buttons, a home page with a photo hero and the live channelling board, an A–Z services panel (medical and general services), a numbers strip, an About section, feature cards (Laboratory, Cosmetics), health tips and news with YouTube videos, a hotline band in the footer, and floating Emergency and Channelling buttons. All of it is edited in the admin panel under **Website**: home page text, photos and numbers; pages (About us, Laboratory, Cosmetics, Facilities, Careers, or new ones); health tips and news; and general services.
+The **public website** has a two-row header with large "Channel your doctor" and call buttons, a home page that opens with the hospital's photo (change it in Admin → Website → Home page), the headline and search, then the live channelling board with the 24-hour dial, an A–Z services panel (medical and general services), a numbers strip, an About section, feature cards (Laboratory, Cosmetics), health tips and news with YouTube videos, a hotline band in the footer, and floating Emergency and Channelling buttons. All of it is edited in the admin panel under **Website**: home page text, photos and numbers; pages (About us, Laboratory, Cosmetics, Facilities, Careers, or new ones); health tips and news; and general services.
+
+**Search engines and shared links.** `/sitemap.xml` lists every public page and `/robots.txt` points to it; the home page describes the hospital as structured data, and a link shared on WhatsApp or Facebook shows the building's photo. After the site is live, add the sitemap in Google Search Console.
 
 **Doctors and the OPD.** Doctors are either *channelling* doctors (patients book a numbered appointment online) or *walk-in OPD* doctors (no booking: the site shows their duty times). The OPD page shows who is on duty right now and a colour-coded weekly roster (day, evening and night shifts). Night shifts are entered with an end time earlier than the start (for example 9.00 pm to 6.00 am) and run into the next morning. The home page board always shows the OPD doctor on duty and today's specialist clinics.
 
@@ -35,7 +37,7 @@ The **public website** has a two-row header with large "Channel your doctor" and
 | **Main admin** | `/admin` | Everything: all appointments, front desk, lab, inbox, doctors and sessions, website content, **staff accounts**, **doctor logins**, hospital settings and SMS |
 | **Reception** | `/admin` | Front desk only: Reception, patient profiles, invoices, doctor slips, day totals, appointments, lab orders |
 | **Lab & nurses** | `/admin` | Lab only: lab orders, lab test prices, uploading lab reports |
-| **Staff** | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not staff accounts, doctor logins, settings or SMS |
+| **Staff** | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not the front desk (patients, invoices, payments, day totals), lab, staff accounts, doctor logins, settings or SMS |
 | **Doctor** | `/portal` | Their own appointments, timetable and leave; their name, post, photo, qualifications and FAQ |
 | **Patient** | `/account.php` | Their appointments (date, doctor, token, price), bills (paid and to pay) and lab reports |
 
@@ -55,9 +57,13 @@ Each **doctor gets their own login** at `/portal`. There they see only their own
 
 **Front desk (Admin → Reception).** Type a phone number, name or patient number to bring up a registered patient: details, past visits, invoices and payments, and what they still owe. Every booking (online or at the desk) registers the patient by phone and makes a **channelling invoice** (number `C-yymmdd-001`) with date, token, patient name, age and phone, doctor, booking time and print time. Tick **Loyalty** for 10% off (Admin → Hospital settings) and the invoice updates. Take full or part payments, cash or online, and correct a payment if needed. Invoices print on **A5**. The **doctor slip** (A5) carries patient, doctor and token, with space for the doctor to write medicines and lab tests; the patient brings it back to reception.
 
+**Loyalty card.** Every registered patient is a loyalty customer unless staff untick it on their profile; only loyalty customers get the discount. Each has a card number (`FCH 00001`, `FCH 00002` …), given when their card is first opened. Admin → patient → Loyalty card puts the number and name on the hospital's card design and saves each side as a 85.6 × 54 mm photo (508 dpi) for the PVC card printer (Epson L8050 with Epson Photo+). Patients see their card in My account. Typing the number in Reception → Find a patient opens their record. The design is in `tools/loyalty-card/card.html`; run `node tools/loyalty-card/build.js` after changing it.
+
+**Greeting messages** (Admin → Greeting messages, main admin): SMS for new patients, birthdays and set days (New Year, Avurudu, others you add). Everything is off at first. `cron.php` sends the day's greetings; Vercel calls it three times each morning (`vercel.json`, `crons`; 9 am to 12 noon in Sri Lanka) because one run stops after 20 seconds. Each patient gets each greeting once, however often it runs. On other hosting, add a daily cron job for `https://<site>/cron.php`. Optional: set `CRON_SECRET` in Vercel so only Vercel can start it.
+
 **Lab.** Reception or the lab ticks the tests on the patient's profile; that makes a separate **lab invoice** (`L-yymmdd-001`, A5). The lab uploads the report against that invoice, with the referring doctor's name. The report opens for the patient (in My account or Lab reports) **only when the lab invoice is fully paid**. Admin → Day totals shows patients, new patients, channelling and lab billed, cash and online collected, for any date, with a CSV download.
 
-**Patient accounts.** Patients sign in at `/account.php` (or from the band on the home page) with their name and mobile number; a 6-digit code (5 minutes, 5 tries) comes as a **normal SMS** through the SMS gateway in Admin → SMS messages. If you prefer WhatsApp, choose it in Admin → Hospital settings → "Patient sign-in codes go by" and fill in the Meta WhatsApp Cloud API details (access token, phone number ID, an approved *authentication* template); if WhatsApp fails, the code still goes by SMS. Codes are stored hashed and never written to the SMS log. Patients can also reach the hospital on WhatsApp **070 299 1777** (floating button, contact page).
+**Patient accounts.** Patients sign in at `/account.php` (or from the band on the home page) with their name and mobile number; a 6-digit code (5 minutes, 5 tries; a new one can be asked for after a minute, 3 codes per number in 15 minutes; phones offer to fill it in) comes as a **normal SMS** through the SMS gateway in Admin → SMS messages. If you prefer WhatsApp, choose it in Admin → Hospital settings → "Patient sign-in codes go by" and fill in the Meta WhatsApp Cloud API details (access token, phone number ID, an approved *authentication* template); if WhatsApp fails, the code still goes by SMS. Codes are stored hashed and never written to the SMS log. Patients can also reach the hospital on WhatsApp **070 299 1777** (floating button, contact page).
 
 **Patient sign-in with Firebase (optional).** Instead of the hospital's own code, Google's Firebase Authentication can send and check the SMS code. It is off by default; with it off, or in a browser without JavaScript, or if Firebase fails before sending, sign-in works exactly as above. To switch it on:
 
@@ -242,6 +248,10 @@ Online booking closes 30 minutes before a session starts (change this in setting
 - Uploaded photos are checked as real images and renamed; scripts can't run from the uploads folder.
 - Online bookings are limited to 3 per phone number per session and 10 per device per hour, with a hidden spam trap.
 - Use HTTPS on the live site (free with cPanel AutoSSL / Let's Encrypt).
+
+## Private staff address
+
+Admin → Staff address hides `admin/`: a browser that has not been let in gets "Not found" for every admin page, and the website's "Staff sign in" link goes away. Opening the private address (`/staff.php?k=…`) once lets a browser in; so does having signed in as staff since this was added (that covers the Android app). It is off until the main admin saves the address and turns it on. The password is still what protects the panel. **Lost the address?** Set `FC_STAFF_DOOR=off` in the hosting's environment variables and redeploy; `/admin/` opens again. The doctor portal is not affected.
 
 ## Files
 

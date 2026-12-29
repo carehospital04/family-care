@@ -121,6 +121,9 @@ function map_url(string $path): ?string
         'admin/translations.php' => 'admin/translations.html',
         'admin/sms.php'          => 'admin/sms.html',
         'admin/trash.php'        => 'admin/trash.html',
+        'admin/greetings.php'    => 'admin/greetings.html',
+        'admin/door.php'         => 'admin/door.html',
+        'admin/card.php'         => 'admin/card-' . (int)($q['id'] ?? 0) . '.html',
         'admin/delete.php'       => 'admin/delete.html', // one example: the preview saves nothing, so every Delete shows the same steps
         'admin/account.php'      => 'admin/account.html',
         'admin/manual.php'       => 'admin/manual.html',
@@ -208,6 +211,8 @@ function save_page(string $html, string $target, string $lang = 'en'): void
     global $out, $banner, $bannerNote, $base;
     $phpDir = dirname($target) === '.' ? '' : dirname($target); // the folder the PHP page lives in, links resolve from here
     $outDir = $lang === 'si' ? 'si' : $phpDir;
+    // the hreflang links are full addresses on the site; made relative here, so they are mapped to the saved pages like any link
+    $html = str_replace('hreflang="en" href="' . $base, 'hreflang="en" href="', str_replace('hreflang="si" href="' . $base, 'hreflang="si" href="', $html));
     $html = preg_replace_callback('/\b(href|action)="([^"]*)"/', function ($m) use ($phpDir, $outDir, $lang) {
         $url = html_entity_decode($m[2]);
         if (preg_match('#^(https?:|mailto:|tel:|\#|data:)#', $url) || str_contains($url, 'assets/') || str_contains($url, 'uploads/')) return $m[0];
@@ -328,6 +333,7 @@ save_page(fetch('admin/testimonials.php?new=1', $adminJar), 'admin/review-new.ht
 foreach ($pdo->query('SELECT id FROM testimonials')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/testimonials.php?id=$id", $adminJar), "admin/review-$id.html");
 // Front desk: every patient, invoice (screen and A5 print) and doctor slip the sample booking made
 foreach ($pdo->query('SELECT id FROM patients')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/patient.php?id=$id", $adminJar), "admin/patient-$id.html");
+foreach ($pdo->query('SELECT id FROM patients WHERE loyalty = 1')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/card.php?id=$id", $adminJar), "admin/card-$id.html");
 foreach ($pdo->query('SELECT id FROM invoices')->fetchAll(PDO::FETCH_COLUMN) as $id) {
     save_page(fetch("admin/invoice.php?id=$id", $adminJar), "admin/invoice-$id.html");
     save_page(fetch("admin/invoice.php?id=$id&print=1", $adminJar), "admin/invoice-$id-print.html");
@@ -351,6 +357,8 @@ foreach (['index', 'timetable', 'password', 'profile'] as $p) save_page(fetch("p
 // Show the SMS page as if a provider were set up (no bookings happen after this point)
 $pdo->exec("UPDATE settings SET svalue = 'notify_lk' WHERE skey = 'sms_provider'");
 save_page(fetch('admin/sms.php', $adminJar), 'admin/sms.html');
+save_page(fetch('admin/greetings.php', $adminJar), 'admin/greetings.html');
+save_page(fetch('admin/door.php', $adminJar), 'admin/door.html');
 save_page(fetch('admin/trash.php', $adminJar), 'admin/trash.html');
 save_page(fetch('admin/delete.php?kind=patient&id=1', $adminJar), 'admin/delete.html');
 

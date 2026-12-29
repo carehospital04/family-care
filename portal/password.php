@@ -9,9 +9,10 @@ if (is_post()) {
     elseif (strlen($new) < 8) flash('error', 'New password must be at least 8 characters.');
     elseif ($new !== ($_POST['new2'] ?? '')) flash('error', 'The two new passwords don\'t match.');
     else {
-        db()->prepare('UPDATE doctors SET password_hash = ?, must_change_password = 0 WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $doc['id']]);
-        session_regenerate_id(true);
-        flash('success', 'Password changed.');
+        $hash = password_hash($new, PASSWORD_DEFAULT);
+        db()->prepare('UPDATE doctors SET password_hash = ?, must_change_password = 0 WHERE id = ?')->execute([$hash, $doc['id']]);
+        doctor_sign_in((int)$doc['id'], $hash); // this browser stays signed in; every other session of this doctor ends
+        flash('success', 'Password changed. Any other device signed in to your account has been signed out.');
         if (!empty($doc['must_change_password'])) redirect('index.php');
     }
     redirect('password.php');

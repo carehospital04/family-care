@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- The two sides of the loyalty card without the number and the name (assets/js/loyalty-card.js adds those).
+     1712 × 1080 px = 85.6 × 54 mm, 20 px to a millimetre. After a change: node tools/loyalty-card/build.js -->
+<html lang="en"><head><meta charset="utf-8"><style>
+@font-face { font-family: OS; font-weight: 700; src: url(../../assets/fonts/open-sans-700.woff2); }
+@font-face { font-family: OS; font-weight: 600; src: url(open-sans-600.woff2); }
+@font-face { font-family: SS; src: url(source-serif-4-latin-600-normal.woff2); }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1712px; font-family: OS; color: #fff; }
+.side { position: relative; width: 1712px; height: 1080px; overflow: hidden; }
+.side > * { position: absolute; }
+#front { background: radial-gradient(900px 760px at 0 620px, #0052c4 0, transparent 70%), radial-gradient(1000px 900px at 1500px 0, #0a78ee 0, #0353c0 45%, transparent 85%), linear-gradient(100deg, #002a78, #00226a 45%, #0040a4); }
+.photo { left: 790px; top: 0; }
+svg.wave { inset: 0; }
+.logo { left: 186px; top: 72px; width: 226px; }
+.name { left: 458px; top: 88px; font-size: 76px; font-weight: 700; line-height: 92px; letter-spacing: -1px; }
+.rule { height: 8px; background: linear-gradient(90deg, #d79a2b, #ffe08f 60%, #e5ae42); }
+#front .rule { left: 458px; top: 308px; width: 468px; }
+#front .kind { left: 458px; top: 330px; font-size: 32.5px; font-weight: 600; letter-spacing: 1.6px; white-space: nowrap; }
+.title { left: 124px; top: 404px; font: 600 134px/1.2 SS; letter-spacing: -1px; white-space: nowrap; }
+.pill { left: 84px; top: 612px; width: 786px; height: 134px; border-radius: 34px; background: linear-gradient(100deg, #d99a2c, #ffe39a 30%, #e8b24a 62%, #fbd984); }
+.pill b { position: absolute; left: 32px; top: 0; font-size: 38px; line-height: 134px; color: #04205c; white-space: nowrap; letter-spacing: -.5px; }
+.pill i { position: absolute; right: 9px; top: 9px; bottom: 9px; width: 404px; border-radius: 28px; background: #fff; }
+.motto { display: flex; align-items: center; white-space: nowrap; font-weight: 600; }
+.motto i { width: .55em; height: .55em; margin: 0 1.25em; border-radius: 50%; background: #f6c454; }
+#front .motto { left: 0; right: 0; top: 955px; justify-content: center; padding-left: 200px; font-size: 48px; }
+#back { background: radial-gradient(1100px 800px at 1712px 0, #0f66bd, transparent 75%), radial-gradient(1200px 700px at 1712px 1080px, #0560b8, transparent 80%), linear-gradient(150deg, #021748, #03356f 45%, #04488c); }
+.disc { left: 80px; top: 84px; width: 272px; height: 272px; border: 6px solid #f0bb44; border-radius: 50%; background: #fff; }
+.disc img { position: absolute; left: 34px; top: 7px; height: 246px; }
+#back h1 { left: 388px; top: 104px; font-size: 78px; line-height: 88px; font-weight: 700; white-space: nowrap; letter-spacing: -.5px; }
+#back h1 span { display: block; color: #5bd3ea; }
+#back .rule { left: 390px; top: 292px; width: 610px; height: 7px; }
+#back .kind { left: 390px; top: 312px; font-size: 31px; font-weight: 700; letter-spacing: 1px; }
+.tag { right: 80px; top: 118px; width: 480px; height: 124px; border: 6px solid #f0bb44; border-radius: 62px; background: #05245a; font-size: 44px; font-weight: 700; line-height: 112px; text-align: center; }
+.box { border: 7px solid #f0bb44; border-radius: 40px; background: #fff; color: #04296b; }
+.who { left: 84px; top: 452px; width: 990px; height: 348px; }
+.who b { position: absolute; left: 56px; top: 40px; font-size: 44px; }
+.who i { position: absolute; left: 56px; right: 56px; top: 258px; height: 5px; background: #08468a; }
+.qr { right: 80px; top: 372px; width: 480px; height: 512px; text-align: center; }
+.qr svg, .qr img { position: absolute; left: 63px; top: 42px; width: 340px; height: 340px; }
+.qr b { position: absolute; left: 0; right: 0; bottom: 34px; font-size: 27px; white-space: nowrap; }
+#back .motto { left: 84px; top: 928px; font-size: 42px; }
+#back .motto i { background: #fff; width: .3em; height: .3em; margin: 0 .75em; }
+.web { right: 80px; top: 934px; font-size: 36px; font-weight: 700; color: #ffd978; }
+</style></head><body>
+<div class="side" id="front">
+  <img class="photo" src="photo.webp" alt="">
+  <svg class="wave" viewBox="0 0 1712 1080" width="1712" height="1080">
+    <defs>
+      <linearGradient id="g"><stop offset="0" stop-color="#e0a033"/><stop offset=".08" stop-color="#f3c25a"/><stop offset=".3" stop-color="#ffe9ae"/><stop offset=".55" stop-color="#d99f38"/><stop offset=".78" stop-color="#ffe7a6"/><stop offset="1" stop-color="#d8982c"/></linearGradient>
+      <linearGradient id="n"><stop offset="0" stop-color="#003a94"/><stop offset=".35" stop-color="#002468"/><stop offset="1" stop-color="#00205f"/></linearGradient>
+      <linearGradient id="s"><stop offset="0" stop-color="#0052bd"/><stop offset=".6" stop-color="#0a6fe0"/><stop offset="1" stop-color="#0a6fe0" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path fill="url(#n)" d="M0 800C200 930 520 910 800 890S1400 800 1712 960V1080H0Z"/>
+    <path fill="url(#s)" d="M0 868C220 935 480 935 760 905C480 940 240 985 0 1052Z"/>
+    <path fill="url(#g)" d="M0 728C150 850 360 890 620 884S1080 838 1290 836S1620 868 1712 906V990C1600 920 1450 880 1260 876S780 905 500 912S130 890 0 854Z"/>
+  </svg>
+  <img class="logo" src="../../assets/img/logo.png" alt="">
+  <p class="name">Care Hospital<br>Kelaniya</p>
+  <div class="rule"></div><p class="kind">MULTI – SPECIALTY HOSPITAL</p>
+  <p class="title">Loyalty Card</p>
+  <div class="pill"><b>Loyalty Card No.</b><i></i></div>
+  <p class="motto">Your Health<i></i>Our Care<i></i>More Benefits</p>
+</div>
+<div class="side" id="back">
+  <svg class="wave" viewBox="0 0 1712 1080" width="1712" height="1080" fill="none"><path stroke="#f0bb44" stroke-width="15" d="M-10 812C480 610 1200 600 1722 846"/><path stroke="#ffe39a" stroke-width="5" d="M-10 834C480 632 1200 622 1722 868"/></svg>
+  <div class="disc"><img src="../../assets/img/logo.png" alt=""></div>
+  <h1>CARE HOSPITAL<span>KELANIYA</span></h1>
+  <div class="rule"></div><p class="kind">MULTI-SPECIALTY HOSPITAL</p>
+  <div class="tag">LOYALTY CARD</div>
+  <div class="box who"><b>CUSTOMER NAME</b><i></i></div>
+  <div class="box qr"><img src="qr.svg" alt=""><b>SCAN TO VISIT OUR WEBSITE</b></div>
+  <p class="motto">Your Health<i></i>Our Care<i></i>More Benefits</p>
+  <p class="web">carehospitalkelaniya.com</p>
+</div>
+</body></html>

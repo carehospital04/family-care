@@ -122,6 +122,35 @@ test('front controller: base_url() sees the page\'s own folder', function () use
     assert_contains($portal, 'href="../assets/css/fc-base.css');
 });
 
+test('search engines get robots.txt and a sitemap whose pages all open; the staff area is in neither', function () use ($base) {
+    [$code, $h, $robots] = raw_get($base, '/robots.txt');
+    assert_same(200, $code);
+    assert_contains($h['content-type'][0], 'text/plain');
+    assert_contains($robots, 'Sitemap: ' . $base . 'sitemap.xml');
+    [$code, $h, $xml] = raw_get($base, '/sitemap.xml');
+    assert_same(200, $code);
+    assert_contains($h['content-type'][0], 'application/xml');
+    $urls = array_map('strval', simplexml_load_string($xml)->xpath('//*[local-name()="loc"]'));
+    assert_true(count($urls) > 12, 'pages, departments and doctors: ' . count($urls));
+    assert_same($urls, array_values(array_unique($urls)));
+    foreach ($urls as $u) assert_same(200, raw_get($base, substr($u, strlen($base) - 1))[0], $u);
+    foreach (['admin', 'portal', 'staff.php'] as $w) assert_not_contains($robots . $xml, $w);
+});
+
+test('the home page tells search engines about the hospital, and every page has a share picture', function () use ($base) {
+    [, , $home] = raw_get($base, '/');
+    assert_true((bool)preg_match('~<script type="application/ld\\+json">(.+?)</script>~', $home, $m));
+    $d = json_decode($m[1], true);
+    assert_same(['Hospital', $base, 'LK'], [$d['@type'], $d['url'], $d['address']['addressCountry']]);
+    [, , $page] = raw_get($base, '/contact.php');
+    assert_not_contains($page, 'ld+json');
+    assert_contains($page, 'property="og:image" content="' . $base . 'assets/img/hospital-share.jpg"');
+    assert_same(200, raw_get($base, '/assets/img/hospital-share.jpg')[0]);
+    // a made-up Host header never reaches the page
+    [, , $bad] = raw_get($base, '/contact.php', ['Host: evil"><b>']);
+    assert_not_contains($bad, 'evil');
+});
+
 test('front controller: static assets are served; scripts, data and tricks answer 404', function () use ($base) {
     [$code, $h] = raw_get($base, '/assets/css/fc-base.css');
     assert_same(200, $code);

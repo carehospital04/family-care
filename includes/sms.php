@@ -15,6 +15,12 @@ const SMS_PROVIDERS = [
     'text_lk'   => 'Text.lk',
 ];
 
+/** Text with Sinhala, Tamil or emoji: the gateway must be told, or it arrives as question marks */
+function sms_is_unicode(string $text): bool
+{
+    return preg_match('/[^\x00-\x7F]/', $text) === 1;
+}
+
 /** 07XXXXXXXX → 947XXXXXXXX (format the gateways expect) */
 function sms_number(string $phone): ?string
 {
@@ -44,7 +50,7 @@ function send_sms(string $to, string $message, string $kind = 'other', ?int $app
         // https://developer.notify.lk/api-endpoints  (GET/POST /api/v1/send)
         $res = http_request('POST', 'https://app.notify.lk/api/v1/send', [], http_build_query([
             'user_id' => $userId, 'api_key' => $apiKey, 'sender_id' => $sender, 'to' => $number, 'message' => $message,
-        ]), 'application/x-www-form-urlencoded');
+        ] + (sms_is_unicode($message) ? ['type' => 'unicode'] : [])), 'application/x-www-form-urlencoded');
         $json = json_decode($res['body'] ?? '', true);
         $ok = $res['code'] === 200 && ($json['status'] ?? '') === 'success';
     } elseif ($provider === 'text_lk') {

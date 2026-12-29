@@ -20,6 +20,9 @@ function trash_kinds(): array
                           'name' => fn($r) => $r['patient_no'] . ' · ' . $r['name'], 'type' => fn($r) => $r['patient_no']],
         'invoice'     => ['what' => 'invoice', 'table' => 'invoices', 'page' => 'invoice.php', 'roles' => $desk, 'back' => 'reception.php', 'open' => 'invoice.php?id=%d',
                           'name' => fn($r) => $r['invoice_no'], 'type' => fn($r) => $r['invoice_no']],
+        // only the invoice page's "Take back" makes these (delete_payment()): roles is empty so delete.php refuses them
+        'payment'     => ['what' => 'payment', 'table' => 'payments', 'page' => 'invoice.php', 'roles' => [], 'back' => 'reception.php', 'open' => 'reception.php',
+                          'name' => fn($r) => (get_invoice((int)$r['invoice_id'])['invoice_no'] ?? '') . ' · ' . money($r['amount']) . ' · ' . (PAY_METHODS[$r['method']] ?? $r['method']) . ' · taken ' . $r['created_at']],
         'appointment' => ['what' => 'appointment', 'table' => 'appointments', 'page' => 'appointments.php', 'roles' => $desk, 'back' => 'appointments.php', 'open' => 'appointments.php',
                           'name' => fn($r) => $r['ref'] . ' · ' . $r['patient_name'] . ' · ' . $r['appt_date'], 'type' => fn($r) => $r['ref']],
         'doctor'      => ['what' => 'doctor', 'table' => 'doctors', 'page' => 'doctors.php', 'roles' => ['main', 'dev'], 'back' => 'doctors.php', 'open' => 'doctor_edit.php?id=%d', 'name' => fn($r) => $r['name']],
@@ -133,6 +136,7 @@ function trash_delete(string $kind, int $id): int|string
         foreach (array_reverse($c['rows'], true) as $t => $rows) {
             foreach ($rows as $r) $pdo->prepare("DELETE FROM $t WHERE id = ?")->execute([$r['id']]);
         }
+        if ($kind === 'payment') invoice_recalc((int)$main['invoice_id']);
         $pdo->commit();
         return $trashId;
     } catch (Throwable $e) {
@@ -155,6 +159,12 @@ function trash_restore(int $trashId): ?string
     $t = trash_get($trashId);
     if (!$t) return 'That backup is gone.';
     $c = json_decode($t['data'], true);
+    $payment = $t['kind'] === 'payment' ? $c['rows']['payments'][0] : null;
+    if ($payment) {
+        $inv = get_invoice((int)$payment['invoice_id']);
+        if (!$inv || $inv['status'] === 'void') return 'It can\'t be put back: its invoice is deleted or cancelled.';
+        if ((float)$payment['amount'] > (float)$inv['total'] - (float)$inv['paid'] + 0.001) return 'It can\'t be put back: it is more than the amount still due on ' . $inv['invoice_no'] . '.';
+    }
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -172,6 +182,7 @@ function trash_restore(int $trashId): ?string
             [$tb, $f] = explode('.', $col);
             foreach ($rowIds as $rid) $pdo->prepare("UPDATE $tb SET $f = ? WHERE id = ? AND $f IS NULL")->execute([$mainId, $rid]);
         }
+        if ($payment) invoice_recalc((int)$payment['invoice_id']);
         $pdo->prepare('DELETE FROM trash WHERE id = ?')->execute([$trashId]);
         $pdo->commit();
         db_fix_sequences($pdo, array_keys($c['rows']));

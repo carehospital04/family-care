@@ -21,8 +21,16 @@ if (is_post()) {
             flash('error', 'That booking is cancelled, so its status was not changed.');
         } elseif ($current && isset(STATUSES[$status]) && $current['status'] !== $status) {
             if ($status === 'cancelled') {
-                cancel_appointment($current, 'hospital');
-                flash('success', 'Booking cancelled.' . (setting('sms_provider') !== 'off' ? ' The patient will get an SMS.' : ''));
+                if (cancel_appointment($current, 'hospital')) {
+                    flash('success', 'Booking cancelled.' . (setting('sms_provider') !== 'off' ? ' The patient will get an SMS.' : ''));
+                    $cInv = appointment_invoice((int)$current['id']);
+                    if ($cInv && $cInv['status'] !== 'void') flash('info', 'Invoice ' . $cInv['invoice_no'] . ' has ' . money($cInv['paid']) . ' paid on it, so it stays open. Reception should pay the money back and press Take back on the invoice.');
+                } else {
+                    flash('error', 'That booking was changed by someone else. Check its status and try again.');
+                }
+            } elseif ($current['status'] === 'cancelled') {
+                $err = reopen_appointment($current, $status);
+                flash($err ? 'error' : 'success', $err ?? 'Booking reopened: ' . STATUSES[$status] . '.');
             } else {
                 $pdo->prepare('UPDATE appointments SET status = ? WHERE id = ?')->execute([$status, $current['id']]);
                 flash('success', 'Status changed to ' . STATUSES[$status] . '.');
@@ -93,6 +101,8 @@ $backUrl = 'appointments.php' . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERV
 // Walk-in: sessions for chosen date (default today)
 $walkDate = $isDate($date) ? $date : date('Y-m-d');
 $walkSessions = array_filter(sessions_on($walkDate, true), fn($r) => !in_array($r['state'], ['leave', 'walkin'], true));
+
+$canInvoice = admin_can('invoice.php', current_admin()['role']); // the Staff role sees the bookings, not the bills
 
 admin_header('Appointments', 'appointments');
 ?>
@@ -174,8 +184,8 @@ admin_header('Appointments', 'appointments');
         </td>
         <td data-label="Doctor &amp; session"><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_date($r['appt_date'], 'D j M')) ?>, <?= e(fmt_time($r['start_time'])) ?> · est. <?= e(fmt_time(estimated_time($r, (int)$r['number']))) ?></small></td>
         <td data-label="Ref"><code><?= e($r['ref']) ?></code><br><small class="muted"><?= $r['source'] === 'admin' ? 'Front desk' : 'Online' ?></small>
-          <?php if ($rInv = appointment_invoice((int)$r['id'])): ?><br><a href="invoice.php?id=<?= (int)$rInv['id'] ?>"><?= e($rInv['invoice_no']) ?></a> <span class="badge badge--<?= e($rInv['status']) ?>"><?= e(INVOICE_STATUSES[$rInv['status']] ?? '') ?></span><?php endif; ?>
-          <br><a href="slip.php?appointment=<?= (int)$r['id'] ?>&amp;print=1">Doctor slip</a></td>
+          <?php if ($canInvoice && ($rInv = appointment_invoice((int)$r['id']))): ?><br><a href="invoice.php?id=<?= (int)$rInv['id'] ?>"><?= e($rInv['invoice_no']) ?></a> <span class="badge badge--<?= e($rInv['status']) ?>"><?= e(INVOICE_STATUSES[$rInv['status']] ?? '') ?></span><?php endif; ?>
+          <?php if ($canInvoice): ?><br><a href="slip.php?appointment=<?= (int)$r['id'] ?>&amp;print=1">Doctor slip</a><?php endif; ?></td>
         <td data-label="Status"><?= status_badge($r['status']) ?></td>
         <td data-label="Change status">
           <form method="post" class="inline-status">

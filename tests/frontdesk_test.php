@@ -300,7 +300,8 @@ test('only the reception tick makes a loyalty customer: at booking, at registeri
     $card = 'card.php?id=' . (int)$inv['patient_id'];
     assert_contains($desk->get('admin/invoice.php?id=' . $inv['id'])->body, $card);
     assert_contains($desk->get('admin/reception.php?q=0764441002')->body, $card);
-    assert_contains($desk->get('admin/' . $card)->body, 'Save front photo');
+    $body = $desk->get('admin/' . $card)->body;
+    foreach (['data-print="front" ', 'data-print="back" ', 'Print both sides'] as $want) assert_contains($body, $want);
     // a patient already registered is offered the tick too
     assert_contains($desk->get('admin/reception.php?q=0764441001')->body, 'name="make_loyalty"');
     // a mistake keeps the tick

@@ -1,7 +1,8 @@
 <?php
 /**
  * A loyalty customer's card, made ready to print: the hospital's design with their card number on the front and their
- * name on the back (assets/js/loyalty-card.js). Each side is saved as a photo for the PVC card printer (Epson L8050).
+ * name on the back (assets/js/loyalty-card.js). Each side prints from here as a page of the card's own
+ * size, for the PVC card printer (Epson L8050).
  */
 require __DIR__ . '/_layout.php';
 require_admin();
@@ -25,7 +26,8 @@ admin_header('Loyalty card ' . $text, 'reception');
     body > :not(#lc-print) { display: none !important; }
     #lc-print { display: block; }
     #lc-print img { display: block; width: 85.6mm; height: 54mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    #lc-print img + img { margin-top: 8mm; }
+    #lc-print.is-card img + img { break-before: page; }
+    #lc-print:not(.is-card) img + img { margin-top: 8mm; }
   }
 </style>
 <section class="panel" id="loyalty-card" data-no="<?= e($text) ?>" data-name="<?= e($p['name']) ?>">
@@ -33,26 +35,26 @@ admin_header('Loyalty card ' . $text, 'reception');
   <div class="lc-sides">
     <figure>
       <canvas width="1712" height="1080" data-side="front" data-src="../assets/img/loyalty/front.jpg?v=1" role="img" aria-label="Front of the card, number <?= e($text) ?>"></canvas>
-      <figcaption>Front <span class="row-gap"><button class="btn btn--red" type="button" data-print="front" data-needs-card disabled>Print front</button> <button class="btn btn--ghost" type="button" data-save="front" data-needs-card disabled>Save front photo</button></span></figcaption>
+      <figcaption>Front <button class="btn btn--red" type="button" data-print="front" data-needs-card disabled>Print front</button></figcaption>
     </figure>
     <figure>
       <canvas width="1712" height="1080" data-side="back" data-src="../assets/img/loyalty/back.jpg?v=1" role="img" aria-label="Back of the card, name <?= e($p['name']) ?>"></canvas>
-      <figcaption>Back <span class="row-gap"><button class="btn btn--red" type="button" data-print="back" data-needs-card disabled>Print back</button> <button class="btn btn--ghost" type="button" data-save="back" data-needs-card disabled>Save back photo</button></span></figcaption>
+      <figcaption>Back <button class="btn btn--red" type="button" data-print="back" data-needs-card disabled>Print back</button></figcaption>
     </figure>
   </div>
   <p role="status"></p>
-  <p class="muted">Each side prints by itself at the real card size, 85.6 × 54 mm. In the print window choose the card as the paper size, set Margins to <em>None</em> and Scale to <em>100%</em>.</p>
+  <p class="row-gap"><button class="btn btn--red" type="button" data-print="front back" data-needs-card disabled>Print both sides</button> <button class="btn btn--ghost" type="button" data-print="front back" data-paper data-needs-card disabled>Print a test on paper</button> <a class="btn btn--ghost" href="patient.php?id=<?= (int)$p['id'] ?>">Back to the patient</a></p>
+  <p class="muted">Every side is a page of its own at the real card size, 85.6 × 54 mm. <em>Print both sides</em> sends two pages: the front, then the back.</p>
 </section>
 <section class="panel">
   <h2>Print on the Epson L8050</h2>
   <ol>
-    <li>The surest way for PVC cards is Epson's own app. Press <em>Save front photo</em> and <em>Save back photo</em>.</li>
-    <li>Open <strong>Epson Photo+</strong>, choose the PVC ID card layout and add the front photo so it fills the card.</li>
-    <li>Set <strong>Paper Source</strong> to <em>Disc/ID Card Tray</em> and <strong>Paper Type</strong> to <em>PVC ID Card (Borderless)</em>. Send the print, then put the card in the tray, printable side up, when the printer asks for it.</li>
-    <li>Let the ink dry. Turn the card over and print the back photo the same way.</li>
+    <li>Press <em>Print front</em> and choose the <strong>Epson L8050</strong>. Set Margins to <em>None</em> and Scale to <em>100%</em>.</li>
+    <li>Open the printer's own settings from the print window. Set <strong>Paper Source</strong> to <em>Disc/ID Card Tray</em>, <strong>Paper Type</strong> to <em>PVC ID Card (Borderless)</em> and the paper size to the ID card.</li>
+    <li>Send the print, then put the card in the tray, printable side up, when the printer asks for it.</li>
+    <li>Let the ink dry. Turn the card over and press <em>Print back</em>, with the same settings.</li>
   </ol>
   <p class="muted">Try one card first. If the ink smears, set the print quality to <em>Economy</em>. Use blank PVC cards made for inkjet printers, printable on both sides.</p>
-  <p class="row-gap"><button class="btn btn--ghost" type="button" data-print="front back" data-needs-card disabled>Print a test on paper</button> <a class="btn btn--ghost" href="patient.php?id=<?= (int)$p['id'] ?>">Back to the patient</a></p>
 </section>
-<script src="../assets/js/loyalty-card.js?v=2" defer></script>
+<script src="../assets/js/loyalty-card.js?v=3" defer></script>
 <?php admin_footer(); ?>

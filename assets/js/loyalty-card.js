@@ -69,6 +69,24 @@
   };
 
   root.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => save(root.querySelector(`canvas[data-side=${b.dataset.save}]`))));
-  document.querySelector('[data-print]').addEventListener('click', () => window.print());
+
+  // One side is a page of exactly the card's size with nothing else on it; both sides are a test on plain paper
+  const paper = document.createElement('style');
+  const sheet = document.createElement('div');
+  sheet.id = 'lc-print';
+  document.head.append(paper);
+  document.body.append(sheet);
+  const print = async (sides) => {
+    paper.textContent = sides.length === 1 ? '@page { size: 85.6mm 54mm; margin: 0; }' : '@page { margin: 12mm; }';
+    sheet.replaceChildren(...sides.map((side) => {
+      const img = new Image();
+      img.alt = '';
+      img.src = root.querySelector(`canvas[data-side=${side}]`).toDataURL('image/jpeg', 0.96);
+      return img;
+    }));
+    await Promise.all([...sheet.children].map((img) => img.decode()));
+    window.print();
+  };
+  document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => print(b.dataset.print.split(' '))));
   draw().catch(() => { status.textContent = 'The card pictures did not load. Check the connection and open this page again.'; });
 })();

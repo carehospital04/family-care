@@ -146,11 +146,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 25) db_migrate_v25($pdo);
     if ($version < 26) db_migrate_v26($pdo);
     if ($version < 27) db_migrate_v27($pdo);
+    if ($version < 28) db_migrate_v28($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 27;
+const DB_SCHEMA_VERSION = 28;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1214,4 +1215,17 @@ function db_migrate_v27(PDO $pdo): void
         if (!in_array($k, $have, true)) $st->execute([$k, $v]);
     }
     $pdo->exec("UPDATE settings SET svalue = '27' WHERE skey = 'schema_version'");
+}
+
+/**
+ * v28: a new patient is a loyalty customer only when reception says so, so the welcome message no longer calls them one.
+ * A message the hospital wrote itself is left alone, and so are the patients already registered.
+ */
+function db_migrate_v28(PDO $pdo): void
+{
+    $pdo->prepare("UPDATE greetings SET message = ? WHERE kind = 'welcome' AND message = ?")->execute([
+        'Dear {name}, welcome to {hospital}. You are now registered with us. Thank you for trusting us with your care.',
+        'Dear {name}, welcome to {hospital}. You are now registered with us as a loyalty customer. Thank you for trusting us with your care.',
+    ]);
+    $pdo->exec("UPDATE settings SET svalue = '28' WHERE skey = 'schema_version'");
 }

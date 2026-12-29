@@ -17,7 +17,7 @@ if (is_post()) {
         $res = desk_book($_POST, (int)$me['id']);
         if (!$res['ok']) {
             // keep what was typed, so reception only fixes the mistake
-            $_SESSION['walkin_form'] = array_intersect_key($_POST, array_flip(['patient_name', 'phone', 'age', 'gender', 'nic']));
+            $_SESSION['walkin_form'] = array_intersect_key($_POST, array_flip(['patient_name', 'phone', 'age', 'gender', 'nic', 'make_loyalty']));
             flash('error', $res['error']);
             redirect('walkin.php' . (valid_ymd($date) ? '?date=' . urlencode($date) : ''));
         }
@@ -32,7 +32,7 @@ $typed = $_SESSION['walkin_form'] ?? null;
 unset($_SESSION['walkin_form']);
 $prefill = $typed ? [
     'name' => (string)($typed['patient_name'] ?? ''), 'phone' => (string)($typed['phone'] ?? ''), 'age' => (string)($typed['age'] ?? ''),
-    'gender' => (string)($typed['gender'] ?? ''), 'nic' => (string)($typed['nic'] ?? ''), 'loyalty' => 0,
+    'gender' => (string)($typed['gender'] ?? ''), 'nic' => (string)($typed['nic'] ?? ''), 'loyalty' => 0, 'make_loyalty' => !empty($typed['make_loyalty']),
 ] : null;
 
 // Bookings made at the desk today, newest first, to print again

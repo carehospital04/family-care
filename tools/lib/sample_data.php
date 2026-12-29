@@ -87,6 +87,8 @@ function seed_sample_data(PDO $pdo): array
     $pdo->exec("UPDATE appointments SET seen_by_doctor = 1 WHERE id % 3 = 0");
     $pdo->exec("UPDATE appointments SET status = 'arrived' WHERE id % 7 = 0");
     $pdo->exec("UPDATE appointments SET status = 'cancelled' WHERE id % 11 = 0");
+    // Reception has made every other sample patient a loyalty customer, so the screens show both
+    $pdo->exec('UPDATE patients SET loyalty = 1 WHERE id % 2 = 0');
     // Sample website messages for the Inbox
     $eq = $pdo->prepare("INSERT INTO enquiries (kind, ref_title, name, phone, email, subject, message, status, ip, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)");
     foreach ([

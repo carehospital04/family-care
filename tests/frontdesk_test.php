@@ -73,6 +73,7 @@ test('a patient is found or created by phone, once, and keeps one number from 02
 
 test('the loyalty tick takes 10% off and updates the total; payments set part paid, then paid', function () {
     $p = find_or_create_patient(['name' => 'Loyal Patient', 'phone' => '0712223334']);
+    make_loyalty_customer((int)$p['id']);
     $id = create_invoice('channel', (int)$p['id'], [['description' => 'Doctor fee', 'price' => 2000], ['description' => 'Hospital charge', 'price' => 500]]);
     $inv = get_invoice($id);
     assert_same(2500.0, (float)$inv['total']);
@@ -163,6 +164,7 @@ test('reception finds a registered patient by phone and shows their due amount a
 
 test('the invoice page ticks loyalty and takes a payment; the A5 print shows the invoice number and print time', function () use ($base) {
     $p = find_or_create_patient(['name' => 'Desk Pay', 'phone' => '0726667778']);
+    make_loyalty_customer((int)$p['id']);
     $id = create_invoice('channel', (int)$p['id'], [['description' => 'Fee', 'price' => 3000]]);
     $desk = signed_in($base, 'reception');
     $page = $desk->get("admin/invoice.php?id=$id");
@@ -273,6 +275,45 @@ test('an unregistered patient is booked in one step, registered with it, and pai
         assert_contains($body, 'Print the invoice and the doctor slip here.');
         assert_contains($body, 'slip.php?appointment=' . (int)$inv['appointment_id'] . '&amp;print=1');
     }
+});
+
+test('only the reception tick makes a loyalty customer: at booking, at registering or on the profile; then the card opens', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    [$sch, $date] = open_session();
+    $loyalty = fn(string $phone) => (int)patient_by_phone($phone)['loyalty'];
+    $page = $desk->get('admin/walkin.php?date=' . $date);
+    assert_contains($page->body, '<input type="checkbox" name="make_loyalty" value="1">');
+    $book = function (string $phone, array $extra = []) use ($desk, $page, $sch, $date): array {
+        $r = $desk->post('admin/walkin.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
+            'patient_name' => 'Tick Test', 'phone' => $phone, 'payment' => 'cash'] + $extra);
+        assert_true((bool)preg_match('/^invoice\.php\?id=(\d+)$/', (string)$r->location, $m), (string)$r->location);
+        return get_invoice((int)$m[1]);
+    };
+    // not ticked: no discount and no card, even when a plain loyalty discount is sent
+    $inv = $book('0764441001', ['loyalty' => '1']);
+    assert_same([0, 0], [$loyalty('0764441001'), (int)$inv['discount_pct']]);
+    assert_not_contains($desk->get('admin/invoice.php?id=' . $inv['id'])->body, 'card.php');
+    // ticked: 10% off this bill, and the card is one press away on the invoice and on Reception
+    $inv = $book('0764441002', ['make_loyalty' => '1']);
+    assert_same([1, 10, 'paid'], [$loyalty('0764441002'), (int)$inv['discount_pct'], (string)one('SELECT status FROM invoices WHERE id = ?', [$inv['id']])]);
+    $card = 'card.php?id=' . (int)$inv['patient_id'];
+    assert_contains($desk->get('admin/invoice.php?id=' . $inv['id'])->body, $card);
+    assert_contains($desk->get('admin/reception.php?q=0764441002')->body, $card);
+    assert_contains($desk->get('admin/' . $card)->body, 'Save front photo');
+    // a patient already registered is offered the tick too
+    assert_contains($desk->get('admin/reception.php?q=0764441001')->body, 'name="make_loyalty"');
+    // a mistake keeps the tick
+    $r = $desk->post('admin/walkin.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => '', 'date' => $date, 'patient_name' => 'Tick Test', 'phone' => '0764441005', 'make_loyalty' => '1']);
+    assert_contains($desk->get('admin/' . $r->location)->body, '<input type="checkbox" name="make_loyalty" value="1" checked>');
+    // registering without a booking
+    foreach (['0764441003' => 0, '0764441004' => 1] as $phone => $want) {
+        $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'register', 'patient_name' => 'Tick Test', 'phone' => $phone] + ($want ? ['make_loyalty' => '1'] : []));
+        assert_same($want, $loyalty($phone));
+    }
+    // an online booking cannot ask for it
+    $res = book_appointment($sch, date('Y-m-d', strtotime("$date +7 days")), ['name' => 'Online Tick', 'phone' => '0764441006', 'age' => '', 'gender' => '', 'nic' => '', 'notes' => '', 'loyalty' => '1', 'make_loyalty' => '1']);
+    assert_true($res['ok'], $res['error'] ?? '');
+    assert_same(0, $loyalty('0764441006'));
 });
 
 test('a loyalty customer is booked with the discount ticked, then paid; a discount after full payment is refused', function () use ($base) {

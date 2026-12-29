@@ -49,8 +49,17 @@ $fcMore['health'] = ['health-checks.php', t('nav.health')];
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($pageTitle !== '' ? "$pageTitle | $fcHospital" : $fcHospital . ' | ' . t('chrome.title_home')) ?></title>
 <meta name="description" content="<?= e(t('chrome.description', ['hospital' => $fcHospital])) ?>">
-<link rel="alternate" hreflang="en" href="<?= e(lang_url('en')) ?>">
-<link rel="alternate" hreflang="si" href="<?= e(lang_url('si')) ?>">
+<link rel="alternate" hreflang="en" href="<?= e(full_url(lang_url('en'))) ?>">
+<link rel="alternate" hreflang="si" href="<?= e(full_url(lang_url('si'))) ?>">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="<?= e($fcHospital) ?>">
+<meta property="og:title" content="<?= e($pageTitle !== '' ? $pageTitle : $fcHospital) ?>">
+<meta property="og:description" content="<?= e(t('chrome.description', ['hospital' => $fcHospital])) ?>">
+<meta property="og:image" content="<?= e(full_url('assets/img/hospital-share.jpg')) ?>">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<?php if ($active === 'home') echo hospital_json_ld(), "\n"; ?>
 <link rel="icon" href="<?= e(base_url('assets/img/favicon.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

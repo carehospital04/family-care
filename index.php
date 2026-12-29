@@ -1,6 +1,6 @@
 <?php
 /**
- * Home page (spec §4.4, §4.5, §6, §8a; signature spec §4, §7.1): the headline and search, the live token board
+ * Home page (spec §4.4, §4.5, §6, §8a; signature spec §4, §7.1): the hospital's photo with the headline and search, the live token board
  * ("OPD": today's shifts and clinics, the first section on the page), the patient jobs, then our specialists, services and the IHT Academy, About with
  * real numbers only, photos and videos (when any are ticked for the home page), the latest health tips, and Find us.
  */
@@ -12,11 +12,16 @@ $phone = setting('phone');
 $today = date('Y-m-d');
 $tomorrow = date('Y-m-d', strtotime('tomorrow'));
 
-// Photos (§8a): the board leads the hero, so the home photo moves to About (signature spec §4) and wins over
-// About's own photo, which shows only when there is no home photo; with neither, About shows the logo on a wash panel
-$aboutSizes = '(min-width: 64rem) 32rem, calc(100vw - 2rem)';
-$aboutPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), $aboutSizes)
-    ?: photo_img(setting('about_image'), 'site', setting('about_image_alt'), $aboutSizes);
+// Photos: the home photo fills the hero (Admin → Home page), else the picture of the hospital that comes with the site.
+// About has a photo of its own; without one it shows the logo on a wash panel
+$heroSizes = '(min-width: 64rem) 82vw, 100vw';
+$heroPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), $heroSizes, true);
+if ($heroPhoto === '') {
+    $heroSrc = fn(int $w): string => base_url("assets/img/hospital-$w.webp");
+    $heroPhoto = '<img src="' . e($heroSrc(960)) . '" srcset="' . e("{$heroSrc(640)} 640w, {$heroSrc(960)} 960w, {$heroSrc(1448)} 1448w") . '" sizes="' . $heroSizes
+        . '" width="1448" height="1086" alt="' . e(t('home.photo_alt', ['hospital' => $hospital])) . '" fetchpriority="high" decoding="async">';
+}
+$aboutPhoto = photo_img(setting('about_image'), 'site', setting('about_image_alt'), '(min-width: 64rem) 32rem, calc(100vw - 2rem)');
 
 // Specialists: channelling doctors (walk-in OPD doctors are on the board), as carousel cards (includes/doctor_card.php)
 $specById = array_column(specialties(), null, 'id');
@@ -53,8 +58,9 @@ $mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $ma
 $active = 'home';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="home-hero section--sky">
-  <div class="wrap home-hero__grid">
+<div class="home-hero">
+  <div class="home-hero__photo"><?= $heroPhoto ?></div>
+  <div class="wrap home-hero__body">
     <div class="home-hero__intro">
       <h1 id="home-title"><?= e(t('home.h1')) ?></h1>
       <p class="lead home-hero__lead"><?= e(t('home.lead')) ?></p>
@@ -72,10 +78,11 @@ require __DIR__ . '/includes/header.php';
       </p>
       <?php endif; ?>
     </div>
-
-    <?php $dial = dial_data(time()); ?>
-    <div class="dial home-hero__dial"<?= dial_attrs(time()) ?>><?= dial_svg($dial) ?><?= dial_list($dial) ?></div>
   </div>
+  <ul class="home-hero__bands">
+    <li><a href="<?= e(base_url('services.php')) ?>#svc-medical"><?= e(t('services.medical')) ?><?= icon('chevron') ?></a></li>
+    <li><a href="<?= e(base_url('services.php')) ?>#svc-general"><?= e(t('services.general')) ?><?= icon('chevron') ?></a></li>
+  </ul>
 </div>
 
 <div class="svc-band">
@@ -110,6 +117,8 @@ require __DIR__ . '/includes/header.php';
 <div class="home-today">
   <div class="wrap home-today__grid">
     <?= board_html($board) ?>
+    <?php $dial = dial_data(time()); ?>
+    <div class="dial home-today__dial"<?= dial_attrs(time()) ?>><?= dial_svg($dial) ?><?= dial_list($dial) ?></div>
   </div>
 </div>
 

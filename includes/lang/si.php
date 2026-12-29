@@ -92,6 +92,7 @@ $s = [
     'book.step2'      => 'ඔබේ විස්තර',
     'book.step3'      => 'තහවුරු කරන්න',
     // Home page (index.php) and the "OPD" board (today's shifts and clinics) (includes/ui.php board_html())
+    'home.photo_alt'        => '{hospital} ගොඩනැගිල්ල, දොරටුව ළඟ ගිලන් රථය සමඟ',
     'home.h1'               => 'දිවා රෑ දෙකේම ඔබ වෙනුවෙන් වෛද්‍යවරයෙක්.',
     'home.lead'             => 'ඕනෑම වේලාවක අපගේ බාහිර රෝගී අංශයට පැමිණෙන්න, නැතහොත් විශේෂඥ වෛද්‍යවරයෙකු සමඟ අංකයක් වෙන් කරගන්න.',
     'home.search_label'     => 'වෛද්‍යවරයෙකු හෝ විශේෂඥතාවක් සොයන්න',

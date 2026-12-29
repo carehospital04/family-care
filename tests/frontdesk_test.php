@@ -177,6 +177,27 @@ test('the invoice page ticks loyalty and takes a payment; the A5 print shows the
     assert_true(one('SELECT printed_at FROM invoices WHERE id = ?', [$id]) !== null, 'print time saved');
 });
 
+test('the invoice shows the loyalty discount only for a loyalty customer; one already given can still be taken off', function () use ($base) {
+    $p = find_or_create_patient(['name' => 'Desk Not Loyal', 'phone' => '0726667701']);
+    $id = create_invoice('channel', (int)$p['id'], [['description' => 'Fee', 'price' => 3000]]);
+    $loyal = fn(int $v) => db()->prepare('UPDATE patients SET loyalty = ? WHERE id = ?')->execute([$v, $p['id']]);
+    $desk = signed_in($base, 'reception');
+    $loyal(0);
+    $body = $desk->get("admin/invoice.php?id=$id")->body;
+    assert_not_contains($body, 'name="loyalty"');
+    assert_not_contains($body, 'Loyalty discount');
+    $loyal(1);
+    assert_contains($desk->get("admin/invoice.php?id=$id")->body, 'Give the loyalty discount (10%)');
+    $desk->post('admin/invoice.php', ['csrf' => $desk->get("admin/invoice.php?id=$id")->csrf(), 'id' => $id, 'action' => 'loyalty', 'loyalty' => '1']);
+    assert_same(2700.0, (float)one('SELECT total FROM invoices WHERE id = ?', [$id]));
+    $loyal(0);
+    $page = $desk->get("admin/invoice.php?id=$id");
+    assert_contains($page->body, 'no longer a loyalty customer');
+    $desk->post('admin/invoice.php', ['csrf' => $page->csrf(), 'id' => $id, 'action' => 'loyalty']);
+    assert_same(3000.0, (float)one('SELECT total FROM invoices WHERE id = ?', [$id]));
+    assert_not_contains($desk->get("admin/invoice.php?id=$id")->body, 'name="loyalty"');
+});
+
 test('reception changes the patient no. on the invoice; bad or taken numbers are refused', function () use ($base) {
     $p = find_or_create_patient(['name' => 'Renumber Me', 'phone' => '0727778889']);
     $other = find_or_create_patient(['name' => 'Has Number', 'phone' => '0727778890']);

@@ -153,14 +153,17 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
   </form>
 </section>
 
+<?php // Only a loyalty customer sees the discount; one given before they were unticked can still be taken off ?>
+<?php if ($inv['loyalty'] || (int)$inv['discount_pct'] > 0): ?>
 <section class="panel">
   <h2>Loyalty discount</h2>
   <form method="post" class="row-gap">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="loyalty">
-    <label class="check"><input type="checkbox" name="loyalty" value="1"<?= (int)$inv['discount_pct'] > 0 ? ' checked' : '' ?>> Give the loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)<?= $inv['loyalty'] ? ': loyalty customer' : ' · this patient is not a loyalty customer' ?></label>
+    <label class="check"><input type="checkbox" name="loyalty" value="1"<?= (int)$inv['discount_pct'] > 0 ? ' checked' : '' ?>> Give the loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)<?= $inv['loyalty'] ? '' : ' (no longer a loyalty customer)' ?></label>
     <button class="btn btn--navy btn--small" type="submit">Update invoice</button>
   </form>
 </section>
+<?php endif; ?>
 
 <section class="panel">
   <h2>Payments</h2>

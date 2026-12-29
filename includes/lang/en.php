@@ -92,6 +92,7 @@ $s = [
     'book.step2'      => 'Your details',
     'book.step3'      => 'Confirm',
     // Home page (index.php) and the "OPD" board (today's shifts and clinics) (includes/ui.php board_html())
+    'home.photo_alt'        => 'The {hospital} building, with the ambulance at the entrance',
     'home.h1'               => 'A doctor is here for you, day and night.',
     'home.lead'             => 'Walk in to our OPD any time, or book a numbered appointment with a specialist.',
     'home.search_label'     => 'Search for a doctor or specialty',

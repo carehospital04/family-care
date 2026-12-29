@@ -211,6 +211,8 @@ function save_page(string $html, string $target, string $lang = 'en'): void
     global $out, $banner, $bannerNote, $base;
     $phpDir = dirname($target) === '.' ? '' : dirname($target); // the folder the PHP page lives in, links resolve from here
     $outDir = $lang === 'si' ? 'si' : $phpDir;
+    // the hreflang links are full addresses on the site; made relative here, so they are mapped to the saved pages like any link
+    $html = str_replace('hreflang="en" href="' . $base, 'hreflang="en" href="', str_replace('hreflang="si" href="' . $base, 'hreflang="si" href="', $html));
     $html = preg_replace_callback('/\b(href|action)="([^"]*)"/', function ($m) use ($phpDir, $outDir, $lang) {
         $url = html_entity_decode($m[2]);
         if (preg_match('#^(https?:|mailto:|tel:|\#|data:)#', $url) || str_contains($url, 'assets/') || str_contains($url, 'uploads/')) return $m[0];

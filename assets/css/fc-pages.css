@@ -5,27 +5,37 @@
 
 /* ==========================================================================
    Home (index.php): spec §4.4, §4.5, §6, §8a.
-   The night hero: headline and search, with the 24-hour dial (right from 64rem, below the search on phones).
-   Directly under it (.home-today) the live token board (the first section in main) and the patient jobs.
-   The home photo is in About.
+   The hero: the hospital's photo with the headline and search. Under it the patient jobs, then (.home-today) the
+   live token board with the 24-hour dial beside it (below it on phones).
    ========================================================================== */
 
-/* ---------- Hero ---------- */
-.home-hero {
-  padding-block: var(--s4) var(--s5);
-  border-radius: 0 0 var(--r-panel) var(--r-panel); /* the night panel; colours come from .section--night */
-}
-.home-hero__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "intro" "dial";
-  gap: var(--s5);
-}
-.home-hero__intro { grid-area: intro; min-width: 0; }
+/* ---------- Hero ----------
+   The hospital's own photo across the screen. Phones: photo on top, melting into the blue the headline stands on.
+   From 64rem: a blue panel with an amber edge on the left, the headline running from it onto the photo, and the
+   building clear on the right. The two service bands close the hero along its bottom edge. */
+.home-hero { --hero: #0E4796; position: relative; isolation: isolate; overflow: hidden; background: var(--hero); color: var(--paper); }
+.home-hero__photo { position: absolute; z-index: -2; inset: 0 0 auto; height: 19rem; }
+.home-hero__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+.home-hero__photo::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(180deg, transparent, rgb(14 71 150 / .86) 60%, var(--hero) 92%); }
+.home-hero__body { padding-block: 15rem var(--s5); }
+.home-hero__intro { min-width: 0; }
 .home-hero__intro .home-search { margin-bottom: 0; }
-.home-hero__dial { grid-area: dial; justify-self: center; width: 100%; max-width: 320px; }
-.home-hero h1 { margin-bottom: var(--s2); }
-.home-hero__lead { margin-bottom: var(--s4); font-size: var(--t-body); } /* on phones the board must reach the first screen */
+.home-hero h1 { margin-bottom: var(--s2); color: var(--paper); font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4.5rem); text-wrap: balance; }
+.home-hero__lead { margin-bottom: var(--s4); color: var(--paper); font-size: var(--t-body); }
+.home-hero .popular__label { color: var(--paper); }
+.home-hero .home-search { color: var(--ink); }
+.home-hero :focus-visible { outline-color: var(--paper); }
+.home-hero .home-search .btn:focus-visible { outline-color: var(--ink); }
+.home-hero__bands { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.home-hero__bands a {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  height: 100%; min-height: var(--tap-lg); padding: var(--s3) var(--s4);
+  background: var(--blue); color: var(--paper); font-weight: 700; line-height: max(1.25, var(--lh-min)); text-decoration: none; touch-action: manipulation;
+}
+.home-hero__bands li + li a { background: var(--green); }
+.home-hero__bands .icon { flex: none; }
+.home-hero__bands a:focus-visible { outline-offset: -6px; }
+@media (hover: hover) { .home-hero__bands a:hover { text-decoration: underline; } }
 
 /* Search: one field with its button inside the frame; the ring shows on the whole frame */
 .home-search {
@@ -88,26 +98,43 @@
 @media (min-width: 64rem) { .svc-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); } .svc-band { padding-top: var(--s5); } }
 
 @media (min-width: 40rem) {
-  .home-hero { padding-block: var(--s6) var(--s5); }
+  .home-hero__photo { height: 26rem; }
+  .home-hero__body { padding-block: 20rem var(--s6); }
   .home-hero h1 { margin-bottom: var(--s3); }
   .home-hero__lead { margin-bottom: var(--s5); font-size: var(--t-lead); }
+  .home-hero__intro { max-width: 36rem; }
 }
 @media (min-width: 64rem) {
-  .home-hero { padding-block: var(--s7) var(--s6); }
-  .home-hero__grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    grid-template-areas: "intro dial";
-    column-gap: var(--s7);
-    align-items: center;
+  .home-hero { --edge: 18%; }
+  .home-hero__photo { inset: 0 0 0 var(--edge); height: auto; }
+  .home-hero__photo::after { content: none; }
+  /* The panel: its fade is tied to the text column, so the words keep their contrast at every width */
+  .home-hero::before {
+    --col: max(0px, (100vw - var(--wrap)) / 2);
+    content: ""; position: absolute; z-index: -1; inset: 0;
+    background: linear-gradient(90deg, var(--hero) max(var(--edge), var(--col) + 6rem), rgb(14 71 150 / .8) calc(var(--col) + 28rem), rgb(14 71 150 / .66) calc(var(--col) + 34rem), transparent calc(var(--col) + 46rem));
   }
-  .home-hero__dial { max-width: 26rem; }
+  .home-hero__lead { max-width: 30rem; }
+  .home-hero__body { display: grid; align-items: center; min-height: clamp(33rem, 42vw, 50rem); padding-block: var(--s7); }
+  .home-hero__intro { position: relative; max-width: 35rem; }
+  .home-hero__intro::before { content: ""; position: absolute; inset: -100vh auto -100vh calc(-1 * var(--s5)); width: 5px; background: var(--amber); } /* the panel's edge, the height of the hero */
+  .home-hero h1:lang(si) { font-size: clamp(2.5rem, 1.4rem + 2.1vw, 3.5rem); } /* Sinhala runs wide and tall: three lines still leave the search on the first screen */
+  .home-hero__bands { width: min(100%, 60rem); }
+  .home-hero__bands a { padding-inline: var(--s6); font-size: var(--t-lead); }
 }
+
+@media (min-width: 64rem) and (max-width: 79.99rem) { .home-hero { --edge: 28%; } } /* small laptops: the building moves clear of the search */
 
 /* ---------- Under the service tiles: the board, full width ---------- */
 .home-today { padding-block: var(--s5); }
 .home-today__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.home-today__dial { justify-self: center; width: 100%; max-width: 320px; }
 .home-today__grid > .board { min-width: 0; } /* a grid item, so the board (a size container) has a definite width */
-@media (min-width: 64rem) { .home-today { padding-block: var(--s6); } }
+@media (min-width: 64rem) {
+  .home-today { padding-block: var(--s6); }
+  .home-today__grid { grid-template-columns: minmax(0, 1fr) 22rem; align-items: center; }
+  .home-today__dial { max-width: none; }
+}
 
 /* ---------- The 24-hour dial (includes/dial.php). The markup is the final state; assets/js/site.js adds
    .is-intro only when motion is allowed, so reduced motion, no JS and print show it at once. ---------- */

@@ -465,19 +465,23 @@ test('home: no invented numbers; doctors and specialties are counted, and the OP
     assert_contains($items[4], '1986', 'the year the dispensary opened, a real number');
 });
 
-test('home: the hero has no photo; the home photo shows in the About band, ahead of the About photo', function () use ($home, &$photos) {
-    assert_same(0, $home()->query('//*[' . has_class('home-photo') . ']')->length);
+test('home: the hero shows the hospital building, or the uploaded home photo; About keeps its own photo', function () use ($home, &$photos) {
+    $img = $home()->query('//*[' . has_class('home-hero__photo') . ']//img')->item(0);
+    assert_contains($img->getAttribute('src'), 'assets/img/hospital-960.webp');
+    foreach ([640, 960, 1448] as $w) assert_true(is_file(dirname(__DIR__) . "/assets/img/hospital-$w.webp") && str_contains($img->getAttribute('srcset'), "hospital-$w.webp {$w}w"));
+    assert_contains($img->getAttribute('alt'), 'building');
+    assert_same(['high', ''], [$img->getAttribute('fetchpriority'), $img->getAttribute('loading')], 'the first thing on the page loads at once');
     set_setting('hero_image', site_photo($photos));
     set_setting('hero_image_alt', 'The front of the hospital');
     set_setting('about_image', site_photo($photos));
     set_setting('about_image_alt', 'Our nurses at the counter');
     try {
         $x = $home();
-        assert_same(0, $x->query('//*[' . has_class('home-hero') . ' or ' . has_class('home-today') . ']//img')->length, 'no photo in the hero or the board strip');
-        $imgs = $x->query('//*[' . has_class('home-about__media') . ']//img');
-        assert_same(1, $imgs->length, 'one photo in About');
+        $imgs = $x->query('//*[' . has_class('home-hero') . ']//img');
+        assert_same(1, $imgs->length, 'one photo in the hero');
         $img = $imgs->item(0);
-        assert_same('The front of the hospital', $img->getAttribute('alt'), 'the uploaded home photo wins over the About photo');
+        assert_same('The front of the hospital', $img->getAttribute('alt'), 'the uploaded photo replaces the building');
+        assert_same(1, $x->query('//*[' . has_class('home-about__media') . ']//img[@alt="Our nurses at the counter"]')->length);
         assert_contains($img->getAttribute('srcset'), '_600.jpg 600w');
         assert_same('1200', $img->getAttribute('width'));
         assert_same('800', $img->getAttribute('height'));

@@ -25,6 +25,10 @@ function fc_front_route(string $root, string $uri): string|array|false|null
     if (str_contains($path, "\0") || str_contains($path, '\\') || str_contains($path, '%')) return null;
     if (!mb_check_encoding($path, 'UTF-8')) return null;
 
+    // the two addresses search engines ask for
+    if ($path === '/sitemap.xml') return $root . '/sitemap.php';
+    if ($path === '/robots.txt') return $root . '/robots.php';
+
     $segments = explode('/', substr($path, 1));
     $dirOnly = end($segments) === '';
     if ($dirOnly) array_pop($segments);

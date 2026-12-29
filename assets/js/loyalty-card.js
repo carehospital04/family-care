@@ -1,5 +1,5 @@
 // Admin → Loyalty card: draws the patient's card number and name on the two card pictures, at print size (508 dpi),
-// and saves each side as a photo for the card printer. What the page shows is exactly what is printed.
+// and prints them, each side on a page of the card's own size. What the page shows is exactly what is printed.
 (() => {
   const root = document.getElementById('loyalty-card');
   if (!root) return;
@@ -53,31 +53,15 @@
     buttons.forEach((b) => { b.disabled = false; });
   };
 
-  const save = async (canvas) => {
-    const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.96));
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    // write the real size (508 dots per inch = 85.6 mm wide) into the file, so no program scales it
-    if (bytes[6] === 0x4a && bytes[7] === 0x46) bytes.set([1, 1, 0xfc, 1, 0xfc], 13);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
-    a.download = `${no.replace(/\s+/g, '')}-${canvas.dataset.side}.jpg`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    status.textContent = `Saved ${a.download}.`;
-  };
-
-  root.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => save(root.querySelector(`canvas[data-side=${b.dataset.save}]`))));
-
-  // One side is a page of exactly the card's size with nothing else on it; both sides are a test on plain paper
+  // Each side is a page of exactly the card's size with nothing else on it; the test puts both on one sheet of paper
   const paper = document.createElement('style');
   const sheet = document.createElement('div');
   sheet.id = 'lc-print';
   document.head.append(paper);
   document.body.append(sheet);
-  const print = async (sides) => {
-    paper.textContent = sides.length === 1 ? '@page { size: 85.6mm 54mm; margin: 0; }' : '@page { margin: 12mm; }';
+  const print = async (sides, onPaper) => {
+    paper.textContent = onPaper ? '@page { margin: 12mm; }' : '@page { size: 85.6mm 54mm; margin: 0; }';
+    sheet.className = onPaper ? '' : 'is-card';
     sheet.replaceChildren(...sides.map((side) => {
       const img = new Image();
       img.alt = '';
@@ -87,6 +71,6 @@
     await Promise.all([...sheet.children].map((img) => img.decode()));
     window.print();
   };
-  document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => print(b.dataset.print.split(' '))));
+  document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => print(b.dataset.print.split(' '), 'paper' in b.dataset)));
   draw().catch(() => { status.textContent = 'The card pictures did not load. Check the connection and open this page again.'; });
 })();

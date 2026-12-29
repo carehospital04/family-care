@@ -147,6 +147,9 @@ files, `..`). `.vercelignore` keeps tests, tools, documents and local data out o
    the two points below.
 3. Deploy, then Settings → Domains → add `carehospitalkelaniya.com` (and `www.`) and set the DNS records Vercel shows.
 4. Vercel's free Hobby plan is for non-commercial use only: a hospital website needs the **Pro** plan.
+5. A merge into the default branch deploys by itself only while the project is connected to this repository's current address
+   (Settings → Git). After the repository moves to another GitHub account, disconnect and connect it again there: the site stays
+   up, but until then merges do not deploy.
 
 What is different on Vercel (the disk there is read-only and every request may run on a fresh instance):
 

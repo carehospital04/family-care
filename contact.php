@@ -10,6 +10,7 @@ $emergency = setting('emergency_phone');
 $type = ($_POST['type'] ?? 'contact') === 'feedback' ? 'feedback' : 'contact';
 
 $pageTitle = t('contact.title');
+$pageDesc = t_phone('contact.lead', setting('phone'));
 $active = 'contact';
 require __DIR__ . '/includes/header.php';
 ?>

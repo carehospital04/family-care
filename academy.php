@@ -20,6 +20,7 @@ $email = setting('academy_email') ?: setting('email');
 $short = setting('academy_short');
 
 $pageTitle = setting('academy_name') . ' (' . $short . ')';
+$pageDesc = setting('academy_intro');
 $active = 'academy';
 require __DIR__ . '/includes/header.php';
 ?>

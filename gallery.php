@@ -4,6 +4,7 @@ require __DIR__ . '/includes/functions.php';
 
 $items = media_items();
 $pageTitle = t('media.title');
+$pageDesc = t('media.lead');
 $active = 'gallery';
 require __DIR__ . '/includes/header.php';
 ?>

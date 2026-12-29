@@ -11,6 +11,7 @@ if (!$v['ref'] && $job) $v['ref'] = (string)$job['id'];
 $intro = get_page('careers');
 
 $pageTitle = t('nav.careers');
+$pageDesc = ($intro['summary'] ?? '') ?: t('careers.lead');
 $active = 'careers';
 require __DIR__ . '/includes/header.php';
 ?>

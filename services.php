@@ -10,6 +10,7 @@ $general = services();
 $phone = setting('phone');
 
 $pageTitle = t('services.title');
+$pageDesc = t('services.lead', ['town' => setting('hospital_town')]);
 $active = 'services';
 require __DIR__ . '/includes/header.php';
 ?>

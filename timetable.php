@@ -35,6 +35,7 @@ $sub = fn(array $r): string => implode(', ', array_filter([
 $tab = fn(?int $id): string => base_url('timetable.php') . ($id ? '?specialty=' . $id : '');
 
 $pageTitle = t('tt.page_title');
+$pageDesc = t('tt.lead');
 $active = 'timetable';
 require __DIR__ . '/includes/header.php';
 ?>

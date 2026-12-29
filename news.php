@@ -3,6 +3,7 @@ require __DIR__ . '/includes/functions.php';
 
 $list = posts();
 $pageTitle = t('news.title');
+$pageDesc = t('news.lead', ['hospital' => setting('hospital_name')]);
 $active = 'news';
 require __DIR__ . '/includes/header.php';
 ?>

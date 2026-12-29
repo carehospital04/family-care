@@ -48,6 +48,24 @@ $pages = [
     "post.php?id=$firstPost", "post.php?id=$videoId", 'page.php?slug=' . rows('SELECT slug FROM pages WHERE published = 1 AND slug != ? ORDER BY sort_order LIMIT 1', ['careers'])[0]['slug'],
 ];
 
+test('every page has its own description for Google, in both languages', function () use ($base, $videoId) {
+    $doc = (int)rows('SELECT id FROM doctors WHERE active = 1 ORDER BY id LIMIT 1')[0]['id'];
+    $pages = ['index.php', 'doctors.php', 'timetable.php', 'opd.php', 'services.php', 'academy.php', 'health-checks.php', 'contact.php', 'news.php', 'gallery.php',
+        'careers.php', 'account.php', 'check.php', 'reports.php', 'page.php?slug=about', "post.php?id=$videoId", "doctor.php?id=$doc"];
+    foreach (['en', 'si'] as $lang) {
+        $seen = [];
+        foreach ($pages as $p) {
+            $html = (new Client($base))->get($p . (str_contains($p, '?') ? '&' : '?') . "lang=$lang")->body;
+            $x = xp($html);
+            $d = $x->evaluate('string(//meta[@name="description"]/@content)');
+            assert_true(mb_strlen($d) >= 10 && mb_strlen($d) <= 200 && !str_contains($d, '{'), "$lang $p: $d");
+            assert_same($d, $x->evaluate('string(//meta[@property="og:description"]/@content)'), $p);
+            assert_true(!isset($seen[$d]), "$lang $p has the same description as " . ($seen[$d] ?? ''));
+            $seen[$d] = $p;
+        }
+    }
+});
+
 test('every page returns 200 in English and Sinhala, with no missing translation and no old stylesheet', function () use ($base, $pages) {
     foreach (['en', 'si'] as $lang) {
         foreach ($pages as $p) {

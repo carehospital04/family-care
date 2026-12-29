@@ -17,7 +17,9 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # A newer merge replaces the run before it. The daily rebuild waits instead: it does not update the live website, so
+  # cancelling a merge's run for it would leave that merge off the live site.
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   # The quality gate: the PHP tests, the page sweep, and the browser sweeps (axe-core included, so the accessibility
@@ -192,6 +194,7 @@ jobs:
           VERCEL_TEAM_ID: team_PA6rbPISWEffrEWnfy0T2JkV
           VERCEL_PROJECT_ID: prj_RKFgScfCFTxt2XSJpSm1cMUAyrX9
           VERCEL_PROJECT_NAME: care-hospital-kelaniya
+          LIVE_DOMAIN: carehospitalkelaniya.com
           REPO_ID: ${{ github.repository_id }}
           REF: ${{ github.ref_name }}
           SHA: ${{ github.sha }}

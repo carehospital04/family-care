@@ -11,6 +11,12 @@ function make_loyalty_customer(int $patientId): void
     db()->prepare('UPDATE patients SET loyalty = 1 WHERE id = ?')->execute([$patientId]);
 }
 
+/** The form showed this loyalty customer's discount and staff unticked it: this one bill goes without */
+function loyalty_unticked(array $in): bool
+{
+    return !empty($in['loyalty_shown']) && empty($in['loyalty']);
+}
+
 /** FCH00001 → "FCH 00001" */
 function loyalty_no_text(string $no): string
 {

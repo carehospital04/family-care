@@ -59,7 +59,7 @@
   sheet.id = 'lc-print';
   document.head.append(paper);
   document.body.append(sheet);
-  const print = async (sides, onPaper) => {
+  const lay = async (sides, onPaper) => {
     paper.textContent = onPaper ? '@page { margin: 12mm; }' : '@page { size: 85.6mm 54mm; margin: 0; }';
     sheet.className = onPaper ? '' : 'is-card';
     sheet.replaceChildren(...sides.map((side) => {
@@ -69,8 +69,12 @@
       return img;
     }));
     await Promise.all([...sheet.children].map((img) => img.decode()));
+  };
+  const print = async (sides, onPaper) => {
+    await lay(sides, onPaper);
     window.print();
   };
   document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => print(b.dataset.print.split(' '), 'paper' in b.dataset)));
-  draw().catch(() => { status.textContent = 'The card pictures did not load. Check the connection and open this page again.'; });
+  // Ctrl+P, without a button: both sides on one sheet of paper
+  draw().then(() => lay(['front', 'back'], true)).catch(() => { status.textContent = 'The card pictures did not load. Check the connection and open this page again.'; });
 })();

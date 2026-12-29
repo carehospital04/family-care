@@ -37,6 +37,7 @@ $dcSpecs = array_column(specialties(), null, 'id');
 $dcToday = doctors_available_today($now);
 
 $pageTitle = $isOpd ? t('opd.crumb') : $specName;
+$pageDesc = trim((string)$spec['description']) ?: t('dept.meta', ['specialty' => $title, 'hospital' => setting('hospital_name') . ', ' . setting('hospital_town')]);
 $active = $isOpd ? 'opd' : 'services';
 require __DIR__ . '/includes/header.php';
 ?>

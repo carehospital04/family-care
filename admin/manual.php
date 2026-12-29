@@ -103,7 +103,7 @@ admin_header('User manual', 'manual');
   <ol>
     <li>On the patient, under <strong>Book an appointment</strong>, choose the date and press <strong>Show sessions</strong>.</li>
     <li>Pick the doctor and session, fill in or check the name, mobile number, age and gender, and add a note if needed. A new patient is registered from these details.</li>
-    <li>Under <strong>Payment</strong>, choose <em>Not paid yet</em>, <em>Paid in full · Cash</em> or <em>Paid in full · Online / bank transfer</em>. A loyalty customer's discount is taken off by itself. For anyone else, tick <em>Make them a loyalty customer</em> only if they should be one.</li>
+    <li>Under <strong>Payment</strong>, choose <em>Not paid yet</em>, <em>Paid in full · Cash</em> or <em>Paid in full · Online / bank transfer</em>. A loyalty customer's discount is ticked already; untick it to leave this one bill without it. For anyone else, tick <em>Make them a loyalty customer</em> only if they should be one.</li>
     <li>Press <strong>Book and make invoice</strong>. The patient gets the next number, the channelling invoice is made and opens, marked Paid or Unpaid. A bill not paid yet is paid later on the same invoice (Record payment).</li>
     <li>Print the invoice and the <strong>doctor's slip</strong> (A5). The slip has the patient, age, doctor, date and number, with space for the doctor to write the medicine.</li>
   </ol>

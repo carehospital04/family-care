@@ -345,13 +345,39 @@ test('once a loyalty customer, every later bill has 10% off by itself: desk, New
     assert_same(1, (int)patient_by_phone($phone)['loyalty'], 'still a loyalty customer');
 });
 
+test('reception can untick the discount on one bill; paid in full is then the whole price, and the next bill has it again', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    [$sch, $date] = open_session();
+    $p = find_or_create_patient(['name' => 'One Bill', 'phone' => '0764443001']);
+    make_loyalty_customer((int)$p['id']);
+    $csrf = $desk->get('admin/reception.php?q=0764443001&date=' . $date)->csrf();
+    $book = function (array $extra) use ($desk, $csrf, $sch, $date): array {
+        $r = $desk->post('admin/reception.php', ['csrf' => $csrf, 'action' => 'book', 'schedule' => $sch, 'date' => $date, 'patient_name' => 'One Bill',
+            'phone' => '0764443001', 'doctor_fee' => '2000', 'payment' => 'cash', 'loyalty_shown' => '1'] + $extra);
+        preg_match('/id=(\d+)/', (string)$r->location, $m);
+        return get_invoice((int)$m[1]);
+    };
+    $inv = $book([]);
+    assert_same([0, 'paid'], [(int)$inv['discount_pct'], $inv['status']]);
+    assert_same((float)$inv['subtotal'], (float)$inv['paid']);
+    $inv = $book(['loyalty' => '1']);
+    assert_same([10, 'paid'], [(int)$inv['discount_pct'], $inv['status']]);
+    $test = (int)one('SELECT id FROM lab_tests WHERE active = 1 AND price > 0 ORDER BY id LIMIT 1');
+    foreach ([0 => [], 10 => ['loyalty' => '1']] as $pct => $extra) {
+        $r = $desk->post('admin/patient.php', ['csrf' => $csrf, 'id' => $p['id'], 'action' => 'lab', 'tests' => [$test], 'loyalty_shown' => '1'] + $extra);
+        preg_match('/id=(\d+)/', (string)$r->location, $m);
+        assert_same($pct, (int)get_invoice((int)$m[1])['discount_pct'], 'lab');
+    }
+    assert_same(1, (int)patient_by_phone('0764443001')['loyalty'], 'still a loyalty customer');
+});
+
 test('a loyalty customer is booked with the discount taken off, then paid; a discount after full payment is refused', function () use ($base) {
     $desk = signed_in($base, 'reception');
     [$sch, $date] = open_session();
     $pt = find_or_create_patient(['name' => 'Loyal Walk In', 'phone' => '0764440009', 'age' => '50', 'gender' => 'male', 'nic' => '']);
     db()->prepare('UPDATE patients SET loyalty = 1 WHERE id = ?')->execute([$pt['id']]);
     $page = $desk->get('admin/reception.php?q=0764440009&date=' . $date);
-    assert_contains($page->body, '10% is taken off this bill');
+    assert_contains($page->body, '<input type="checkbox" name="loyalty" value="1" checked>');
     $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
         'patient_name' => 'Loyal Walk In', 'phone' => '0764440009', 'payment' => 'online']);
     preg_match('/id=(\d+)/', (string)$r->location, $m);

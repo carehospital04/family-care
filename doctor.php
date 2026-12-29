@@ -63,6 +63,7 @@ $address = trim(setting('address'));
 $directions = $address !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($address) : web_url(setting('map_url'));
 
 $pageTitle = $doc['name'];
+$pageDesc = t($walkin ? 'doctor.meta_walkin' : 'doctor.meta', ['doctor' => $doc['name'] . ($specName !== '' ? ', ' . $specName : ''), 'hospital' => setting('hospital_name') . ', ' . setting('hospital_town')]);
 $active = 'doctors';
 require __DIR__ . '/includes/header.php';
 ?>

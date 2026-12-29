@@ -10,6 +10,7 @@ if (!$page) {
 }
 $banner = photo_img($page['image'], 'site', '', '100vw', eager: true); // decorative: the heading says what the page is about
 $pageTitle = $page['title'];
+$pageDesc = (string)$page['summary'] ?: (string)$page['body'];
 $active = 'page-' . $page['slug'];
 require __DIR__ . '/includes/header.php';
 ?>

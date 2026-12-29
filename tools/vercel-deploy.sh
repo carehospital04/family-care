@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts one commit of the default branch live on Vercel and waits until it is ready. Run by .github/workflows/preview.yml after
 # the checks. Vercel's own "deploy on merge" stopped when the repository moved to another GitHub account.
-# Needs VERCEL_TOKEN (secret), VERCEL_TEAM_ID, VERCEL_PROJECT_ID, VERCEL_PROJECT_NAME, REPO_ID, REF, SHA. The token is never printed.
+# Needs VERCEL_TOKEN (secret), VERCEL_TEAM_ID, VERCEL_PROJECT_ID, VERCEL_PROJECT_NAME, LIVE_DOMAIN, REPO_ID, REF, SHA. The token is never printed.
 set -euo pipefail
 api="${VERCEL_API:-https://api.vercel.com}"
 wait="${POLL_SECONDS:-5}"
@@ -32,14 +32,29 @@ else
   echo "Deploying $SHA: $id"
 fi
 
+ready=
 for _ in $(seq 1 60); do
   now=$(call GET "/v13/deployments/$id?teamId=$VERCEL_TEAM_ID")
   state=$(jq -r '.readyState' <<<"$now")
   case "$state" in
-    READY) echo "Live."; exit 0 ;;
+    READY) ready=1; break ;;
     ERROR | CANCELED | BLOCKED) echo "::error::Vercel deployment $id ended as $state"; exit 1 ;;
   esac
   sleep "$wait"
 done
-echo "::error::Vercel deployment $id was not ready in time"
+if [ -z "$ready" ]; then
+  echo "::error::Vercel deployment $id was not ready in time"
+  exit 1
+fi
+
+# Built is not yet live: visitors get it only once the website's address points to it (after a rollback in Vercel it may not)
+for _ in $(seq 1 12); do
+  now=$(call GET "/v4/aliases/$LIVE_DOMAIN?teamId=$VERCEL_TEAM_ID&projectId=$VERCEL_PROJECT_ID")
+  if [ "$(jq -r '.deploymentId // empty' <<<"$now")" = "$id" ]; then
+    echo "Live on https://$LIVE_DOMAIN."
+    exit 0
+  fi
+  sleep "$wait"
+done
+echo "::error::Vercel built $id, but https://$LIVE_DOMAIN still shows another version. If the site was rolled back, open this deployment in Vercel and press Promote"
 exit 1

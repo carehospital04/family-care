@@ -13,6 +13,7 @@ $photo = photo_img($post['image'], 'site', '', '(min-width: 48rem) 720px, 100vw'
 $yt = youtube_id($post['youtube_url']);
 $more = array_values(array_filter(posts(4), fn($p) => (int)$p['id'] !== (int)$post['id']));
 $pageTitle = $post['title'];
+$pageDesc = (string)$post['summary'] ?: (string)$post['body'];
 $active = 'news';
 require __DIR__ . '/includes/header.php';
 ?>

@@ -18,6 +18,7 @@ if (is_post()) {
         unset($errors['notes']);
         if ($errors) { flash('error', implode(' ', $errors)); redirect('reception.php?q=' . urlencode((string)($_POST['phone'] ?? ''))); }
         $pt = find_or_create_patient($p);
+        if (!empty($_POST['make_loyalty'])) make_loyalty_customer((int)$pt['id']);
         flash('success', $pt['name'] . ' is registered (' . $pt['patient_no'] . ').');
         redirect('patient.php?id=' . (int)$pt['id']);
     }
@@ -145,6 +146,7 @@ admin_header('Reception', 'reception');
     <label>Age <input name="age" type="number" min="0" max="120"></label>
     <label>Gender <select name="gender"><option value="">–</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
     <label>NIC <input name="nic"></label>
+    <label class="check span-2"><input type="checkbox" name="make_loyalty" value="1"> Make them a loyalty customer (loyalty card, and <?= (int)setting('loyalty_pct', '10') ?>% off their bills)</label>
     <div><button class="btn btn--navy" type="submit">Register patient</button></div>
   </form>
   </details>

@@ -2,8 +2,9 @@
 /**
  * The front desk: patients, invoices (channelling and lab tests, always kept apart), payments and the loyalty discount.
  *
- * - A patient is registered once, by mobile number. From then on they are a loyalty customer: reception can tick the
- *   loyalty discount (setting loyalty_pct, 10%) on any invoice, and the totals update.
+ * - A patient is registered once, by mobile number. Reception decides who is a loyalty customer (a tick when booking or
+ *   registering, or on the profile). For them reception can tick the loyalty discount (setting loyalty_pct, 10%) on any
+ *   invoice, and the totals update.
  * - Every appointment gets a channelling invoice. Online channelling is one price (setting online_channel_price,
  *   Rs. 5,000) that covers the consultation and the medicine; a desk booking is the doctor's fee plus the hospital charge.
  *   It is paid at reception, in cash or online.
@@ -30,7 +31,8 @@ function patient_by_phone(string $phone): ?array
 
 /**
  * The patient with this mobile number, registered now if new. Details already on file are kept; empty ones are filled in.
- * $p: name, phone, age, gender, nic (validate_patient() output).
+ * $p: name, phone, age, gender, nic (validate_patient() output). A new patient is not a loyalty customer until staff
+ * say so (make_loyalty_customer()).
  */
 function find_or_create_patient(array $p): array
 {
@@ -49,7 +51,7 @@ function find_or_create_patient(array $p): array
         }
         return $row;
     }
-    $pdo->prepare('INSERT INTO patients (patient_no, name, phone, age, gender, nic, birthday, loyalty, created_at) VALUES (?,?,?,?,?,?,?,1,?)')->execute([
+    $pdo->prepare('INSERT INTO patients (patient_no, name, phone, age, gender, nic, birthday, loyalty, created_at) VALUES (?,?,?,?,?,?,?,0,?)')->execute([
         'TMP' . bin2hex(random_bytes(4)), trim((string)$p['name']), $phone,
         ($p['age'] ?? '') !== '' ? (int)$p['age'] : null, ($p['gender'] ?? '') ?: null, ($p['nic'] ?? '') ?: null, nic_birthday($p['nic'] ?? ''), date('Y-m-d H:i:s'),
     ]);
@@ -514,7 +516,8 @@ function extra_session(int $doctorId, string $date, string $start): array|string
 /**
  * Book at the front desk, from the Reception and New patient forms: registers a new patient by mobile number, books
  * the session (or an extra session: schedule "new:<doctor id>" with extra_time), makes the channelling invoice, adds
- * the loyalty discount when ticked and records the payment when paid now.
+ * the loyalty discount when ticked and records the payment when paid now. make_loyalty: reception makes this patient a
+ * loyalty customer, with the discount on this bill.
  * @return array{ok: bool, error?: string, message?: string, invoice?: ?array, appointment?: array}
  */
 function desk_book(array $in, int $adminId): array
@@ -554,7 +557,11 @@ function desk_book(array $in, int $adminId): array
         $inv = get_invoice((int)$inv['id']);
         $msg .= ' Doctor fee ' . money($fee) . '.';
     }
-    if ($inv && !empty($in['loyalty'])) {
+    if (!empty($in['make_loyalty']) && !empty($appt['patient_id'])) {
+        make_loyalty_customer((int)$appt['patient_id']);
+        $msg .= ' Now a loyalty customer: press Loyalty card to print the card.';
+    }
+    if ($inv && (!empty($in['loyalty']) || !empty($in['make_loyalty']))) {
         $added = set_invoice_loyalty((int)$inv['id'], true);
         $inv = get_invoice((int)$inv['id']);
         $msg .= $added ? ' Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added.' : ' No loyalty discount: this patient is not a loyalty customer.';

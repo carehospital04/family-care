@@ -1,9 +1,15 @@
 <?php
 /**
- * Loyalty customers. A registered patient is a loyalty customer unless staff untick it on their profile. Each one has
+ * Loyalty customers. Reception chooses them: a tick when booking or registering, or on the patient's profile. Each one has
  * a card number of their own, FCH 00001, FCH 00002 and so on, given the first time their card is opened; it stays the
  * same if the patient number is changed. Typing it on Reception brings the patient up.
  */
+
+/** Reception made this patient a loyalty customer: they get the discount and a card */
+function make_loyalty_customer(int $patientId): void
+{
+    db()->prepare('UPDATE patients SET loyalty = 1 WHERE id = ?')->execute([$patientId]);
+}
 
 /** FCH00001 → "FCH 00001" */
 function loyalty_no_text(string $no): string

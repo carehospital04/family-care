@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Pins the schema version (DB_SCHEMA_VERSION, now 27): fresh databases have it, and an older database keeps its data when upgraded.
+// Pins the schema version (DB_SCHEMA_VERSION, now 28): fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
@@ -285,4 +285,20 @@ test('v25 moves the old CH numbers into the 027941 order, oldest first; typed nu
     assert_same('25', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
     // A new patient follows on
     assert_same(sprintf('%06d', $next + 4), find_or_create_patient(['name' => 'After Move', 'phone' => '0779998881'])['patient_no']);
+});
+
+test('v28 takes "loyalty customer" out of the welcome message, keeps one the hospital wrote, and leaves patients alone', function () {
+    $pdo = db();
+    $msg = fn() => (string)$pdo->query("SELECT message FROM greetings WHERE kind = 'welcome'")->fetchColumn();
+    assert_not_contains($msg(), 'loyalty', 'a fresh database');
+    $set = $pdo->prepare("UPDATE greetings SET message = ? WHERE kind = 'welcome'");
+    $set->execute(['Dear {name}, welcome to {hospital}. You are now registered with us as a loyalty customer. Thank you for trusting us with your care.']);
+    $loyal = $pdo->query('SELECT COUNT(*) FROM patients WHERE loyalty = 1')->fetchColumn();
+    db_migrate_v28($pdo);
+    assert_contains($msg(), 'You are now registered with us. Thank you');
+    $set->execute(['Our own loyalty words']);
+    db_migrate_v28($pdo);
+    assert_same('Our own loyalty words', $msg());
+    assert_same($loyal, $pdo->query('SELECT COUNT(*) FROM patients WHERE loyalty = 1')->fetchColumn());
+    assert_same((string)DB_SCHEMA_VERSION, $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
 });

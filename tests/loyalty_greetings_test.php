@@ -42,6 +42,7 @@ function lg_login(string $base, array $cred): Client
 function lg_patient(string $phone, string $name = 'Greeting Patient', string $nic = ''): array
 {
     $p = find_or_create_patient(['name' => $name, 'phone' => $phone, 'nic' => $nic]);
+    make_loyalty_customer((int)$p['id']);
     db()->prepare("UPDATE patients SET created_at = '2020-01-01 10:00:00' WHERE id = ?")->execute([$p['id']]);
     return get_patient((int)$p['id']);
 }

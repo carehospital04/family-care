@@ -147,9 +147,11 @@ files, `..`). `.vercelignore` keeps tests, tools, documents and local data out o
    the two points below.
 3. Deploy, then Settings → Domains → add `carehospitalkelaniya.com` (and `www.`) and set the DNS records Vercel shows.
 4. Vercel's free Hobby plan is for non-commercial use only: a hospital website needs the **Pro** plan.
-5. A merge into the default branch deploys by itself only while the project is connected to this repository's current address
-   (Settings → Git). After the repository moves to another GitHub account, disconnect and connect it again there: the site stays
-   up, but until then merges do not deploy.
+5. A merge into the default branch goes live by itself: once every check has passed (about 20 minutes), the `vercel` job in
+   `.github/workflows/preview.yml` deploys it. One-time setup: create a token in Vercel (Account Settings → Tokens, scope: the
+   team that owns the project) and save it in GitHub as the repository secret `VERCEL_TOKEN` (Settings → Secrets and variables →
+   Actions). When the token expires, make a new one. Without it nothing is deployed and the job shows a warning. (Vercel's own
+   Git connection stopped deploying when the repository moved to another GitHub account.)
 
 What is different on Vercel (the disk there is read-only and every request may run on a fresh instance):
 

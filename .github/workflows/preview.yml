@@ -169,3 +169,30 @@ jobs:
         run: |
           php tools/build-preview.php _site
           npx --yes wrangler@4 pages deploy _site --project-name=fcare-hospital --branch=main
+
+  # The live website (https://carehospitalkelaniya.com), once every check has passed. Not on the daily rebuild.
+  # Needs the repository secret VERCEL_TOKEN (Vercel → Account Settings → Tokens); without it this job does nothing.
+  # See README, "Hosting on Vercel".
+  vercel:
+    if: github.event_name != 'schedule' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: [checks, checks-postgres, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - name: Skip without a token
+        if: env.VERCEL_TOKEN == ''
+        run: echo "::warning::VERCEL_TOKEN is not set, so the live website was not updated"
+      - uses: actions/checkout@v4
+        if: env.VERCEL_TOKEN != ''
+      - name: Deploy to Vercel
+        if: env.VERCEL_TOKEN != ''
+        env:
+          VERCEL_TEAM_ID: team_PA6rbPISWEffrEWnfy0T2JkV
+          VERCEL_PROJECT_ID: prj_RKFgScfCFTxt2XSJpSm1cMUAyrX9
+          VERCEL_PROJECT_NAME: care-hospital-kelaniya
+          REPO_ID: ${{ github.repository_id }}
+          REF: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: tools/vercel-deploy.sh

@@ -141,6 +141,67 @@ test('a fourth code for one number within 15 minutes is refused', function () us
     assert_contains($r->body, 'Too many codes');
 });
 
+test('a new code can be asked for after a minute; it replaces the old one and counts towards the limit', function () use ($base, $log) {
+    $c = new Client($base);
+    $phone = '0778880011';
+    ask_code($c, 'Resend Silva', $phone);
+    $old = last_code($log);
+    $resend = fn() => $c->post('account.php', ['csrf' => $c->get('account.php')->csrf(), 'action' => 'resend']);
+    $page = $c->get('account.php')->body;
+    assert_contains($page, 'Send a new code');
+    assert_contains($page, 'assets/js/otp.js');
+    assert_contains($resend()->body, 'before asking for a new one');
+    assert_same($old, last_code($log), 'nothing sent inside the minute');
+    $later = fn() => db()->prepare('UPDATE otp_codes SET created_at = created_at - 61 WHERE phone = ?')->execute([$phone]);
+    $later();
+    assert_same(302, $resend()->code);
+    $new = last_code($log);
+    if ($new !== $old) assert_contains(enter_code($c, $old)->body, '4 tries left', 'the old code is dead');
+    $later();
+    assert_same(302, $resend()->code, 'the third code');
+    $third = last_code($log);
+    $later();
+    assert_contains($resend()->body, 'Too many codes');
+    assert_same(302, enter_code($c, $third)->code, 'the code already sent still signs in');
+    assert_contains($c->get('account.php')->body, 'Resend Silva', 'registered under the name typed first');
+});
+
+test('many guesses sent at the same moment get five tries between them', function () use ($base, $log) {
+    $c = new Client($base);
+    ask_code($c, 'Race Silva', '0778880022');
+    $try = db()->prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE phone = ? AND attempts < 5');
+    for ($i = 0; $i < 5; $i++) $try->execute(['0778880022']);
+    $r = enter_code($c, last_code($log));
+    assert_contains($r->body, 'tried too many times', 'even the right code is refused once the tries are used');
+});
+
+test('the SMS ends with the line phones read to fill the code in, for a real website name only', function () use ($base, $log) {
+    db()->exec('DELETE FROM login_attempts'); // the tests above used up this device's codes
+    foreach (['www.example.lk' => 'example.lk', '127.0.0.1' => null] as $host => $name) {
+        $phone = $name ? '0778880033' : '0778880034';
+        $jar = tempnam(sys_get_temp_dir(), 'fc-jar');
+        $ask = function (?array $post) use ($base, $host, $jar): string {
+            $ch = curl_init($base . 'account.php');
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $jar, CURLOPT_COOKIEFILE => $jar, CURLOPT_HTTPHEADER => ["Host: $host"]]
+                + ($post ? [CURLOPT_POSTFIELDS => http_build_query($post)] : []));
+            $body = (string)curl_exec($ch);
+            curl_close($ch);
+            return $body;
+        };
+        preg_match('/name="csrf" value="([^"]+)"/', $ask(null), $m);
+        $ask(['csrf' => $m[1], 'action' => 'send', 'name' => 'Bound Silva', 'phone' => $phone]);
+        @unlink($jar);
+        $lines = array_filter(explode("\n", (string)file_get_contents($log)));
+        parse_str((string)end($lines), $sms);
+        assert_same('94' . substr($phone, 1), $sms['to']);
+        $code = last_code($log);
+        if ($name) assert_true(str_ends_with($sms['message'], "\n\n@$name #$code"), $sms['message']);
+        else assert_not_contains($sms['message'], '@');
+        assert_true(strlen($sms['message']) <= 160, 'one SMS');
+        assert_same(0, (int)db()->query("SELECT COUNT(*) FROM sms_log WHERE message LIKE '%$code%'")->fetchColumn(), 'never in the log');
+    }
+});
+
 test('the profile shows the booking, the bill to pay, and keeps an unpaid lab report locked', function () use ($base, $log) {
     db()->exec('DELETE FROM login_attempts');
     $p = find_or_create_patient(['name' => 'Profile Patient', 'phone' => '0758889995']);

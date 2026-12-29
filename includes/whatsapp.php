@@ -47,7 +47,10 @@ function send_login_code(string $phone, string $code): array
         if ($ok) return ['ok' => true, 'via' => 'whatsapp', 'response' => ''];
     }
     if (setting('sms_provider', 'off') === 'off') return ['ok' => false, 'via' => 'none', 'response' => 'Neither WhatsApp nor SMS is set up'];
-    $r = send_sms($phone, "Your " . setting('hospital_name') . " sign-in code is $code. It expires in 5 minutes. Do not share it.", 'login_code');
+    // The last line ("@website #code") is the standard form phones read to offer the code on this website only
+    $host = preg_replace('/^www\\./', '', (string)parse_url(site_origin(), PHP_URL_HOST));
+    $bound = str_contains($host, '.') && !filter_var($host, FILTER_VALIDATE_IP) ? "\n\n@$host #$code" : '';
+    $r = send_sms($phone, "Your " . setting('hospital_name') . " sign-in code is $code. It expires in 5 minutes. Do not share it.$bound", 'login_code');
     // send_sms() logged the text with the code: blank it out of the log
     db()->prepare("UPDATE sms_log SET message = 'SMS sign-in code (not stored)' WHERE kind = 'login_code' AND message LIKE ?")->execute(['%code is ' . $code . '%']);
     return ['ok' => $r['ok'], 'via' => 'sms', 'response' => $r['response']];

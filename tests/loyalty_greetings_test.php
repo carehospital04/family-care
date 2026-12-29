@@ -65,7 +65,7 @@ test('the date of birth comes out of old and new NIC numbers, women included, an
 test('a loyalty card number is given once, survives a new patient number, and only loyalty customers have one', function () {
     $p = lg_patient('0771110002');
     $no = loyalty_no($p);
-    assert_true((bool)preg_match('/^FC\d{8}$/', (string)$no));
+    assert_true((bool)preg_match('/^FCH\d{5}$/', (string)$no));
     assert_same($no, loyalty_no($p), 'asking again with the old row gives the same number');
     set_patient_no((int)$p['id'], 'OPD77');
     assert_same((int)$p['id'], (int)patient_by_loyalty_no(strtolower(loyalty_no_text($no)))['id']);
@@ -76,6 +76,23 @@ test('a loyalty card number is given once, survives a new patient number, and on
     assert_same(1000.0, (float)get_invoice($inv)['total'], 'no discount without being a loyalty customer');
 });
 
+test('card numbers run FCH 00001, 00002 …, are found however they are typed, and are never given twice', function () {
+    db()->exec('UPDATE patients SET loyalty_no = NULL');
+    db()->exec("DELETE FROM settings WHERE skey = 'loyalty_last_no'");
+    $a = lg_patient('0771110011');
+    $b = lg_patient('0771110012');
+    $c = lg_patient('0771110013');
+    assert_same(['FCH00001', 'FCH00002'], [loyalty_no($a), loyalty_no($b)]);
+    assert_same('FCH 00001', loyalty_no_text('FCH00001'));
+    foreach (['FCH 00002', 'fch2', 'fch-00002', ' FCH  2 '] as $typed) assert_same((int)$b['id'], (int)patient_by_loyalty_no($typed)['id'], $typed);
+    foreach (['FCH', 'FCH 0', '00002', 'FC 2', 'C-261229-001'] as $other) assert_same(null, clean_loyalty_no($other), $other);
+    db()->prepare('DELETE FROM patients WHERE id = ?')->execute([$b['id']]);
+    assert_same('FCH00003', loyalty_no($c), 'the number on a deleted patient\'s printed card is not used again');
+    db()->prepare("UPDATE patients SET loyalty_no = 'FCH99999' WHERE id = ?")->execute([$c['id']]);
+    assert_same('FCH100000', loyalty_no(lg_patient('0771110014')));
+    assert_same('FCH100001', loyalty_no(lg_patient('0771110015')));
+});
+
 test('reception opens the card, finds the patient by its number, and a Staff account cannot open it', function () use ($base, $seed) {
     $p = lg_patient('0771110003', 'Card Holder');
     $main = lg_login($base, $seed['admin']);
@@ -83,7 +100,7 @@ test('reception opens the card, finds the patient by its number, and a Staff acc
     assert_same(200, $card->code);
     $no = get_patient((int)$p['id'])['loyalty_no'];
     assert_contains($card->body, loyalty_no_text($no));
-    assert_contains($card->body, 'class="barcode"');
+    assert_contains($card->body, 'data-name="Card Holder"');
     assert_contains($main->get("admin/reception.php?q=$no")->body, 'patient.php?id=' . $p['id']);
     assert_same(false, admin_can('card.php', 'staff'));
     assert_same(true, admin_can('card.php', 'reception'));

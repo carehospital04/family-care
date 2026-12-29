@@ -1210,7 +1210,7 @@ function db_migrate_v27(PDO $pdo): void
     }
     $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
     $st = $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)');
-    foreach (['greetings_on' => '0', 'admin_door' => '0', 'admin_door_key' => bin2hex(random_bytes(12))] as $k => $v) {
+    foreach (['greetings_on' => '0', 'loyalty_last_no' => '0', 'admin_door' => '0', 'admin_door_key' => bin2hex(random_bytes(12))] as $k => $v) {
         if (!in_array($k, $have, true)) $st->execute([$k, $v]);
     }
     $pdo->exec("UPDATE settings SET svalue = '27' WHERE skey = 'schema_version'");

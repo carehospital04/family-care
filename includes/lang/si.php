@@ -632,7 +632,6 @@ $s = [
     'account.loyalty' => 'පක්ෂපාතී සාමාජික',
     'account.card' => 'පක්ෂපාතී කාඩ්පත',
     'account.card_stats' => 'පැමිණීම්: {visits} · ඉතිරි කළ මුදල: {saved}',
-    'account.card_barcode' => 'ඔබේ කාඩ්පත් අංකයේ තීරු කේතය',
     'account.card_how' => '{pct}% වට්ටම ලබා ගැනීමට මෙය පිළිගැනීමේ කවුන්ටරයට පෙන්වන්න.',
     'account.greetings' => 'සුබපැතුම් පණිවිඩ',
     'account.birthday' => 'උපන් දිනය',

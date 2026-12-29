@@ -633,7 +633,6 @@ $s = [
     'account.loyalty' => 'Loyalty member',
     'account.card' => 'Loyalty card',
     'account.card_stats' => 'Visits: {visits} · Saved: {saved}',
-    'account.card_barcode' => 'Barcode of your card number',
     'account.card_how' => 'Show this at reception to get your {pct}% loyalty discount.',
     'account.greetings' => 'Greeting messages',
     'account.birthday' => 'Date of birth',

@@ -234,10 +234,12 @@ require __DIR__ . '/includes/header.php';
 
     <?php if ($cardNo = loyalty_no($me)): $ls = loyalty_stats((int)$me['id']); ?>
     <section class="loyalty-card" aria-labelledby="loyalty-title">
-      <div class="loyalty-card__top"><h2 id="loyalty-title"><?= e(t('account.card')) ?></h2><span><?= e(setting('hospital_name') . ' ' . setting('hospital_town')) ?></span></div>
-      <p class="loyalty-card__name"><?= e($me['name']) ?></p>
-      <p><?= e(t('account.card_stats', ['visits' => $ls['visits'], 'saved' => fmt_price($ls['saved'])])) ?></p>
-      <div class="loyalty-card__code"><?= code128_svg($cardNo, t('account.card_barcode')) ?><strong><?= e(loyalty_no_text($cardNo)) ?></strong></div>
+      <h2 id="loyalty-title"><?= e(t('account.card')) ?></h2>
+      <div class="loyalty-card__face">
+        <img src="<?= e(base_url('assets/img/loyalty/front-small.webp')) ?>" alt="" width="856" height="540" loading="lazy">
+        <strong><?= e(loyalty_no_text($cardNo)) ?></strong>
+      </div>
+      <p><strong><?= e($me['name']) ?></strong> · <?= e(t('account.card_stats', ['visits' => $ls['visits'], 'saved' => fmt_price($ls['saved'])])) ?></p>
       <p><?= e(t('account.card_how', ['pct' => (int)setting('loyalty_pct', '10')])) ?></p>
     </section>
     <?php endif; ?>

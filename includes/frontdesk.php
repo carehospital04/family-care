@@ -3,8 +3,8 @@
  * The front desk: patients, invoices (channelling and lab tests, always kept apart), payments and the loyalty discount.
  *
  * - A patient is registered once, by mobile number. Reception decides who is a loyalty customer (a tick when booking or
- *   registering, or on the profile). For them reception can tick the loyalty discount (setting loyalty_pct, 10%) on any
- *   invoice, and the totals update.
+ *   registering, or on the profile), and they stay one. Every invoice made for them after that, at the desk, online or for
+ *   the lab, has the loyalty discount (setting loyalty_pct, 10%) taken off; reception can take it off one invoice.
  * - Every appointment gets a channelling invoice. Online channelling is one price (setting online_channel_price,
  *   Rs. 5,000) that covers the consultation and the medicine; a desk booking is the doctor's fee plus the hospital charge.
  *   It is paid at reception, in cash or online.
@@ -152,13 +152,20 @@ function invoice_payments(int $invoiceId): array
     return $st->fetchAll();
 }
 
-/** Insert an invoice with its items and work out the totals. $items: [['description', 'price', 'qty'?, 'lab_test_id'?], ...] */
+/** The loyalty discount (setting loyalty_pct), 0 to 100 */
+function loyalty_pct(): int
+{
+    return max(0, min(100, (int)setting('loyalty_pct', '10')));
+}
+
+/** Insert an invoice with its items and work out the totals, a loyalty customer's discount included. $items: [['description', 'price', 'qty'?, 'lab_test_id'?], ...] */
 function create_invoice(string $kind, ?int $patientId, array $items, array $extra = []): int
 {
     $pdo = db();
-    $pdo->prepare('INSERT INTO invoices (invoice_no, kind, patient_id, appointment_id, doctor_id, created_by, note, created_at) VALUES (?,?,?,?,?,?,?,?)')->execute([
+    $pdo->prepare('INSERT INTO invoices (invoice_no, kind, patient_id, appointment_id, doctor_id, created_by, note, created_at, discount_pct) VALUES (?,?,?,?,?,?,?,?,?)')->execute([
         next_invoice_no($kind), $kind, $patientId, $extra['appointment_id'] ?? null, $extra['doctor_id'] ?? null,
         $extra['created_by'] ?? null, $extra['note'] ?? null, date('Y-m-d H:i:s'),
+        $patientId && (int)(get_patient($patientId)['loyalty'] ?? 0) ? loyalty_pct() : 0,
     ]);
     $id = (int)$pdo->lastInsertId();
     $st = $pdo->prepare('INSERT INTO invoice_items (invoice_id, lab_test_id, description, qty, price) VALUES (?,?,?,?,?)');
@@ -191,7 +198,7 @@ function invoice_recalc(int $id): void
 function set_invoice_loyalty(int $id, bool $on): bool
 {
     if ($on && !(int)(get_invoice($id)['loyalty'] ?? 0)) return false;
-    $pct = $on ? max(0, min(100, (int)setting('loyalty_pct', '10'))) : 0;
+    $pct = $on ? loyalty_pct() : 0;
     db()->prepare('UPDATE invoices SET discount_pct = ? WHERE id = ?')->execute([$pct, $id]);
     invoice_recalc($id);
     return true;
@@ -516,8 +523,8 @@ function extra_session(int $doctorId, string $date, string $start): array|string
 /**
  * Book at the front desk, from the Reception and New patient forms: registers a new patient by mobile number, books
  * the session (or an extra session: schedule "new:<doctor id>" with extra_time), makes the channelling invoice, adds
- * the loyalty discount when ticked and records the payment when paid now. make_loyalty: reception makes this patient a
- * loyalty customer, with the discount on this bill.
+ * a loyalty customer's discount and records the payment when paid now. make_loyalty: reception makes this patient a
+ * loyalty customer, with the discount on this bill too.
  * @return array{ok: bool, error?: string, message?: string, invoice?: ?array, appointment?: array}
  */
 function desk_book(array $in, int $adminId): array
@@ -559,13 +566,13 @@ function desk_book(array $in, int $adminId): array
     }
     if (!empty($in['make_loyalty']) && !empty($appt['patient_id'])) {
         make_loyalty_customer((int)$appt['patient_id']);
+        if ($inv) {
+            set_invoice_loyalty((int)$inv['id'], true);
+            $inv = get_invoice((int)$inv['id']);
+        }
         $msg .= ' Now a loyalty customer: press Loyalty card to print the card.';
     }
-    if ($inv && (!empty($in['loyalty']) || !empty($in['make_loyalty']))) {
-        $added = set_invoice_loyalty((int)$inv['id'], true);
-        $inv = get_invoice((int)$inv['id']);
-        $msg .= $added ? ' Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added.' : ' No loyalty discount: this patient is not a loyalty customer.';
-    }
+    if ($inv && (int)$inv['discount_pct'] > 0) $msg .= ' Loyalty discount (' . (int)$inv['discount_pct'] . '%) taken off.';
     // Paid at the counter now: the whole invoice, cash or online. "Not paid yet" leaves it unpaid (pay later on the invoice).
     $pay = (string)($in['payment'] ?? '');
     if ($inv && isset(PAY_METHODS[$pay])) {

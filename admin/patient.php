@@ -38,7 +38,6 @@ if (is_post()) {
         $res = create_lab_invoice($id, (array)($_POST['tests'] ?? []), (int)($_POST['doctor_id'] ?? 0) ?: null, (int)$me['id']);
         if (is_string($res)) flash('error', $res);
         else {
-            if (!empty($_POST['loyalty'])) set_invoice_loyalty($res, true); // only a loyalty customer gets it
             flash('success', 'Lab invoice made, separate from the channelling invoice. Print it with "Print lab invoice" and take the payment before the slip goes to the lab.');
             redirect('invoice.php?id=' . $res);
         }
@@ -80,7 +79,7 @@ admin_header($p['name'], 'reception');
     <label>NIC <input name="nic" value="<?= e((string)$p['nic']) ?>"></label>
     <label>Date of birth <input name="birthday" type="date" min="1900-01-01" max="<?= e(date('Y-m-d')) ?>" value="<?= e((string)$p['birthday']) ?>"><small class="muted">Filled in from a new NIC when left empty</small></label>
     <label class="check span-2"><input type="checkbox" name="greet" value="1"<?= $p['greet'] ? ' checked' : '' ?>> Send greeting messages (birthday, New Year)</label>
-    <label class="check span-2"><input type="checkbox" name="loyalty" value="1"<?= $p['loyalty'] ? ' checked' : '' ?>> Loyalty customer (can get the <?= (int)setting('loyalty_pct', '10') ?>% discount)</label>
+    <label class="check span-2"><input type="checkbox" name="loyalty" value="1"<?= $p['loyalty'] ? ' checked' : '' ?>> Loyalty customer (<?= loyalty_pct() ?>% off every new bill)</label>
     <div><button class="btn btn--navy" type="submit">Save details</button></div>
   </form>
   <p class="muted">Registered <?= e(date('d M Y', strtotime($p['created_at']))) ?><?= $p['last_login_at'] ? ' · last signed in online ' . e(time_ago($p['last_login_at'])) : '' ?>.<?php if ($p['loyalty']): $ls = loyalty_stats($id); ?> <?= $ls['visits'] ?> <?= $ls['visits'] === 1 ? 'visit' : 'visits' ?>, <?= e(money($ls['saved'])) ?> saved with the loyalty discount.<?php endif; ?></p>
@@ -101,7 +100,7 @@ admin_header($p['name'], 'reception');
       <label class="span-2">Doctor who asked for them
         <select name="doctor_id"><option value="">–</option><?php foreach ($doctors as $d): ?><option value="<?= (int)$d['id'] ?>"<?= (int)$lastDoctor === (int)$d['id'] ? ' selected' : '' ?>><?= e($d['name']) ?></option><?php endforeach; ?></select>
       </label>
-      <?php if ($p['loyalty']): ?><label class="check"><input type="checkbox" name="loyalty" value="1" checked> Loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)</label><?php endif; ?>
+      <?php if ($p['loyalty']): ?><p><span class="badge badge--completed">Loyalty customer</span> <?= loyalty_pct() ?>% is taken off this bill.</p><?php endif; ?>
       <div><button class="btn btn--red" type="submit">Make lab invoice</button></div>
     </div>
   </form>

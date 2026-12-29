@@ -48,8 +48,8 @@ function desk_book_form(string $page, string $bookDate, ?array $patient, string 
     <label>Gender <select name="gender"><option value="">–</option><?php foreach (['female' => 'Female', 'male' => 'Male', 'other' => 'Other'] as $k => $l): ?><option value="<?= $k ?>"<?= ($patient['gender'] ?? '') === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>
     <label>NIC <input name="nic" value="<?= e((string)($patient['nic'] ?? '')) ?>"></label>
     <label class="span-2">What is it about? <input name="notes" maxlength="500" placeholder="Fever, follow-up, scan…"></label>
-    <?php if ($patient && $patient['loyalty']): ?><label class="check span-2"><input type="checkbox" name="loyalty" value="1" checked> Loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)</label>
-    <?php else: ?><label class="check span-2"><input type="checkbox" name="make_loyalty" value="1"<?= !empty($patient['make_loyalty']) ? ' checked' : '' ?>> Make them a loyalty customer (loyalty card, and <?= (int)setting('loyalty_pct', '10') ?>% off this bill)</label><?php endif; ?>
+    <?php if ($patient && $patient['loyalty']): ?><p class="span-2"><span class="badge badge--completed">Loyalty customer</span> <?= loyalty_pct() ?>% is taken off this bill.</p>
+    <?php else: ?><label class="check span-2"><input type="checkbox" name="make_loyalty" value="1"<?= !empty($patient['make_loyalty']) ? ' checked' : '' ?>> Make them a loyalty customer (loyalty card, and <?= loyalty_pct() ?>% off this bill and every later one)</label><?php endif; ?>
     <fieldset class="pay-choice"><legend>Payment</legend>
       <label class="check"><input type="radio" name="payment" value="" checked> Not paid yet</label>
       <?php foreach (PAY_METHODS as $k => $l): ?><label class="check"><input type="radio" name="payment" value="<?= e($k) ?>"> Paid in full · <?= e($l) ?></label><?php endforeach; ?>

@@ -73,12 +73,13 @@ test('a patient is found or created by phone, once, and keeps one number from 02
 
 test('the loyalty tick takes 10% off and updates the total; payments set part paid, then paid', function () {
     $p = find_or_create_patient(['name' => 'Loyal Patient', 'phone' => '0712223334']);
-    make_loyalty_customer((int)$p['id']);
     $id = create_invoice('channel', (int)$p['id'], [['description' => 'Doctor fee', 'price' => 2000], ['description' => 'Hospital charge', 'price' => 500]]);
     $inv = get_invoice($id);
     assert_same(2500.0, (float)$inv['total']);
     assert_same('unpaid', $inv['status']);
     assert_true((bool)preg_match('/^C-\d{6}-\d{3}$/', $inv['invoice_no']), $inv['invoice_no']);
+    make_loyalty_customer((int)$p['id']);
+    assert_same(2500.0, (float)get_invoice($id)['total'], 'an invoice made before is left as it was');
     set_invoice_loyalty($id, true);
     $inv = get_invoice($id);
     assert_same(250.0, (float)$inv['discount']);
@@ -289,8 +290,8 @@ test('only the reception tick makes a loyalty customer: at booking, at registeri
         assert_true((bool)preg_match('/^invoice\.php\?id=(\d+)$/', (string)$r->location, $m), (string)$r->location);
         return get_invoice((int)$m[1]);
     };
-    // not ticked: no discount and no card, even when a plain loyalty discount is sent
-    $inv = $book('0764441001', ['loyalty' => '1']);
+    // not ticked: no discount and no card
+    $inv = $book('0764441001');
     assert_same([0, 0], [$loyalty('0764441001'), (int)$inv['discount_pct']]);
     assert_not_contains($desk->get('admin/invoice.php?id=' . $inv['id'])->body, 'card.php');
     // ticked: 10% off this bill, and the card is one press away on the invoice and on Reception
@@ -316,24 +317,53 @@ test('only the reception tick makes a loyalty customer: at booking, at registeri
     assert_same(0, $loyalty('0764441006'));
 });
 
-test('a loyalty customer is booked with the discount ticked, then paid; a discount after full payment is refused', function () use ($base) {
+test('once a loyalty customer, every later bill has 10% off by itself: desk, New patient tab, online and lab', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    [$sch, $date] = open_session();
+    $next = date('Y-m-d', strtotime("$date +7 days"));
+    $page = $desk->get('admin/walkin.php?date=' . $next);
+    $phone = '0764442001';
+    $check = function (int $id, string $what): void {
+        $i = get_invoice($id);
+        assert_same([10, round((float)$i['subtotal'] * 0.9, 2)], [(int)$i['discount_pct'], (float)$i['total']], $what);
+        assert_true((float)$i['subtotal'] > 0, $what);
+    };
+    $first = ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $next, 'patient_name' => 'Comes Again', 'phone' => $phone, 'doctor_fee' => '1500'];
+    foreach (['first visit' => ['make_loyalty' => '1'], 'second visit, nothing ticked' => []] as $what => $extra) {
+        $r = $desk->post('admin/walkin.php', $first + $extra);
+        preg_match('/id=(\d+)/', (string)$r->location, $m);
+        $check((int)$m[1], $what);
+        assert_contains($desk->get('admin/' . $r->location)->body, 'Loyalty discount (10%) taken off.');
+    }
+    $p = patient_by_phone($phone);
+    $res = book_appointment($sch, $next, ['name' => 'Comes Again', 'phone' => $phone, 'age' => '', 'gender' => '', 'nic' => '', 'notes' => ''], 'online');
+    assert_true($res['ok'], $res['error'] ?? '');
+    $check((int)appointment_invoice((int)$res['appointment']['id'])['id'], 'online');
+    $test = (int)one('SELECT id FROM lab_tests WHERE active = 1 AND price > 0 ORDER BY id LIMIT 1');
+    $check((int)create_lab_invoice((int)$p['id'], [$test], null, null), 'lab');
+    assert_same(1, (int)patient_by_phone($phone)['loyalty'], 'still a loyalty customer');
+});
+
+test('a loyalty customer is booked with the discount taken off, then paid; a discount after full payment is refused', function () use ($base) {
     $desk = signed_in($base, 'reception');
     [$sch, $date] = open_session();
     $pt = find_or_create_patient(['name' => 'Loyal Walk In', 'phone' => '0764440009', 'age' => '50', 'gender' => 'male', 'nic' => '']);
     db()->prepare('UPDATE patients SET loyalty = 1 WHERE id = ?')->execute([$pt['id']]);
     $page = $desk->get('admin/reception.php?q=0764440009&date=' . $date);
-    assert_contains($page->body, '<input type="checkbox" name="loyalty" value="1" checked>');
+    assert_contains($page->body, '10% is taken off this bill');
     $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
-        'patient_name' => 'Loyal Walk In', 'phone' => '0764440009', 'loyalty' => '1', 'payment' => 'online']);
+        'patient_name' => 'Loyal Walk In', 'phone' => '0764440009', 'payment' => 'online']);
     preg_match('/id=(\d+)/', (string)$r->location, $m);
     $inv = get_invoice((int)$m[1]);
     assert_same([10, 'paid'], [(int)$inv['discount_pct'], $inv['status']]);
     assert_same(round((float)$inv['subtotal'] * 0.9, 2), (float)$inv['paid'], 'paid the discounted total');
-    // a cash walk-in without the discount, fully paid: ticking loyalty afterwards would overpay it
+    // one invoice without the discount, fully paid: ticking loyalty afterwards would overpay it
     $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
-        'patient_name' => 'Loyal Walk In', 'phone' => '0764440009', 'payment' => 'cash']);
+        'patient_name' => 'Loyal Walk In', 'phone' => '0764440009']);
     preg_match('/id=(\d+)/', (string)$r->location, $m);
     $id = (int)$m[1];
+    $desk->post('admin/invoice.php', ['csrf' => $page->csrf(), 'id' => $id, 'action' => 'loyalty']);
+    add_payment($id, (float)get_invoice($id)['total'], 'cash', null);
     $r = $desk->post('admin/invoice.php', ['csrf' => $page->csrf(), 'id' => $id, 'action' => 'loyalty', 'loyalty' => '1']);
     assert_contains($desk->get('admin/' . $r->location)->body, 'Take the payment back first');
     assert_same([0, 'paid'], [(int)get_invoice($id)['discount_pct'], get_invoice($id)['status']]);

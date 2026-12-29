@@ -43,6 +43,14 @@ body.admin h3 { font-size: 1.0625rem; margin-top: var(--s5); }
 .side a[aria-current="page"] { background: var(--ink); color: var(--paper); }
 .side a.has-new::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); border: 2px solid var(--ink); margin-left: var(--s2); }
 .side__group { display: block; padding: var(--s4) var(--s3) var(--s1); font-size: .875rem; font-weight: 700; color: var(--muted); }
+/* A folded group: its heading is a row like the pages, with an arrow that turns */
+.side__fold > summary, .fold > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--tap); cursor: pointer; font-weight: 700; list-style: none; }
+.side__fold > summary::-webkit-details-marker, .fold > summary::-webkit-details-marker { display: none; }
+.side__fold > summary::after, .fold > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: var(--s1); border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.side__fold[open] > summary::after, .fold[open] > summary::after { transform: rotate(-135deg); }
+.side__fold > summary { padding: var(--s2) var(--s3); border-radius: var(--r-sm); }
+.side__fold > summary:hover { background: var(--wash); }
+.side__fold > a { padding-left: var(--s5); }
 .side .menu-close { font-weight: 400; text-decoration: underline; }
 
 .main { min-width: 0; padding: var(--s5) var(--s4) var(--s7); }
@@ -189,12 +197,13 @@ a.tile:hover { border-color: var(--ink); }
 .badge--cancelled { background: var(--paper); color: var(--muted); border-color: var(--muted); }
 .badge--no_show { background: #ECEEF2; color: #3F4657; }
 .badge--new { background: var(--amber); color: var(--ink); border-color: var(--ink); margin-left: 6px; }
-.inline-status { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.inline-status { display: flex; margin-bottom: var(--s2); gap: var(--s2); }
 .inline-status select { width: auto; max-width: 100%; }
 .status-buttons { display: flex; gap: var(--s2); flex-wrap: wrap; }
 .status-buttons .is-current { outline: 3px solid var(--ink); outline-offset: 1px; }
 
-.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--s3); align-items: end; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s4); margin-bottom: var(--s4); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s4); margin-bottom: var(--s4); }
+.filters label { flex: 1 1 9rem; min-width: 0; max-width: 20rem; }
 .filters__btns { display: flex; gap: var(--s2); flex-wrap: wrap; }
 .walkin summary { padding: var(--s2) 0; font-weight: 700; cursor: pointer; }
 .walkin[open] summary { margin-bottom: var(--s4); }
@@ -380,3 +389,17 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .table--money td:last-child { white-space: nowrap; text-align: right; }
 .table--money th:last-child { text-align: right; }
 .powered-by { margin-top: var(--s6); font-size: var(--t-small); color: var(--muted); }
+
+/* Booking at the desk: three parts, boxes in a row line up at the top even when one has a note under it */
+.desk-form { display: grid; gap: var(--s5); justify-items: start; }
+.desk-form fieldset { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.desk-form .grid-form { align-items: start; }
+.desk-form .grid-form > legend { padding: 0; margin-bottom: var(--s3); font-size: 1.125rem; font-weight: 700; }
+.desk-form .pay-choice legend { margin-bottom: var(--s1); }
+.desk-form .book-day__btn { align-self: end; }
+.desk-form [hidden] { display: none; }
+.fold { border-bottom: 1px solid var(--line); }
+.fold > summary { font-size: 1.125rem; padding: var(--s3) 0; }
+.fold > .grid-form { padding-bottom: var(--s5); }
+.panel .visit-actions h3 { margin-top: 0; }
+@media (max-width: 35rem) { .facts-grid { grid-template-columns: 1fr 1fr; } }

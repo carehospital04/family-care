@@ -9,15 +9,15 @@ if (is_post()) {
     $action = $_POST['action'] ?? '';
     $back = $_POST['back'] ?? 'appointments.php';
     $fromToday = (bool)preg_match('/^index\.php(\?schedule=\d+)?$/D', $back); // the dashboard check-in buttons
-    if (!$fromToday && !preg_match('/^appointments\.php(\?[\w=&%.+\-]*)?$/', $back)) $back = 'appointments.php';
+    if (!$fromToday && $back !== 'reception.php' && !preg_match('/^appointments\.php(\?[\w=&%.+\-]*)?$/', $back)) $back = 'appointments.php';
 
     if ($action === 'status') {
         $status = (string)($_POST['status'] ?? '');
         $st = $pdo->prepare('SELECT ref FROM appointments WHERE id = ?');
         $st->execute([(int)$_POST['id']]);
         $current = ($ref = $st->fetchColumn()) ? get_appointment_by_ref($ref) : null;
-        if ($current && $fromToday && $current['status'] === 'cancelled') {
-            // The dashboard hides the buttons for cancelled bookings; a stale or forged press must not reopen one
+        if ($current && ($fromToday || $back === 'reception.php') && $current['status'] === 'cancelled') {
+            // The dashboard and Reception hide the buttons for cancelled bookings; a stale or forged press must not reopen one
             flash('error', 'That booking is cancelled, so its status was not changed.');
         } elseif ($current && isset(STATUSES[$status]) && $current['status'] !== $status) {
             if ($status === 'cancelled') {

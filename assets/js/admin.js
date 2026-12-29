@@ -100,6 +100,51 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 
+// Front desk booking: a new date lists that day's sessions at once and keeps everything already typed. Booking is off
+// until the list is the one for the date shown. Without JavaScript, or when loading fails, "Show sessions" does it.
+document.addEventListener('DOMContentLoaded', function () {
+  var day = document.querySelector('input[data-book-day]');
+  var form = day && document.querySelector('form.desk-form');
+  if (!form || !window.fetch) return;
+  var hidden = form.querySelector('input[type="hidden"][name="date"]');
+  var select = form.querySelector('select[data-extra-session]');
+  var book = form.querySelector('button.btn--red');
+  var showBtn = document.querySelector('button[form="book-day"]');
+  var asked = 0;
+  showBtn.parentNode.hidden = true;
+  function load() {
+    var mine = ++asked;
+    if (day.value === hidden.value) { book.disabled = false; return; }
+    book.disabled = true;
+    if (!day.checkValidity()) return;   // still typing the date
+    var url = new URL(day.form.action);
+    url.search = new URLSearchParams(new FormData(day.form));
+    fetch(url, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (html) {
+      if (mine !== asked) return;
+      var page = new DOMParser().parseFromString(html, 'text/html');
+      var next = page.querySelector('form.desk-form');
+      if (next.querySelector('input[type="hidden"][name="date"]').value !== day.value) throw 'date';
+      hidden.value = day.value;
+      var list = next.querySelector('select[data-extra-session]');
+      select.replaceChildren.apply(select, Array.from(list.children));
+      form.elements.extra_time.value = next.elements.extra_time.value;
+      var none = form.querySelector('[data-no-sessions]'), nextNone = next.querySelector('[data-no-sessions]');
+      none.innerHTML = nextNone.innerHTML;
+      none.hidden = nextNone.hidden;
+      select.dispatchEvent(new Event('change'));
+      book.disabled = false;
+    }).catch(function () { if (mine === asked) showBtn.parentNode.hidden = false; });
+  }
+  day.addEventListener('change', load);
+  addEventListener('pageshow', load);
+});
+
+// A box with a mistake inside a folded group: open the group, so the browser can show what is wrong
+document.addEventListener('invalid', function (e) {
+  var fold = e.target.closest('details:not([open])');
+  if (fold) fold.open = true;
+}, true);
+
 // One tap, one save: a second tap on a form that is already sending (a slow phone network) is ignored, so a booking,
 // invoice or payment is never made twice. The tapped button says "Please wait…". Forms whose confirm() was answered
 // Cancel are not sending. Leaving the page and coming back (back button) makes the forms usable again.

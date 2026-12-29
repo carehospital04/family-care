@@ -40,6 +40,7 @@ admin_header('User manual', 'manual');
     <li>After 5 wrong passwords, sign-in is blocked for 15 minutes. If you forgot your password, ask the main admin to set a new one.</li>
     <li>When you change your password in <a href="account.php">My account</a>, every other device signed in to your account is signed out.</li>
     <li>On a phone, open the menu with the <strong>Menu</strong> button at the top.</li>
+    <li>The pages used all day are at the top of the menu. Press <strong>Website</strong> or <strong>Settings</strong> to open the rest.</li>
     <li>Always <strong>Sign out</strong> on a shared computer when you leave the desk.</li>
   </ul>
   <h3>The very first time (main admin only)</h3>
@@ -71,7 +72,7 @@ admin_header('User manual', 'manual');
   <h3>New patient (no search needed)</h3>
   <ol>
     <li>Open the <a href="walkin.php"><strong>New patient</strong></a> tab (also in the menu under Front desk).</li>
-    <li>Choose the date (today unless you change it) and the doctor. Fill in the name, mobile number, age, gender and NIC, and what it is about.</li>
+    <li>Fill in the name, mobile number, age, gender and NIC, and what it is about. Then choose the date (today unless you change it) and the doctor.</li>
     <li>To charge a different doctor fee, type it in <strong>Doctor fee (Rs.)</strong>. Leave it empty for the doctor's usual fee (shown under the box).</li>
     <li>Under <strong>Payment</strong>, choose <em>Not paid yet</em>, <em>Paid in full · Cash</em> or <em>Paid in full · Online / bank transfer</em>.</li>
     <li>Press <strong>Book and make invoice</strong>. The patient is registered, gets a number, and the invoice opens with <strong>Print invoice</strong> and <strong>Doctor slip</strong>. If the mobile number is already registered, the booking goes on that patient.</li>
@@ -101,8 +102,8 @@ admin_header('User manual', 'manual');
   </ol>
   <h3>Book an appointment at the desk (walk-in or phone)</h3>
   <ol>
-    <li>On the patient, under <strong>Book an appointment</strong>, choose the date and press <strong>Show sessions</strong>.</li>
-    <li>Pick the doctor and session, fill in or check the name, mobile number, age and gender, and add a note if needed. A new patient is registered from these details.</li>
+    <li>On the patient, under <strong>Book an appointment</strong>, check the name, mobile number, age and gender, and add a note if needed. A new patient is registered from these details.</li>
+    <li>Choose the date, then the doctor and session. The list changes with the date, and what you typed stays.</li>
     <li>Under <strong>Payment</strong>, choose <em>Not paid yet</em>, <em>Paid in full · Cash</em> or <em>Paid in full · Online / bank transfer</em>. A loyalty customer's discount is ticked already; untick it to leave this one bill without it. For anyone else, tick <em>Make them a loyalty customer</em> only if they should be one.</li>
     <li>Press <strong>Book and make invoice</strong>. The patient gets the next number, the channelling invoice is made and opens, marked Paid or Unpaid. A bill not paid yet is paid later on the same invoice (Record payment).</li>
     <li>Print the invoice and the <strong>doctor's slip</strong> (A5). The slip has the patient, age, doctor, date and number, with space for the doctor to write the medicine.</li>
@@ -116,7 +117,7 @@ admin_header('User manual', 'manual');
     <li>A doctor's usual fee for every booking is changed in Doctors &amp; sessions (main admin).</li>
   </ol>
   <h3>Today's patients</h3>
-  <p>The bottom of the Reception page lists everyone booked for today, with their doctor and invoice, so you can open, print or take payment quickly.</p>
+  <p>The Reception page lists everyone booked for today, under the search box. Press <strong>Arrived</strong> when the patient comes, and <strong>Take payment</strong> to open the bill at its payment box. The print buttons are on the same row. The day's totals are under the list.</p>
   <h3>Online bookings</h3>
   <p>Patients who book on the website appear in the same lists. When they arrive, find them by mobile number and take payment on their invoice.</p>
 </section>

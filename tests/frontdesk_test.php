@@ -345,6 +345,41 @@ test('once a loyalty customer, every later bill has 10% off by itself: desk, New
     assert_same(1, (int)patient_by_phone($phone)['loyalty'], 'still a loyalty customer');
 });
 
+test('Reception shows one job at a time: today\'s list first, the booking form after a search, and Arrived in one press', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    [$sch, $date] = open_session();
+    $home = $desk->get('admin/reception.php');
+    assert_contains($home->body, 'id="today"');
+    assert_not_contains($home->body, 'id="book"');
+    $page = $desk->get('admin/reception.php?q=0764443002&date=' . $date);
+    assert_contains($page->body, 'id="book"');
+    assert_not_contains($page->body, 'id="today"');
+    // a refused booking keeps what was typed, and the date
+    $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => '999999', 'date' => $date, 'patient_name' => 'Kept Name', 'phone' => '0764443002', 'notes' => 'kept note']);
+    assert_contains((string)$r->location, 'date=' . $date);
+    $page = $desk->get('admin/reception.php?q=0764443002&date=' . $date);
+    foreach (['Kept Name', 'kept note', 'name="date" value="' . $date . '"'] as $kept) assert_contains($page->body, $kept);
+    // Arrived: only changes the status and comes back to Reception; a cancelled booking is not reopened by it
+    $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date, 'patient_name' => 'Kept Name', 'phone' => '0764443002']);
+    $id = (int)one("SELECT id FROM appointments WHERE phone = '0764443002' ORDER BY id DESC LIMIT 1");
+    $press = fn() => $desk->post('admin/appointments.php', ['csrf' => $page->csrf(), 'action' => 'status', 'id' => $id, 'status' => 'arrived', 'back' => 'reception.php']);
+    assert_contains((string)$press()->location, 'reception.php');
+    assert_same('arrived', one("SELECT status FROM appointments WHERE id = $id"));
+    db()->exec("UPDATE appointments SET status = 'cancelled' WHERE id = $id");
+    $press();
+    assert_same('cancelled', one("SELECT status FROM appointments WHERE id = $id"));
+});
+
+test('the long menu groups are folded, open on their own pages; every setting is still on the settings page', function () use ($base) {
+    $main = signed_in($base, 'devteam');
+    $home = $main->get('admin/index.php')->body;
+    assert_same(2, substr_count($home, '<details class="side__fold">'));
+    $set = $main->get('admin/settings.php')->body;
+    assert_same(1, substr_count($set, '<details class="side__fold" open>'));
+    foreach (['hospital_name', 'tiktok_url', 'loyalty_pct', 'experience_years_hospital', 'wa_token', 'firebase_enabled', 'lh_name', 'lh_bottom_mm'] as $k) assert_contains($set, 'name="' . $k . '"');
+    assert_not_contains(signed_in($base, 'reception')->get('admin/reception.php')->body, 'side__fold');
+});
+
 test('reception can untick the discount on one bill; paid in full is then the whole price, and the next bill has it again', function () use ($base) {
     $desk = signed_in($base, 'reception');
     [$sch, $date] = open_session();

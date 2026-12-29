@@ -24,7 +24,12 @@ if (is_post()) {
     }
     if ($action === 'book') {
         $res = desk_book($_POST, (int)$me['id']);
-        if (!$res['ok']) { flash('error', $res['error']); redirect('reception.php?q=' . urlencode((string)($_POST['phone'] ?? ''))); }
+        if (!$res['ok']) {
+            desk_keep_typed($_POST);
+            flash('error', $res['error']);
+            $date = input_str($_POST, 'date');
+            redirect('reception.php?q=' . urlencode(input_str($_POST, 'phone')) . (valid_ymd($date) ? '&date=' . $date : '') . '#book');
+        }
         flash('success', $res['message']);
         redirect($res['invoice'] ? 'invoice.php?id=' . (int)$res['invoice']['id'] : 'reception.php');
     }
@@ -62,23 +67,15 @@ $sum = day_summary($today);
 
 admin_header('Reception', 'reception');
 ?>
-<div class="stat-row">
-  <div class="stat-card"><strong><?= count($todayRows) ?></strong><span>Appointments today</span></div>
-  <div class="stat-card"><strong><?= (int)$sum['new_patients'] ?></strong><span>New patients today</span></div>
-  <div class="stat-card"><strong><?= e(money($sum['collected'])) ?></strong><span>Collected today</span></div>
-  <div class="stat-card"><strong><?= e(money($sum['paid']['cash'])) ?></strong><span>Cash</span></div>
-  <div class="stat-card"><strong><?= e(money($sum['paid']['online'])) ?></strong><span>Online</span></div>
-</div>
-
 <nav class="desk-tabs" aria-label="Reception">
   <a href="reception.php" aria-current="page">Find a patient</a>
   <a href="walkin.php">New patient</a>
 </nav>
 
 <section class="panel">
-  <h2>Find a patient</h2>
+  <div class="panel__head"><h2>Find a patient</h2><?php if ($q !== ''): ?><a class="btn btn--ghost btn--small" href="reception.php">Back to today's patients</a><?php endif; ?></div>
   <form method="get" class="lookup" role="search">
-    <label>Mobile number, name, patient number or loyalty card <input type="search" name="q" value="<?= e($q) ?>" placeholder="07X XXX XXXX" autofocus autocomplete="off"></label>
+    <label>Mobile number, name, patient number or loyalty card <input type="search" name="q" value="<?= e($q) ?>" placeholder="07X XXX XXXX"<?= $q === '' ? ' autofocus' : '' ?> autocomplete="off"></label>
     <button class="btn btn--navy" type="submit">Find</button>
   </form>
 </section>
@@ -153,13 +150,17 @@ admin_header('Reception', 'reception');
 </section>
 <?php endif; ?>
 
+<?php // One job at a time: a search shows that patient and the booking form; without one, today's list ?>
+<?php if (($q !== '' && !$matches) || isset($_GET['date'])): $typed = desk_typed(); ?>
 <section class="panel" id="book">
   <h2>Book an appointment<?= $patient ? ' for ' . e($patient['name']) : '' ?></h2>
   <?php if (!$patient): ?><p class="muted">A new patient is registered with the booking, from these details.</p><?php endif; ?>
-  <?php desk_book_form('reception.php', $bookDate, $patient, valid_phone(normalize_phone($q)) ? normalize_phone($q) : '', $q !== '' ? ['q' => $q] : []); ?>
+  <?php desk_book_form('reception.php', $bookDate, $patient ?? $typed, valid_phone(normalize_phone($q)) ? normalize_phone($q) : '', $q !== '' ? ['q' => $q] : []); ?>
 </section>
+<?php endif; ?>
 
-<section class="panel">
+<?php if ($q === ''): ?>
+<section class="panel" id="today">
   <div class="panel__head">
     <h2>Today's patients</h2>
     <a class="btn btn--ghost btn--small" href="day.php">Day summary</a>
@@ -179,6 +180,8 @@ admin_header('Reception', 'reception');
         <td data-label="Invoice"><?= $r['invoice_id'] ? '<a href="invoice.php?id=' . (int)$r['invoice_id'] . '">' . e($r['invoice_no']) . '</a><br><small>' . e(money($r['total'])) . '</small>' : '–' ?></td>
         <td data-label="Paid"><?php if ($r['invoice_id']): ?><span class="badge badge--<?= e($r['pay_status']) ?>"><?= e(INVOICE_STATUSES[$r['pay_status']] ?? '') ?></span><?php endif; ?></td>
         <td data-label=""><div class="row-gap">
+          <?php if ($r['status'] === 'booked'): ?><form method="post" action="appointments.php#today"><?= csrf_field() ?><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="back" value="reception.php"><button class="btn btn--line btn--small" type="submit" name="status" value="arrived" aria-label="Arrived: <?= e($r['patient_name']) ?>">Arrived</button></form><?php endif; ?>
+          <?php if ($r['invoice_id'] && in_array($r['pay_status'], ['unpaid', 'part'], true)): ?><a class="btn btn--navy btn--small" href="invoice.php?id=<?= (int)$r['invoice_id'] ?>#pay" aria-label="Take payment: <?= e($r['patient_name']) ?>">Take payment</a><?php endif; ?>
           <?php if ($r['invoice_id']): ?><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$r['invoice_id'] ?>&amp;print=1">Print invoice</a><?php endif; ?>
           <a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$r['id'] ?>&amp;print=1">Doctor slip</a>
         </div></td>
@@ -189,4 +192,13 @@ admin_header('Reception', 'reception');
   </div>
   <?php endif; ?>
 </section>
+
+<div class="stat-row">
+  <div class="stat-card"><strong><?= count($todayRows) ?></strong><span>Appointments today</span></div>
+  <div class="stat-card"><strong><?= (int)$sum['new_patients'] ?></strong><span>New patients today</span></div>
+  <div class="stat-card"><strong><?= e(money($sum['collected'])) ?></strong><span>Collected today</span></div>
+  <div class="stat-card"><strong><?= e(money($sum['paid']['cash'])) ?></strong><span>Cash</span></div>
+  <div class="stat-card"><strong><?= e(money($sum['paid']['online'])) ?></strong><span>Online</span></div>
+</div>
+<?php endif; ?>
 <?php admin_footer(); ?>

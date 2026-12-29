@@ -16,8 +16,7 @@ if (is_post()) {
         $date = (string)($_POST['date'] ?? '');
         $res = desk_book($_POST, (int)$me['id']);
         if (!$res['ok']) {
-            // keep what was typed, so reception only fixes the mistake
-            $_SESSION['walkin_form'] = array_intersect_key($_POST, array_flip(['patient_name', 'phone', 'age', 'gender', 'nic', 'make_loyalty']));
+            desk_keep_typed($_POST);
             flash('error', $res['error']);
             redirect('walkin.php' . (valid_ymd($date) ? '?date=' . urlencode($date) : ''));
         }
@@ -28,12 +27,7 @@ if (is_post()) {
 }
 
 $bookDate = valid_ymd((string)($_GET['date'] ?? '')) && $_GET['date'] >= $today ? (string)$_GET['date'] : $today;
-$typed = $_SESSION['walkin_form'] ?? null;
-unset($_SESSION['walkin_form']);
-$prefill = $typed ? [
-    'name' => (string)($typed['patient_name'] ?? ''), 'phone' => (string)($typed['phone'] ?? ''), 'age' => (string)($typed['age'] ?? ''),
-    'gender' => (string)($typed['gender'] ?? ''), 'nic' => (string)($typed['nic'] ?? ''), 'loyalty' => 0, 'make_loyalty' => !empty($typed['make_loyalty']),
-] : null;
+$prefill = desk_typed();
 
 // Bookings made at the desk today, newest first, to print again
 $st = db()->prepare("SELECT a.id, a.number, a.patient_name, a.patient_id, d.name AS doctor_name, i.id AS invoice_id, i.invoice_no, i.status AS pay_status
@@ -52,7 +46,7 @@ admin_header('New patient', 'walkin');
 
 <section class="panel" id="book">
   <h2>New patient: register and book</h2>
-  <p class="muted">Fill in the patient, pick the doctor and say whether they paid. The patient is registered with the booking (a mobile number already registered keeps that patient), and the invoice and doctor slip are ready to print.</p>
+  <p class="muted">A mobile number that is already registered keeps that patient. The invoice and doctor slip are ready to print after booking.</p>
   <?php desk_book_form('walkin.php', $bookDate, $prefill); ?>
 </section>
 

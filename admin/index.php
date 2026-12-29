@@ -37,6 +37,12 @@ $recent = $pdo->query('SELECT a.*, d.name AS doctor_name FROM appointments a JOI
 admin_header('Dashboard', 'dashboard');
 ?>
 <p class="muted"><?= e(fmt_date($today)) ?></p>
+<?php $role = current_admin()['role'];
+$jobs = array_filter(['reception.php' => 'Find a patient', 'walkin.php' => 'New patient', 'appointments.php?date=' . $today => "Today's appointments", 'lab_orders.php' => 'Lab orders', 'leaves.php' => 'Doctor leave'],
+    fn($href) => admin_can(strtok($href, '?'), $role), ARRAY_FILTER_USE_KEY); ?>
+<nav class="desk-tabs" aria-label="Everyday jobs">
+  <?php foreach ($jobs as $href => $label): ?><a href="<?= e($href) ?>"><?= e($label) ?></a><?php endforeach; ?>
+</nav>
 <?php $newMsgs = new_enquiry_count(); ?>
 <?php $drRequests = is_main_admin() ? (int)db()->query('SELECT COUNT(*) FROM doctors WHERE pending = 1')->fetchColumn() : 0; ?>
 <?php if ($drRequests): ?><div class="alert alert--info"><?= $drRequests ?> doctor<?= $drRequests === 1 ? ' has' : 's have' ?> asked for a portal login. <a href="doctor_accounts.php#requests">Review <?= $drRequests === 1 ? 'the request' : 'the requests' ?></a></div><?php endif; ?>
@@ -44,7 +50,8 @@ admin_header('Dashboard', 'dashboard');
   <a class="tile<?= $newMsgs ? ' tile--alert' : '' ?>" href="inbox.php"><strong><?= $newMsgs ?></strong><span>New website <?= $newMsgs === 1 ? 'message' : 'messages' ?></span></a>
   <a class="tile" href="appointments.php?date=<?= e($today) ?>"><strong><?= $todayCount ?></strong><span>Patients booked today</span></a>
   <a class="tile" href="appointments.php?from=<?= e(date('Y-m-d', strtotime('+1 day'))) ?>&amp;to=<?= e(date('Y-m-d', strtotime('+7 days'))) ?>"><strong><?= $weekCount ?></strong><span>Booked for the next 7 days</span></a>
-  <a class="tile" href="doctors.php"><strong><?= $doctorCount ?></strong><span>Active doctors</span></a>
+  <?php if (admin_can('day.php', $role)): ?><a class="tile" href="day.php"><strong><?= e(money(day_summary($today)['collected'])) ?></strong><span>Collected today</span></a>
+  <?php else: ?><a class="tile" href="doctors.php"><strong><?= $doctorCount ?></strong><span>Active doctors</span></a><?php endif; ?>
 </div>
 
 <section class="panel">

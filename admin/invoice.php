@@ -141,32 +141,7 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
 </section>
 
 <?php if ($inv['status'] !== 'void'): ?>
-<section class="panel">
-  <h2>Change prices</h2>
-  <p class="muted">Change the doctor fee or any other price on this invoice, then press Save prices. The total and the amount due are worked out again.</p>
-  <form method="post" class="grid-form">
-    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="prices">
-    <?php foreach ($items as $it): ?>
-      <label class="span-2"><?= e($it['description']) ?><?= (int)$it['qty'] > 1 ? ' × ' . (int)$it['qty'] : '' ?> (Rs.)
-        <input name="price[<?= (int)$it['id'] ?>]" inputmode="decimal" required value="<?= e(number_format((float)$it['price'], 2, '.', '')) ?>"></label>
-    <?php endforeach; ?>
-    <div><button class="btn btn--navy" type="submit">Save prices</button></div>
-  </form>
-</section>
-
-<?php // Only a loyalty customer sees the discount; one given before they were unticked can still be taken off ?>
-<?php if ($inv['loyalty'] || (int)$inv['discount_pct'] > 0): ?>
-<section class="panel">
-  <h2>Loyalty discount</h2>
-  <form method="post" class="row-gap">
-    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="loyalty">
-    <label class="check"><input type="checkbox" name="loyalty" value="1"<?= (int)$inv['discount_pct'] > 0 ? ' checked' : '' ?>> Give the loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)<?= $inv['loyalty'] ? '' : ' (no longer a loyalty customer)' ?></label>
-    <button class="btn btn--navy btn--small" type="submit">Update invoice</button>
-  </form>
-</section>
-<?php endif; ?>
-
-<section class="panel">
+<section class="panel" id="pay">
   <h2>Payments</h2>
   <?php if ($payments): ?>
   <ul class="plain-list">
@@ -192,5 +167,30 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
     <form method="post" class="inline" onsubmit="return confirm('Cancel this invoice?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="void"><button class="linkish" type="submit">Cancel this invoice</button></form>
   <?php endif; ?>
 </section>
+
+<section class="panel">
+  <h2>Change prices</h2>
+  <p class="muted">Change the doctor fee or any other price on this invoice, then press Save prices. The total and the amount due are worked out again.</p>
+  <form method="post" class="grid-form">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="prices">
+    <?php foreach ($items as $it): ?>
+      <label class="span-2"><?= e($it['description']) ?><?= (int)$it['qty'] > 1 ? ' × ' . (int)$it['qty'] : '' ?> (Rs.)
+        <input name="price[<?= (int)$it['id'] ?>]" inputmode="decimal" required value="<?= e(number_format((float)$it['price'], 2, '.', '')) ?>"></label>
+    <?php endforeach; ?>
+    <div><button class="btn btn--navy" type="submit">Save prices</button></div>
+  </form>
+</section>
+
+<?php // Only a loyalty customer sees the discount; one given before they were unticked can still be taken off ?>
+<?php if ($inv['loyalty'] || (int)$inv['discount_pct'] > 0): ?>
+<section class="panel">
+  <h2>Loyalty discount</h2>
+  <form method="post" class="row-gap">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="loyalty">
+    <label class="check"><input type="checkbox" name="loyalty" value="1"<?= (int)$inv['discount_pct'] > 0 ? ' checked' : '' ?>> Give the loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)<?= $inv['loyalty'] ? '' : ' (no longer a loyalty customer)' ?></label>
+    <button class="btn btn--navy btn--small" type="submit">Update invoice</button>
+  </form>
+</section>
+<?php endif; ?>
 <?php endif; ?>
 <?php admin_footer(); ?>

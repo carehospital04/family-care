@@ -207,16 +207,40 @@ function add_payment(int $invoiceId, float $amount, string $method, ?int $adminI
     return null;
 }
 
-/** Take a payment entry back (a mistake at the counter); the invoice's paid amount and status update */
+/** Marks an invoice closed by cancelling its booking (invoices.note), apart from one the main admin cancelled by hand */
+const BOOKING_CANCELLED_NOTE = 'Booking cancelled';
+
+/** A cancelled booking owes nothing: close its channelling invoice, unless money was already taken (reception pays it back first) */
+function void_cancelled_booking_invoice(int $appointmentId): void
+{
+    db()->prepare("UPDATE invoices SET status = 'void', note = ? WHERE appointment_id = ? AND kind = 'channel' AND status <> 'void'
+        AND NOT EXISTS (SELECT 1 FROM payments WHERE payments.invoice_id = invoices.id)")->execute([BOOKING_CANCELLED_NOTE, $appointmentId]);
+}
+
+/** The booking is back: open the invoice its cancellation closed (one cancelled by hand stays cancelled) */
+function reopen_cancelled_booking_invoice(int $appointmentId): void
+{
+    $st = db()->prepare("SELECT id FROM invoices WHERE appointment_id = ? AND kind = 'channel' AND status = 'void' AND note = ?");
+    $st->execute([$appointmentId, BOOKING_CANCELLED_NOTE]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        db()->prepare("UPDATE invoices SET status = 'unpaid', note = NULL WHERE id = ?")->execute([$id]);
+        invoice_recalc((int)$id);
+    }
+}
+
+/**
+ * Take a payment entry back (a mistake at the counter); the invoice's paid amount and status update. A backup with who
+ * took it back and when goes to Deleted items. When its booking is cancelled and nothing is left paid, the invoice closes.
+ */
 function delete_payment(int $paymentId): ?int
 {
-    $st = db()->prepare('SELECT invoice_id FROM payments WHERE id = ?');
+    $st = db()->prepare('SELECT pa.invoice_id, a.id AS appointment_id, a.status FROM payments pa JOIN invoices i ON i.id = pa.invoice_id
+        LEFT JOIN appointments a ON a.id = i.appointment_id WHERE pa.id = ?');
     $st->execute([$paymentId]);
-    $invoiceId = (int)$st->fetchColumn();
-    if (!$invoiceId) return null;
-    db()->prepare('DELETE FROM payments WHERE id = ?')->execute([$paymentId]);
-    invoice_recalc($invoiceId);
-    return $invoiceId;
+    $row = $st->fetch();
+    if (!$row || is_string(trash_delete('payment', $paymentId))) return null;
+    if ($row['status'] === 'cancelled') void_cancelled_booking_invoice((int)$row['appointment_id']);
+    return (int)$row['invoice_id'];
 }
 
 /** The channelling price for an appointment: online channelling is one price; a desk booking is fee + hospital charge */

@@ -59,7 +59,7 @@ admin_header('User manual', 'manual');
       <tr><td><strong>Development team</strong></td><td>The same as the main admin. Only they can manage other development team accounts.</td></tr>
       <tr><td><strong>Reception</strong></td><td>Reception, patient profiles, invoices, doctor's slips, appointments, lab orders &amp; bills, day summary and their own account.</td></tr>
       <tr><td><strong>Lab &amp; nurses</strong></td><td>Lab orders &amp; bills, lab test prices, lab reports and their own account.</td></tr>
-      <tr><td><strong>Staff</strong></td><td>Day-to-day work (appointments, doctors, website pages), but not settings, SMS, staff accounts or doctor logins.</td></tr>
+      <tr><td><strong>Staff</strong></td><td>Day-to-day work (appointments, doctors, website pages), but not the front desk, invoices, lab, settings, SMS, staff accounts or doctor logins.</td></tr>
     </tbody>
   </table></div>
   <p>The menu shows each person only the pages their role can open.</p>
@@ -111,7 +111,8 @@ admin_header('User manual', 'manual');
   <ol>
     <li>Open the invoice (press its number).</li>
     <li>Under <strong>Change prices</strong>, type the new doctor fee, hospital charge or test price and press <strong>Save prices</strong>. The total and the amount due update.</li>
-    <li>If the invoice is already paid and the new total is lower, take the payment back first (Payments → Take back), change the price, then record the payment again.</li>
+    <li>If the invoice is already paid and the new total is lower, take the payment back first (Payments → Take back), change the price, then record the payment again. A payment taken back is kept in Deleted items for <?= TRASH_DAYS ?> days, with who took it back.</li>
+    <li>Cancelling a booking also cancels its unpaid invoice. If money was already paid, the invoice stays open: pay it back and press Take back, and the invoice closes.</li>
     <li>A doctor's usual fee for every booking is changed in Doctors &amp; sessions (main admin).</li>
   </ol>
   <h3>Today's patients</h3>

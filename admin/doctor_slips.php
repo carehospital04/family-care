@@ -1,5 +1,9 @@
 <?php
 /** @var array $slips from issue_doctor_logins(); printed once, right after the passwords are created */
+if (!isset($slips)) { // opened by its own address instead of from doctor_accounts.php: there is nothing to print
+    header('Location: doctor_accounts.php');
+    exit;
+}
 admin_header('Doctor login slips', 'doctor_logins');
 ?>
 <div class="slips-head">

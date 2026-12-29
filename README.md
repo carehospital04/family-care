@@ -35,7 +35,7 @@ The **public website** has a two-row header with large "Channel your doctor" and
 | **Main admin** | `/admin` | Everything: all appointments, front desk, lab, inbox, doctors and sessions, website content, **staff accounts**, **doctor logins**, hospital settings and SMS |
 | **Reception** | `/admin` | Front desk only: Reception, patient profiles, invoices, doctor slips, day totals, appointments, lab orders |
 | **Lab & nurses** | `/admin` | Lab only: lab orders, lab test prices, uploading lab reports |
-| **Staff** | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not staff accounts, doctor logins, settings or SMS |
+| **Staff** | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not the front desk (patients, invoices, payments, day totals), lab, staff accounts, doctor logins, settings or SMS |
 | **Doctor** | `/portal` | Their own appointments, timetable and leave; their name, post, photo, qualifications and FAQ |
 | **Patient** | `/account.php` | Their appointments (date, doctor, token, price), bills (paid and to pay) and lab reports |
 

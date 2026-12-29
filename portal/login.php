@@ -13,8 +13,7 @@ if (is_post()) {
         $doc = $st->fetch();
         if ($doc && $doc['password_hash'] && password_verify((string)($_POST['password'] ?? ''), $doc['password_hash'])) {
             login_succeeded();
-            $_SESSION['doctor_id'] = (int)$doc['id'];
-            $_SESSION['doctor_seen'] = time();
+            doctor_sign_in((int)$doc['id'], (string)$doc['password_hash']);
             db()->prepare('UPDATE doctors SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $doc['id']]);
             redirect('index.php');
         }

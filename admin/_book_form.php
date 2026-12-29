@@ -1,7 +1,7 @@
 <?php
 /**
  * The front desk booking form, on Reception (for a patient found by search) and on New patient (no search first).
- * One form: patient details, date, doctor and session, loyalty and payment. When the doctor has no session that day,
+ * One form in three parts: the patient, the doctor (date and session), the bill (loyalty and payment). When the doctor has no session that day,
  * "Extra session" with a time books them all the same (desk_book() makes a one-day session).
  * $patient: the registered patient or null; $phone: mobile to start with; $keep: GET fields kept when the date changes.
  */
@@ -15,16 +15,24 @@ function desk_book_form(string $page, string $bookDate, ?array $patient, string 
     $t = $bookDate === $today ? (int)(ceil((time() + 60) / 900) * 900) : strtotime("$bookDate 09:00");
     $extraTime = date('Y-m-d', $t) === $bookDate ? date('H:i', $t) : '23:00';
     ?>
-  <form method="get" class="lookup" action="<?= e($page) ?>">
+  <form method="get" id="book-day" action="<?= e($page) ?>">
     <?php foreach ($keep as $k => $v): ?><input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>"><?php endforeach; ?>
-    <label>Date <input type="date" name="date" value="<?= e($bookDate) ?>" min="<?= e($today) ?>"></label>
-    <button class="btn btn--ghost" type="submit">Show sessions</button>
   </form>
-  <?php if (!$sessions): ?>
-    <p class="muted">No doctor sessions on <?= e(fmt_date($bookDate, 'D j M')) ?>. Pick the doctor under <strong>Extra session</strong> and give the time: the patient is booked all the same.</p>
-  <?php endif; ?>
-  <form method="post" class="grid-form" action="<?= e($page) ?>">
+  <form method="post" class="desk-form" action="<?= e($page) ?>">
     <?= csrf_field() ?><input type="hidden" name="action" value="book"><input type="hidden" name="date" value="<?= e($bookDate) ?>">
+    <fieldset class="grid-form"><legend>Patient</legend>
+    <label>Patient name <input name="patient_name" required autocomplete="off" value="<?= e($patient['name'] ?? '') ?>"></label>
+    <label>Mobile <input name="phone" type="tel" required autocomplete="off" value="<?= e($patient['phone'] ?? $phone) ?>"></label>
+    <label>Age <input name="age" type="number" min="0" max="120" value="<?= e((string)($patient['age'] ?? '')) ?>"></label>
+    <label>Gender <select name="gender"><option value="">–</option><?php foreach (['female' => 'Female', 'male' => 'Male', 'other' => 'Other'] as $k => $l): ?><option value="<?= $k ?>"<?= ($patient['gender'] ?? '') === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>
+    <label>NIC <input name="nic" value="<?= e((string)($patient['nic'] ?? '')) ?>"></label>
+    <label class="span-2">What is it about? <input name="notes" maxlength="500" value="<?= e((string)($patient['notes'] ?? '')) ?>" placeholder="Fever, follow-up, scan…"></label>
+    </fieldset>
+    <fieldset class="grid-form"><legend>Doctor</legend>
+    <?php // The date belongs to the form above (it lists that day's sessions); admin.js changes the list without leaving the page ?>
+    <label>Date <input type="date" name="date" form="book-day" value="<?= e($bookDate) ?>" min="<?= e($today) ?>" required data-book-day></label>
+    <div class="book-day__btn"><button class="btn btn--ghost" type="submit" form="book-day">Show sessions</button></div>
+    <p class="muted span-4" data-no-sessions<?= $sessions ? ' hidden' : '' ?>>No doctor sessions on <?= e(fmt_date($bookDate, 'D j M')) ?>. Pick the doctor under <strong>Extra session</strong> and give the time: the patient is booked all the same.</p>
     <label class="span-2">Doctor and session
       <select name="schedule" required data-extra-session>
         <?php if (!$sessions): ?><option value="">Choose a doctor…</option><?php endif; ?>
@@ -42,22 +50,37 @@ function desk_book_form(string $page, string $bookDate, ?array $patient, string 
     </label>
     <label class="extra-time">Extra session time <input type="time" name="extra_time" value="<?= e($extraTime) ?>"><small class="muted">Only for an extra session</small></label>
     <label class="doctor-fee">Doctor fee (Rs.) <input name="doctor_fee" inputmode="decimal" autocomplete="off" placeholder="Usual fee"><small class="muted">Empty: the doctor's usual fee<span data-usual-fee></span></small></label>
-    <label>Patient name <input name="patient_name" required autocomplete="off" value="<?= e($patient['name'] ?? '') ?>"></label>
-    <label>Mobile <input name="phone" type="tel" required autocomplete="off" value="<?= e($patient['phone'] ?? $phone) ?>"></label>
-    <label>Age <input name="age" type="number" min="0" max="120" value="<?= e((string)($patient['age'] ?? '')) ?>"></label>
-    <label>Gender <select name="gender"><option value="">–</option><?php foreach (['female' => 'Female', 'male' => 'Male', 'other' => 'Other'] as $k => $l): ?><option value="<?= $k ?>"<?= ($patient['gender'] ?? '') === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>
-    <label>NIC <input name="nic" value="<?= e((string)($patient['nic'] ?? '')) ?>"></label>
-    <label class="span-2">What is it about? <input name="notes" maxlength="500" placeholder="Fever, follow-up, scan…"></label>
+    </fieldset>
+    <fieldset class="grid-form"><legend>Bill</legend>
     <?php if ($patient && $patient['loyalty']): ?><input type="hidden" name="loyalty_shown" value="1"><label class="check span-2"><input type="checkbox" name="loyalty" value="1" checked> Loyalty discount: <?= loyalty_pct() ?>% off this bill</label>
     <?php else: ?><label class="check span-2"><input type="checkbox" name="make_loyalty" value="1"<?= !empty($patient['make_loyalty']) ? ' checked' : '' ?>> Make them a loyalty customer (loyalty card, and <?= loyalty_pct() ?>% off this bill and every later one)</label><?php endif; ?>
     <fieldset class="pay-choice"><legend>Payment</legend>
       <label class="check"><input type="radio" name="payment" value="" checked> Not paid yet</label>
       <?php foreach (PAY_METHODS as $k => $l): ?><label class="check"><input type="radio" name="payment" value="<?= e($k) ?>"> Paid in full · <?= e($l) ?></label><?php endforeach; ?>
     </fieldset>
-    <div><button class="btn btn--red" type="submit">Book and make invoice</button></div>
+    </fieldset>
+    <button class="btn btn--red" type="submit">Book and make invoice</button>
   </form>
 <?php
 }
+
+/** A booking that was refused: keep what was typed, so reception only fixes the mistake */
+function desk_keep_typed(array $in): void
+{
+    $_SESSION['walkin_form'] = array_intersect_key($in, array_flip(['patient_name', 'phone', 'age', 'gender', 'nic', 'notes', 'make_loyalty']));
+}
+
+/** What was typed in the refused booking, once, in the shape of a patient for desk_book_form(); null when nothing was kept */
+function desk_typed(): ?array
+{
+    $typed = $_SESSION['walkin_form'] ?? null;
+    unset($_SESSION['walkin_form']);
+    if (!$typed) return null;
+    $str = fn(string $k): string => is_string($typed[$k] ?? null) ? $typed[$k] : '';
+    return ['name' => $str('patient_name'), 'phone' => $str('phone'), 'age' => $str('age'), 'gender' => $str('gender'), 'nic' => $str('nic'),
+        'notes' => $str('notes'), 'loyalty' => 0, 'make_loyalty' => !empty($typed['make_loyalty'])];
+}
+
 /**
  * "Channelling invoice and doctor slip" box on a patient (Reception and the patient profile). With a booking: the
  * latest one (not cancelled) with big Print channelling invoice and Doctor slip buttons. Without one: says that both

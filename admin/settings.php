@@ -49,6 +49,11 @@ $fields = [
     'lh_bottom_mm' => ['Lab report: blank space at the bottom of the letterhead paper, in mm (20 to 120)', 'number'],
 ];
 
+// The groups on the page: the first field of each => its heading. Hospital and Booking are open, the rest open when pressed.
+$groups = ['hospital_name' => 'Hospital name, address and phones', 'map_url' => 'Map and social media links', 'opening_hours' => 'Opening hours, booking and prices',
+    'founded_year' => 'Years shown on the home page', 'otp_channel' => 'Patient sign-in codes (technical)', 'lh_name' => 'Lab report letterhead'];
+$openGroups = ['hospital_name', 'opening_hours'];
+
 if (is_post()) {
     verify_csrf();
     $st = db()->prepare('UPDATE settings SET svalue = ? WHERE skey = ?');
@@ -73,9 +78,10 @@ if (is_post()) {
 admin_header('Hospital settings', 'settings');
 ?>
 <section class="panel">
-  <form method="post" class="grid-form form--sticky">
+  <form method="post" class="form--sticky">
     <?= csrf_field() ?>
     <?php foreach ($fields as $key => [$label, $type]): $opts = $fields[$key][2] ?? []; ?>
+      <?php if (isset($groups[$key])): ?><?= $key === array_key_first($fields) ? '' : '</div></details>' ?><details class="fold"<?= in_array($key, $openGroups, true) ? ' open' : '' ?>><summary><?= e($groups[$key]) ?></summary><div class="grid-form"><?php endif; ?>
       <label class="<?= $type === 'textarea' || $key === 'tagline' || $key === 'address' ? 'span-4' : 'span-2' ?>"><?= e($label) ?>
         <?php if ($type === 'textarea'): ?>
           <textarea name="<?= e($key) ?>" rows="3"><?= e(setting($key)) ?></textarea>
@@ -88,7 +94,8 @@ admin_header('Hospital settings', 'settings');
         <?php endif; ?>
       </label>
     <?php endforeach; ?>
-    <div class="span-4"><button class="btn btn--red" type="submit">Save settings</button></div>
+    </div></details>
+    <div><button class="btn btn--red" type="submit">Save settings</button></div>
   </form>
 </section>
 <?php admin_footer(); ?>

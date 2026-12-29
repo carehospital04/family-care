@@ -13,6 +13,7 @@ function admin_header(string $title, string $active = ''): void
         'Front desk' => [
             'reception'    => ['reception.php', 'Reception'],
             'walkin'       => ['walkin.php', 'New patient'],
+            'appointments' => ['appointments.php', 'Appointments'],
             'day'          => ['day.php', 'Day summary'],
         ],
         'Laboratory' => [
@@ -20,8 +21,7 @@ function admin_header(string $title, string $active = ''): void
             'lab_tests'    => ['lab_tests.php', 'Lab tests'],
             'lab_reports'  => ['lab_reports.php', 'Lab reports'],
         ],
-        'Patients' => [
-            'appointments' => ['appointments.php', 'Appointments'],
+        'Doctors' => [
             'doctors'      => ['doctors.php', 'Doctors & sessions'],
             'leaves'       => ['leaves.php', 'Doctor leave'],
             'doctor_logins' => ['doctor_accounts.php', 'Doctor logins', 'main'],
@@ -62,8 +62,8 @@ function admin_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
 <link rel="stylesheet" href="../assets/css/fc-base.css?v=13">
-<link rel="stylesheet" href="../assets/css/admin.css?v=23">
-<script src="../assets/js/admin.js?v=16" defer></script>
+<link rel="stylesheet" href="../assets/css/admin.css?v=24">
+<script src="../assets/js/admin.js?v=17" defer></script>
 </head>
 <body class="admin">
 <?php if ($admin): ?>
@@ -84,10 +84,14 @@ function admin_header(string $title, string $active = ''): void
   <?php foreach ($groups as $group => $nav): ?>
     <?php $shown = array_filter($nav, fn($item) => admin_can($item[0], $admin['role'] ?? '') && (($item[2] ?? '') !== 'main' || is_main_admin()));
     if (!$shown) continue; ?>
-    <?php if ($group): ?><span class="side__group"><?= e($group) ?></span><?php endif; ?>
+    <?php // A long group (Website, Settings) is folded, so the pages used all day are together; it is open on its own pages
+    $fold = count($shown) > 5; ?>
+    <?php if ($fold): ?><details class="side__fold"<?= isset($shown[$active]) ? ' open' : '' ?>><summary><?= e($group) ?></summary>
+    <?php elseif ($group): ?><span class="side__group"><?= e($group) ?></span><?php endif; ?>
     <?php foreach ($shown as $key => $item): [$href, $label] = $item; ?>
       <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?><?= $key === 'inbox' && $inbox ? ' class="has-new"' : '' ?>><?= e($label) ?></a>
     <?php endforeach; ?>
+    <?php if ($fold): ?></details><?php endif; ?>
   <?php endforeach; ?>
   <a href="#main" class="menu-close">Close menu</a>
 </nav>

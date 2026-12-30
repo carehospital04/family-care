@@ -25,14 +25,19 @@ if (is_post()) {
             flash('error', 'This invoice is already paid more than the discounted total. Take the payment back first, add the discount, then record the payment again.');
         } else {
             set_invoice_loyalty($id, !empty($_POST['loyalty']));
+            audit('Loyalty discount', $inv['invoice_no'], (int)$inv['discount_pct'] . '% → ' . (!empty($_POST['loyalty']) ? loyalty_pct() : 0) . '%');
             flash('success', !empty($_POST['loyalty']) ? 'Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added. The invoice is updated.' : 'Loyalty discount removed.');
         }
     } elseif ($action === 'prices') {
-        $err = set_invoice_prices($id, array_map('strval', (array)($_POST['price'] ?? [])));
+        $was = array_column(invoice_items($id), 'price', 'id');
+        $err = set_invoice_prices($id, array_map('strval', array_filter((array)($_POST['price'] ?? []), 'is_scalar')));
+        $changed = [];
+        if (!$err) foreach (invoice_items($id) as $it) if ((float)$it['price'] !== (float)$was[$it['id']]) $changed[] = $it['description'] . ': ' . money($was[$it['id']]) . ' → ' . money($it['price']);
+        if ($changed) audit('Invoice price', $inv['invoice_no'], implode('; ', $changed));
         flash($err ? 'error' : 'success', $err ?? 'Prices changed. The invoice total is updated.');
     } elseif ($action === 'pay') {
-        $amount = (float)str_replace(',', '', (string)($_POST['amount'] ?? ''));
-        $err = add_payment($id, $amount, (string)($_POST['method'] ?? ''), (int)$me['id']);
+        $amount = parse_price(input_str($_POST, 'amount'));
+        $err = $amount === null ? 'Enter the amount paid in rupees, like 1500.' : add_payment($id, $amount, input_str($_POST, 'method'), (int)$me['id']);
         flash($err ? 'error' : 'success', $err ?? 'Payment of ' . money($amount) . ' recorded.');
     } elseif ($action === 'unpay') {
         $pid = (int)($_POST['payment_id'] ?? 0);
@@ -42,8 +47,9 @@ if (is_post()) {
         $err = set_patient_no((int)$inv['patient_id'], (string)($_POST['patient_no'] ?? ''));
         flash($err ? 'error' : 'success', $err ?? 'Patient no. changed to ' . clean_patient_no((string)$_POST['patient_no']) . ' on this invoice and all of the patient\'s other invoices, slips and reports.');
     } elseif ($action === 'void' && is_main_admin()) {
-        db()->prepare("UPDATE invoices SET status = 'void' WHERE id = ?")->execute([$id]);
-        flash('success', 'Invoice cancelled.');
+        $err = void_invoice($id);
+        if (!$err) audit('Invoice cancelled', $inv['invoice_no'], ($inv['patient_name'] ?? '') . ', ' . money($inv['total']));
+        flash($err ? 'error' : 'success', $err ?? 'Invoice cancelled.');
     }
     redirect('invoice.php?id=' . $id);
 }
@@ -70,7 +76,7 @@ if (($_GET['print'] ?? '') === '1') {
     <dt>Age</dt><dd><?= $inv['age'] !== null ? (int)$inv['age'] . ' years' : '–' ?></dd>
     <dt>Phone</dt><dd><?= e($inv['phone'] ?? '') ?></dd>
     <?php if ($inv['doctor_name']): ?><dt><?= $isLab ? 'Requested by' : 'Doctor' ?></dt><dd><?= e($inv['doctor_name']) ?></dd><?php endif; ?>
-    <?php if ($inv['appt_date']): ?><dt>Appointment</dt><dd><?= e(date('d M Y', strtotime($inv['appt_date']))) ?>, <?= e(fmt_time(estimated_time($inv, (int)$inv['token']))) ?></dd><?php endif; ?>
+    <?php if ($inv['appt_date']): ?><dt>Appointment</dt><dd><?= e(date('d M Y', strtotime($inv['appt_date']))) ?>, <?= e(estimated_when($inv, $inv['appt_date'], (int)$inv['token'])) ?></dd><?php endif; ?>
     <?php if ($inv['booked_at']): ?><dt>Booked at</dt><dd><?= e(date('d M Y, g.i a', strtotime($inv['booked_at']))) ?><?= $inv['source'] === 'online' ? ' (online)' : ' (desk)' ?></dd><?php endif; ?>
     <?php if ($inv['appt_ref']): ?><dt>Booking ref</dt><dd><?= e($inv['appt_ref']) ?></dd><?php endif; ?>
   </dl>
@@ -101,7 +107,7 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
   <div class="panel__head">
     <h2><?= e($inv['patient_name'] ?? 'Patient') ?> <small class="muted"><?= e($inv['patient_no'] ?? '') ?></small></h2>
     <div class="row-gap">
-      <span class="badge badge--<?= e(['paid' => 'completed', 'part' => 'arrived', 'unpaid' => 'booked', 'void' => 'cancelled'][$inv['status']] ?? 'booked') ?>"><?= e(INVOICE_STATUSES[$inv['status']] ?? '') ?></span>
+      <span class="badge badge--<?= e($inv['status']) ?>"><?= e(INVOICE_STATUSES[$inv['status']] ?? '') ?></span>
       <?= a5_issuer_form(admin_print_name($me), $isLab ? 'Print lab invoice (A5)' : 'Print invoice (A5)', ['action' => 'invoice.php', 'hidden' => ['id' => $id], 'class' => 'row-gap print-as', 'button_class' => 'btn btn--navy btn--small']) ?>
       <?php if ($inv['appointment_id']): ?><a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$inv['appointment_id'] ?>&amp;print=1">Doctor slip</a><?php endif; ?>
       <?php if ($inv['patient_id']): ?><a class="btn btn--ghost btn--small" href="patient.php?id=<?= (int)$inv['patient_id'] ?>">Patient profile</a><?php endif; ?>
@@ -147,7 +153,7 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
   <ul class="plain-list">
     <?php foreach ($payments as $p): ?>
       <li><?= e(date('d M, g.i a', strtotime($p['created_at']))) ?> · <?= e(PAY_METHODS[$p['method']] ?? $p['method']) ?> · <strong><?= e(money($p['amount'])) ?></strong><?= $p['by_name'] ? ' · ' . e($p['by_name']) : '' ?>
-        <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="unpay"><input type="hidden" name="payment_id" value="<?= (int)$p['id'] ?>"><button class="linkish" type="submit">Take back</button></form></li>
+        <form method="post" class="inline" onsubmit="return confirm(this.dataset.ask)" data-ask="<?= e('Take back this payment of ' . money($p['amount']) . '? The invoice will show it as not paid.') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="unpay"><input type="hidden" name="payment_id" value="<?= (int)$p['id'] ?>"><button class="linkish" type="submit">Take back</button></form></li>
     <?php endforeach; ?>
   </ul>
   <?php endif; ?>

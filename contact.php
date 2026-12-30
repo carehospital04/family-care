@@ -34,7 +34,7 @@ require __DIR__ . '/includes/header.php';
       <dl class="contact-list">
         <?php if (trim(setting('address')) !== ''): ?><div><dt><?= e(t('contact.address')) ?></dt><dd><?= e(setting('address')) ?></dd></div><?php endif; ?>
         <?php if (setting('email') !== ''): ?><div><dt><?= e(t('footer.email')) ?></dt><dd><a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a></dd></div><?php endif; ?>
-        <div><dt><?= e(t('footer.hours')) ?></dt><dd><?= nl2br(e(setting('opening_hours'))) ?></dd></div>
+        <div><dt><?= e(t('footer.hours')) ?></dt><dd><?= nl2br(e(opening_hours())) ?></dd></div>
       </dl>
       <?php if (web_url(setting('map_url')) !== ''): ?>
         <a class="btn btn--line" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a>

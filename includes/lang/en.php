@@ -518,6 +518,8 @@ $s = [
     // Change date from My booking (task 10)
     'check.change'          => 'Change date',
     'book.replacing'        => 'You are changing booking {ref}. It stays booked until you confirm the new time.',
+    'book.err_replace_paid' => 'Booking {ref} is already paid for, so it can\'t be moved to another doctor here. Call {phone} and reception will change it. Nothing was booked or cancelled.',
+    'book.err_replace_paid_nophone' => 'Booking {ref} is already paid for, so it can\'t be moved to another doctor here. Reception will change it for you at the counter. Nothing was booked or cancelled.',
     'book.err_replace'      => 'Booking {ref} can no longer be changed here: it is cancelled, has started, or the mobile number is different. Nothing was booked or cancelled. Look it up again in My booking.',
     'confirm.moved'         => 'Your booking is moved. Old number {old} is cancelled.',
     'book.err_replace_expired' => 'This change has timed out. Find your booking again to change it.',

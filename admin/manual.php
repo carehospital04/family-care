@@ -321,6 +321,7 @@ admin_header('User manual', 'manual');
     <li>Type what it asks for (the Patient no., the invoice no., the booking ref, or DELETE) and press <strong>Delete for good</strong>. Anything else deletes nothing.</li>
   </ol>
   <p>Reception and the main admin can delete patients, invoices and appointments. Everything deleted is kept in <strong>Settings → Deleted items</strong> for 90 days, with who deleted it and when. The main admin can press <strong>Put back</strong> there to restore it exactly as it was. After 90 days it is gone for good.</p>
+  <p><strong>Settings → Activity log</strong> (main admin) shows who changed what, when, and what it was before: invoice prices, discounts, cancelled invoices, lab results changed after they were saved, patient details, booking statuses, doctors' fees and sessions, staff accounts and hospital settings.</p>
 </section>
 
 </div>

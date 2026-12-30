@@ -1,6 +1,22 @@
 <?php
 require_once __DIR__ . '/../includes/functions.php';
 
+/**
+ * A value the database cannot hold (a text too long for its box, a number too large) saves nothing: say so on the page
+ * the form was on, instead of a blank error page. Any other error is logged and shown as one plain sentence.
+ */
+set_exception_handler(function (Throwable $e): void {
+    error_log('Admin: ' . $e::class . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    if ($e instanceof PDOException && in_array((string)$e->getCode(), ['22001', '22003'], true) && is_post() && !headers_sent()) {
+        flash('error', 'Nothing was saved: one of the boxes has too much text or too large a number. Make it shorter and save again.');
+        $from = parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''));
+        $page = basename((string)($from['path'] ?? ''));
+        redirect(preg_match('/^[a-z_]+\.php$/D', $page) ? $page . (isset($from['query']) ? '?' . $from['query'] : '') : 'index.php');
+    }
+    if (!headers_sent()) http_response_code(500);
+    echo '<p role="alert"><strong>Something went wrong, and it was not finished.</strong> Go back and try again. If it happens again, tell the development team what you pressed and the time.</p>';
+});
+
 function admin_header(string $title, string $active = ''): void
 {
     $admin = current_admin();
@@ -45,6 +61,7 @@ function admin_header(string $title, string $active = ''): void
             'greetings'    => ['greetings.php', 'Greeting messages', 'main'],
             'translations' => ['translations.php', 'Translations', 'main'],
             'trash'        => ['trash.php', 'Deleted items', 'main'],
+            'activity'     => ['activity.php', 'Activity log', 'main'],
             'account'      => ['account.php', in_array($admin['role'] ?? '', ['main', 'dev'], true) ? 'Staff accounts' : 'My account'],
             'door'         => ['door.php', 'Staff address', 'main'],
             'manual'       => ['manual.php', 'User manual'],
@@ -62,7 +79,7 @@ function admin_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
 <link rel="stylesheet" href="../assets/css/fc-base.css?v=13">
-<link rel="stylesheet" href="../assets/css/admin.css?v=24">
+<link rel="stylesheet" href="../assets/css/admin.css?v=25">
 <script src="../assets/js/admin.js?v=17" defer></script>
 </head>
 <body class="admin">

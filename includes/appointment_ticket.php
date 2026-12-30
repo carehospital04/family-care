@@ -8,7 +8,7 @@
  */
 $tkDoc = get_doctor((int)$a['doctor_id'], false);
 $tkSpec = $tkDoc && $tkDoc['specialty_id'] ? get_specialty((int)$tkDoc['specialty_id']) : null;
-$tkEst = estimated_time(['start_time' => $a['start_time'], 'minutes_per_patient' => $a['minutes_per_patient']], (int)$a['number']);
+$tkEst = estimated_when($a, $a['appt_date'], (int)$a['number']);
 $tkRange = session_range($a) . (trim((string)$a['room']) !== '' ? ', ' . $a['room'] : '');
 ?>
 <article class="ticket ticket--<?= e($a['status']) ?>" aria-label="<?= e(t('ticket.label', ['ref' => $a['ref']])) ?>">
@@ -26,7 +26,7 @@ $tkRange = session_range($a) . (trim((string)$a['room']) !== '' ? ', ' . $a['roo
         <span class="sr-only" role="status" data-copy-status></span></dd></div>
       <div><dt><?= e(t('book.doctor')) ?></dt><dd><?= e($a['doctor_name']) ?><?php if ($tkSpec): ?><small><?= e(spec_name($tkSpec)) ?></small><?php endif; ?></dd></div>
       <div><dt><?= e(t('book.date')) ?></dt><dd><?= e(fmt_date($a['appt_date'], 'l j F Y')) ?></dd></div>
-      <div><dt><?= e(t('book.est_time')) ?></dt><dd><?= e(fmt_time($tkEst)) ?><small><?= e(t('ticket.session', ['range' => $tkRange])) ?></small></dd></div>
+      <div><dt><?= e(t('book.est_time')) ?></dt><dd><?= e($tkEst) ?><small><?= e(t('ticket.session', ['range' => $tkRange])) ?></small></dd></div>
       <div><dt><?= e(t('book.patient')) ?></dt><dd><?= e($a['patient_name']) ?><small><?= e($a['phone']) ?></small></dd></div>
     </dl>
     <?= booking_fees((float)$a['fee'], ($a['source'] ?? '') === 'online', appointment_invoice((int)$a['id'])) ?>

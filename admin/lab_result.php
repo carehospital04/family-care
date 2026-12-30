@@ -14,7 +14,13 @@ $items = invoice_items($id);
 
 if (is_post()) {
     verify_csrf();
-    $err = save_lab_results($id, (array)($_POST['value'] ?? []));
+    $was = array_column(lab_results($id), 'value', 'name');
+    $err = save_lab_results($id, array_filter((array)($_POST['value'] ?? []), 'is_scalar'));
+    if (!$err && $was) { // typing results the first time is not a change
+        $changed = [];
+        foreach (lab_results($id) as $r) if (($was[$r['name']] ?? '') !== $r['value']) $changed[] = $r['name'] . ': ' . ($was[$r['name']] ?? '–') . ' → ' . $r['value'];
+        if ($changed) audit('Lab result', $inv['invoice_no'], implode('; ', $changed));
+    }
     flash($err ? 'error' : 'success', $err ?? 'Results saved. Print the report below.');
     redirect('lab_result.php?invoice=' . $id);
 }

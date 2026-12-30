@@ -300,11 +300,11 @@ require __DIR__ . '/includes/header.php';
       <tbody>
       <?php foreach ($appts as $a): $inv = $apptInvoice[(int)$a['id']] ?? null; ?>
         <tr>
-          <td><?= e(fmt_date($a['appt_date'])) ?><br><small class="muted"><?= e(fmt_time(estimated_time($a, (int)$a['number']))) ?></small></td>
-          <td><?= e($a['doctor_name']) ?><?php if ($a['specialty']): ?><br><small class="muted"><?= e(spec_name(['name' => $a['specialty'], 'name_si' => $a['specialty_si']])) ?></small><?php endif; ?></td>
-          <td><strong>No. <?= (int)$a['number'] ?></strong><br><small class="muted"><?= e($a['ref']) ?></small></td>
-          <td><?= $inv ? e(fmt_price((float)$inv['total'])) : '—' ?></td>
-          <td><?= e(t('account.appt_' . ($a['status'] === 'cancelled' ? 'cancelled' : ($a['appt_date'] < date('Y-m-d') ? 'past' : 'booked')))) ?></td>
+          <td data-label="<?= e(t('account.col_date')) ?>"><?= e(fmt_date($a['appt_date'])) ?><br><small class="muted"><?= e(estimated_when($a, $a['appt_date'], (int)$a['number'])) ?></small></td>
+          <td data-label="<?= e(t('account.col_doctor')) ?>"><?= e($a['doctor_name']) ?><?php if ($a['specialty']): ?><br><small class="muted"><?= e(spec_name(['name' => $a['specialty'], 'name_si' => $a['specialty_si']])) ?></small><?php endif; ?></td>
+          <td data-label="<?= e(t('account.col_token')) ?>"><strong>No. <?= (int)$a['number'] ?></strong><br><small class="muted"><?= e($a['ref']) ?></small></td>
+          <td data-label="<?= e(t('account.col_price')) ?>"><?= $inv ? e(fmt_price((float)$inv['total'])) : '—' ?></td>
+          <td data-label="<?= e(t('account.col_status')) ?>"><?= e(t('account.appt_' . ($a['status'] === 'cancelled' ? 'cancelled' : ($a['appt_date'] < date('Y-m-d') ? 'past' : 'booked')))) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -320,11 +320,11 @@ require __DIR__ . '/includes/header.php';
       <tbody>
       <?php foreach ($invoices as $inv): if ($inv['status'] === 'void') continue; $owe = max(0, (float)$inv['total'] - (float)$inv['paid']); ?>
         <tr>
-          <td><strong><?= e($inv['invoice_no']) ?></strong><br><small class="muted"><?= e(t($inv['kind'] === 'lab' ? 'account.kind_lab' : 'account.kind_channel')) ?><?= $inv['doctor_name'] ? ' · ' . e($inv['doctor_name']) : '' ?></small></td>
-          <td><?= e(fmt_date(substr((string)$inv['created_at'], 0, 10))) ?></td>
-          <td><?= e(fmt_price((float)$inv['total'])) ?><?php if ((float)$inv['discount'] > 0): ?><br><small class="muted"><?= e(t('fees.discount', ['pct' => (int)$inv['discount_pct']])) ?></small><?php endif; ?></td>
-          <td><?= e(fmt_price((float)$inv['paid'])) ?></td>
-          <td><?= $owe > 0 ? '<strong class="owe">' . e(fmt_price($owe)) . '</strong>' : e(t('account.paid')) ?></td>
+          <td data-label="<?= e(t('account.col_bill')) ?>"><strong><?= e($inv['invoice_no']) ?></strong><br><small class="muted"><?= e(t($inv['kind'] === 'lab' ? 'account.kind_lab' : 'account.kind_channel')) ?><?= $inv['doctor_name'] ? ' · ' . e($inv['doctor_name']) : '' ?></small></td>
+          <td data-label="<?= e(t('account.col_date')) ?>"><?= e(fmt_date(substr((string)$inv['created_at'], 0, 10))) ?></td>
+          <td data-label="<?= e(t('account.col_total')) ?>"><?= e(fmt_price((float)$inv['total'])) ?><?php if ((float)$inv['discount'] > 0): ?><br><small class="muted"><?= e(t('fees.discount', ['pct' => (int)$inv['discount_pct']])) ?></small><?php endif; ?></td>
+          <td data-label="<?= e(t('account.col_paid')) ?>"><?= e(fmt_price((float)$inv['paid'])) ?></td>
+          <td data-label="<?= e(t('account.col_due')) ?>"><?= $owe > 0 ? '<strong class="owe">' . e(fmt_price($owe)) . '</strong>' : e(t('account.paid')) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

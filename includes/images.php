@@ -34,7 +34,7 @@ function photo_error_for_doctor(string $error): string
 
 /**
  * Save an uploaded photo (JPG, PNG or WebP; up to 5 MB for site photos, 3 MB for doctors; 4 MB at most on Vercel).
- * Without GD (Vercel's PHP has none) the checked original is stored as both copies, a JPEG without its metadata.
+ * Without GD (Vercel's PHP has none) the checked original is stored as both copies, without its metadata (a phone writes where the photo was taken in it).
  * @return array [filename|null, error|null]; on an error the old photo ($replace) is kept
  */
 function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): array
@@ -55,7 +55,11 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     if ($enc === null) { // this server's GD can't handle the file (or not enough memory): keep the original bytes
         $bytes = @file_get_contents($f['tmp_name']);
         if ($bytes === false) return [$replace, PHOTO_SAVE_FAILED];
-        if ($ext === 'jpg') $bytes = photo_jpeg_strip_metadata($bytes, photo_exif_orientation($f['tmp_name']));
+        $bytes = match ($ext) {
+            'jpg' => photo_jpeg_strip_metadata($bytes, photo_exif_orientation($f['tmp_name'])),
+            'png' => photo_png_strip_metadata($bytes),
+            default => photo_webp_strip_metadata($bytes),
+        };
         $enc = [$bytes, $bytes];
     }
     [$full, $small] = $enc;
@@ -120,6 +124,39 @@ function photo_jpeg_strip_metadata(string $bytes, int $orientation = 1): string
         $pos += 2 + $segLen;
     }
     return $bytes;
+}
+
+/** A PNG without its EXIF and text chunks; bytes that do not parse as a PNG are returned unchanged */
+function photo_png_strip_metadata(string $bytes): string
+{
+    $out = substr($bytes, 0, 8);
+    if ($out !== "\x89PNG\r\n\x1a\n") return $bytes;
+    for ($pos = 8, $len = strlen($bytes); $pos + 12 <= $len; $pos += $size) {
+        $size = 12 + unpack('N', substr($bytes, $pos, 4))[1];
+        if ($pos + $size > $len) return $bytes;
+        $type = substr($bytes, $pos + 4, 4);
+        if (!in_array($type, ['eXIf', 'tEXt', 'iTXt', 'zTXt', 'tIME'], true)) $out .= substr($bytes, $pos, $size);
+        if ($type === 'IEND') return $out;
+    }
+    return $bytes;
+}
+
+/** A WebP without its EXIF and XMP chunks; bytes that do not parse as a WebP are returned unchanged */
+function photo_webp_strip_metadata(string $bytes): string
+{
+    if (substr($bytes, 0, 4) !== 'RIFF' || substr($bytes, 8, 4) !== 'WEBP') return $bytes;
+    $out = '';
+    for ($pos = 12, $len = strlen($bytes); $pos + 8 <= $len; $pos += $size) {
+        $data = unpack('V', substr($bytes, $pos + 4, 4))[1];
+        $size = 8 + $data + ($data % 2);
+        if ($pos + 8 + $data > $len) return $bytes;
+        $type = substr($bytes, $pos, 4);
+        if ($type === 'EXIF' || $type === 'XMP ') continue;
+        $chunk = substr($bytes, $pos, $size);
+        if ($type === 'VP8X' && $data >= 1) $chunk[8] = chr(ord($chunk[8]) & ~0x0C); // it no longer has EXIF or XMP
+        $out .= $chunk;
+    }
+    return 'RIFF' . pack('V', 4 + strlen($out)) . 'WEBP' . $out;
 }
 
 /** A php.ini size ("128M", "2G", "-1") in bytes (PHP_INT_MAX when unlimited) */

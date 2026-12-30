@@ -21,6 +21,7 @@ const FC_EDIT_SETTINGS = [
     'tagline'       => 'Short welcome line',
     'address'       => 'Address',
     'opening_hours' => 'Opening hours (one per line)',
+    'opening_hours_si' => 'Opening hours in Sinhala (one per line)',
 ];
 
 /** Responses that are not pages: never marked */
@@ -89,7 +90,7 @@ function fc_edit_describe(string $type, string $key): ?array
     if ($type === 's') {
         if (!isset(FC_EDIT_SETTINGS[$key])) return null;
         return ['type' => 's', 'key' => $key, 'label' => FC_EDIT_SETTINGS[$key], 'en' => setting($key),
-            'multiline' => in_array($key, ['address', 'opening_hours'], true)];
+            'multiline' => in_array($key, ['address', 'opening_hours', 'opening_hours_si'], true)];
     }
     if ($type !== 't') return null;
     $en = i18n_catalog('en');

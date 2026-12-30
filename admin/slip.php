@@ -24,7 +24,7 @@ a5_start('Slip ' . $a['ref'], $issuer, $inv ? 'invoice.php?id=' . (int)$inv['id'
   <?php a5_head(); ?>
   <div class="title"><h2>Doctor's slip</h2><span>Token <span class="token"><?= (int)$a['number'] ?></span></span></div>
   <dl class="meta">
-    <dt>Date</dt><dd><?= e(date('d M Y', strtotime($a['appt_date']))) ?>, <?= e(fmt_time(estimated_time($a, (int)$a['number']))) ?></dd>
+    <dt>Date</dt><dd><?= e(date('d M Y', strtotime($a['appt_date']))) ?>, <?= e(estimated_when($a, $a['appt_date'], (int)$a['number'])) ?></dd>
     <dt>Ref</dt><dd><?= e($a['ref']) ?></dd>
     <dt>Patient</dt><dd><?= e($a['patient_name']) ?></dd>
     <dt>Patient no.</dt><dd><?= e((string)$a['patient_no']) ?></dd>

@@ -8,11 +8,12 @@ $done = false;
 $v = fn(string $k): string => e(is_string($_POST[$k] ?? null) ? $_POST[$k] : '');
 if (is_post()) {
     verify_csrf();
-    $key = 'dr:' . client_ip(); // at most 3 requests per device in 15 minutes
-    if (login_blocked($key, 3)) $errors['form'] = 'Too many requests from this device. Wait 15 minutes and try again.';
+    $key = 'dr:' . client_ip(); // at most 8 tries per device in 15 minutes; each one counts, since the answer tells whether a username is taken
+    if (login_blocked($key, 8)) $errors['form'] = 'Too many requests from this device. Wait 15 minutes and try again.';
     else {
+        login_failed($key, false);
         [$id, $errors] = register_doctor_request($_POST);
-        if ($id) { login_failed($key, false); $done = true; }
+        if ($id) $done = true;
     }
 }
 

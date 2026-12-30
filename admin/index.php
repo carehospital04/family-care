@@ -11,7 +11,7 @@ $todayCount = (int)$q("SELECT COUNT(*) FROM appointments WHERE appt_date = ? AND
 $weekCount = (int)$q("SELECT COUNT(*) FROM appointments WHERE appt_date > ? AND appt_date <= ? AND status <> 'cancelled'", [$today, date('Y-m-d', strtotime('+7 days'))])->fetchColumn();
 $newToday = (int)$q("SELECT COUNT(*) FROM appointments WHERE created_at >= ?", [$today . ' 00:00:00'])->fetchColumn();
 $doctorCount = (int)$pdo->query('SELECT COUNT(*) FROM doctors WHERE active = 1')->fetchColumn();
-$sessions = sessions_on($today, true);
+$sessions = array_merge(sessions_since_yesterday($now), sessions_on($today, true)); // last night's first, while it still runs
 // Selected session for the check-in list: only today's sessions count. Default: the one running now (a bookable
 // session before leave / walk-in duty), else the next one to start, else the last of the day.
 $selected = 0;
@@ -21,17 +21,18 @@ if (in_array((int)($_GET['schedule'] ?? 0), $ids, true)) {
 } else {
     $running = $next = [];
     foreach ($sessions as $r) {
-        $start = strtotime("$today {$r['schedule']['start_time']}");
-        $end = strtotime("$today {$r['schedule']['end_time']}");
-        if ($end <= $start) $end += 86400; // overnight duty
+        $start = session_start_ts($r['schedule'], $r['date']);
+        $end = session_end_ts($r['schedule'], $r['date']);
         $bookable = !in_array($r['state'], ['leave', 'walkin'], true);
         if ($start <= $now && $now < $end) $running[$bookable ? 'a' : 'b'][] = (int)$r['schedule']['id'];
         elseif ($start > $now) $next[] = (int)$r['schedule']['id'];
     }
     $selected = ($running['a'][0] ?? $running['b'][0] ?? $next[0] ?? ($ids ? end($ids) : 0));
 }
+$selDate = $today;
+foreach ($sessions as $r) if ((int)$r['schedule']['id'] === $selected) { $selDate = $r['date']; break; }
 $patients = [];
-if ($selected) $patients = $q('SELECT * FROM appointments WHERE schedule_id = ? AND appt_date = ? ORDER BY number', [$selected, $today])->fetchAll();
+if ($selected) $patients = $q('SELECT * FROM appointments WHERE schedule_id = ? AND appt_date = ? ORDER BY number', [$selected, $selDate])->fetchAll();
 $recent = $pdo->query('SELECT a.*, d.name AS doctor_name FROM appointments a JOIN doctors d ON d.id = a.doctor_id ORDER BY a.created_at DESC LIMIT 8')->fetchAll();
 
 admin_header('Dashboard', 'dashboard');
@@ -67,7 +68,7 @@ $jobs = array_filter(['reception.php' => 'Find a patient', 'walkin.php' => 'New 
     <tbody>
     <?php foreach ($sessions as $r): $s = $r['schedule']; ?>
       <tr<?= (int)$s['id'] === $selected ? ' aria-current="true"' : '' ?>>
-        <td data-label="Time" class="nowrap"><?= e(session_range($s)) ?></td>
+        <td data-label="Time" class="nowrap"><?= $r['date'] !== $today ? 'Last night, ' : '' ?><?= e(session_range($s)) ?></td>
         <td data-label="Doctor"><strong><?= e($s['doctor_name']) ?></strong><br><small class="muted"><?= e($s['specialty'] ?? '') ?><?= $s['room'] ? ', ' . e($s['room']) : '' ?></small></td>
         <td data-label="Booked">
           <div class="meter" role="img" aria-label="<?= (int)$r['booked'] ?> of <?= (int)$s['max_patients'] ?> booked"><span style="width: <?= min(100, round(100 * $r['booked'] / max(1, $s['max_patients']))) ?>%"></span></div>
@@ -76,7 +77,7 @@ $jobs = array_filter(['reception.php' => 'Find a patient', 'walkin.php' => 'New 
         <td data-label="Status"><?= e(['open' => 'Taking bookings', 'full' => 'Full', 'closed' => 'Online booking closed', 'leave' => 'On leave', 'walkin' => 'OPD duty (walk-in)'][$r['state']] ?? '') ?></td>
         <td class="nowrap">
           <a class="tap" href="index.php?schedule=<?= (int)$s['id'] ?>#checkin"<?= (int)$s['id'] === $selected ? ' aria-current="true"' : '' ?>>Check in</a> ·
-          <a class="tap" href="print.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>">Print list</a>
+          <a class="tap" href="print.php?date=<?= e($r['date']) ?>&amp;schedule=<?= (int)$s['id'] ?>">Print list</a>
         </td>
       </tr>
     <?php endforeach; ?>

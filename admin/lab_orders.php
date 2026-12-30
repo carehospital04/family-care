@@ -12,9 +12,9 @@ $where = ["i.kind = 'lab'"];
 $args = [];
 if ($date !== '') { $where[] = 'i.created_at BETWEEN ? AND ?'; $args[] = "$date 00:00:00"; $args[] = "$date 23:59:59"; }
 if ($status !== '') { $where[] = 'i.status = ?'; $args[] = $status; }
-$st = db()->prepare('SELECT i.*, p.name AS patient_name, p.phone, p.patient_no, d.name AS doctor_name,
+$st = db()->prepare('SELECT i.*, ' . INVOICE_NAME_SQL . ' AS patient_name, p.phone, p.patient_no, d.name AS doctor_name,
         (SELECT COUNT(*) FROM lab_reports r WHERE r.invoice_id = i.id) AS reports
-    FROM invoices i LEFT JOIN patients p ON p.id = i.patient_id LEFT JOIN doctors d ON d.id = i.doctor_id
+    FROM invoices i LEFT JOIN patients p ON p.id = i.patient_id LEFT JOIN doctors d ON d.id = i.doctor_id LEFT JOIN appointments a ON a.id = i.appointment_id
     WHERE ' . implode(' AND ', $where) . ' ORDER BY i.id DESC LIMIT 200');
 $st->execute($args);
 $rows = $st->fetchAll();

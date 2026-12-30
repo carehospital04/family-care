@@ -30,6 +30,7 @@ if (is_post()) {
             $hash = password_hash($new, PASSWORD_DEFAULT);
             $pdo->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([$hash, $me['id']]);
             admin_sign_in((int)$me['id'], $hash); // this browser stays signed in; every other session of this account ends
+            audit('Staff account', $me['username'], 'changed their own password');
             flash('success', 'Password changed. Any other device signed in to your account has been signed out.');
         }
         redirect('account.php');
@@ -54,12 +55,15 @@ if (is_post()) {
         $n = trim((string)($_POST['name'] ?? ''));
         $p = (string)($_POST['password'] ?? '');
         $role = isset($giveRoles[$_POST['role'] ?? '']) ? $_POST['role'] : 'reception';
+        $_SESSION['account_form'] = ['username' => $u, 'name' => $n, 'role' => $role]; // kept for the next try; never the password
         if (!$validUsername($u)) flash('error', 'Username: 3–30 small letters, numbers, dots or dashes.');
         elseif (!$usernameFree($u)) flash('error', 'That username is taken.');
         elseif ($n === '') flash('error', 'Enter the person\'s name.');
         elseif (strlen($p) < 8) flash('error', 'Password must be at least 8 characters.');
         else {
             $pdo->prepare('INSERT INTO admins (username, name, password_hash, created_at, role) VALUES (?,?,?,?,?)')->execute([$u, $n, password_hash($p, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $role]);
+            unset($_SESSION['account_form']);
+            audit('Staff account', $u, 'created: ' . $n . ', ' . ADMIN_ROLES[$role]);
             flash('success', ADMIN_ROLES[$role] . " account created for $n. Give them the username and password in person.");
         }
     } elseif ($target && $action === 'edit') {
@@ -71,6 +75,7 @@ if (is_post()) {
         elseif (!$usernameFree($u, $id)) flash('error', 'That username is taken.');
         else {
             $pdo->prepare('UPDATE admins SET name = ?, username = ? WHERE id = ?')->execute([$n, $u, $id]);
+            audit('Staff account', $u, $target['name'] . ' (' . $target['username'] . ') → ' . $n . ' (' . $u . ')');
             flash('success', $id === (int)$me['id'] ? "Saved. You now sign in as \"$u\"." : "Saved. $n now signs in as \"$u\".");
         }
     } elseif ($target && $action === 'role' && isset($giveRoles[$_POST['role'] ?? ''])) {
@@ -79,6 +84,7 @@ if (is_post()) {
         elseif (in_array($target['role'], ['main', 'dev'], true) && !in_array($_POST['role'], ['main', 'dev'], true) && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
         else {
             $pdo->prepare('UPDATE admins SET role = ? WHERE id = ?')->execute([$_POST['role'], $id]);
+            audit('Staff account', $target['username'], 'role: ' . (ADMIN_ROLES[$target['role']] ?? $target['role']) . ' → ' . ADMIN_ROLES[$_POST['role']]);
             flash('success', $target['name'] . ' is now ' . strtolower(ADMIN_ROLES[$_POST['role']]) . '.');
         }
     } elseif ($target && $action === 'reset') {
@@ -86,6 +92,7 @@ if (is_post()) {
         if (strlen($p) < 8) flash('error', 'New password must be at least 8 characters.');
         else {
             $pdo->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([password_hash($p, PASSWORD_DEFAULT), $id]);
+            audit('Staff account', $target['username'], 'password reset');
             flash('success', 'Password reset for ' . $target['name'] . '. They are signed out everywhere; give them the new password in person.');
         }
     } elseif ($target && $action === 'delete') {
@@ -97,6 +104,7 @@ if (is_post()) {
             // and its username is freed for someone new
             $pdo->prepare('UPDATE admins SET removed_at = ?, username = ? WHERE id = ?')
                 ->execute([date('Y-m-d H:i:s'), substr('~removed-' . $id . '-' . $target['username'], 0, 60), $id]);
+            audit('Staff account', $target['username'], 'removed: ' . $target['name']);
             flash('success', $target['name'] . '\'s account is removed. They can no longer sign in.');
         }
     }
@@ -104,6 +112,8 @@ if (is_post()) {
 }
 
 $admins = $isMain ? $pdo->query("SELECT id, username, name, role, created_at, last_login_at FROM admins WHERE removed_at IS NULL ORDER BY role IN ('dev', 'main') DESC, name")->fetchAll() : [];
+$typed = (array)($_SESSION['account_form'] ?? []);
+unset($_SESSION['account_form']);
 admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
 ?>
 <?php if ($isMain): ?>
@@ -194,12 +204,12 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
   <h2>Add an account</h2>
   <form method="post" class="stack">
     <?= csrf_field() ?><input type="hidden" name="action" value="add">
-    <label>Name <input name="name" required></label>
-    <label>Username <span class="help">(3–30 small letters, numbers, dots or dashes)</span> <input name="username" required autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" pattern="[a-z0-9._\-]{3,30}"></label>
+    <label>Name <input name="name" required maxlength="80" value="<?= e($typed['name'] ?? '') ?>"></label>
+    <label>Username <span class="help">(3–30 small letters, numbers, dots or dashes)</span> <input name="username" required autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" pattern="[a-z0-9._\-]{3,30}" value="<?= e($typed['username'] ?? '') ?>"></label>
     <label>Password <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
     <label>Role
       <select name="role">
-        <?php foreach ($giveRoles as $k => $l): ?><option value="<?= e($k) ?>"<?= $k === 'reception' ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
+        <?php foreach ($giveRoles as $k => $l): ?><option value="<?= e($k) ?>"<?= $k === ($typed['role'] ?? 'reception') ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
       </select>
     </label>
     <div><button class="btn btn--red" type="submit">Create account</button></div>

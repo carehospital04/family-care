@@ -68,13 +68,8 @@ function find_or_create_patient(array $p): array
  */
 function next_patient_no(): string
 {
-    $pdo = db();
-    $bump = $pdo->prepare("UPDATE counters SET value = value + 1 WHERE name = 'patient_no'");
-    $read = $pdo->prepare("SELECT value FROM counters WHERE name = 'patient_no'");
     for ($i = 0; $i < 1000; $i++) {
-        $bump->execute();
-        $read->execute();
-        $no = sprintf('%06d', (int)$read->fetchColumn());
+        $no = sprintf('%06d', next_count('patient_no', 27940));
         if (!patient_no_owner($no)) return $no;
     }
     throw new RuntimeException('No free patient number in the next 1000');
@@ -115,20 +110,30 @@ function set_patient_no(int $patientId, string $no): ?string
     return null;
 }
 
-/** Next invoice number for a kind: C-yymmdd-001 (channelling) or L-yymmdd-001 (lab), counting from 1 each day */
+/**
+ * Next invoice number for a kind: C-yymmdd-001 (channelling) or L-yymmdd-001 (lab), counting from 1 each day. The count
+ * is kept apart from the invoices, so two desks never get the same number and a deleted invoice's number is not given again.
+ */
 function next_invoice_no(string $kind): string
 {
     $prefix = ($kind === 'lab' ? 'L' : 'C') . '-' . date('ymd') . '-';
     $st = db()->prepare('SELECT invoice_no FROM invoices WHERE invoice_no LIKE ? ORDER BY id DESC LIMIT 1');
     $st->execute([$prefix . '%']);
     $last = (string)$st->fetchColumn();
-    $n = $last !== '' ? (int)substr($last, strlen($prefix)) + 1 : 1;
+    $n = next_count('inv:' . $prefix, $last !== '' ? (int)substr($last, strlen($prefix)) : 0);
     return $prefix . str_pad((string)$n, 3, '0', STR_PAD_LEFT);
 }
 
+/**
+ * Who an invoice (i) is for: a family shares one mobile number, so the person seen may not be the one the number (p) is
+ * registered to. A lab invoice says so itself (for_name), a channelling invoice by its booking (a).
+ */
+const INVOICE_NAME_SQL = 'COALESCE(i.for_name, a.patient_name, p.name)';
+const INVOICE_AGE_SQL = 'CASE WHEN i.for_name IS NOT NULL THEN i.for_age WHEN a.patient_name <> p.name THEN a.age ELSE COALESCE(p.age, a.age) END';
+
 function get_invoice(int $id): ?array
 {
-    $st = db()->prepare('SELECT i.*, p.name AS patient_name, p.phone, p.age, p.gender, p.patient_no, p.loyalty,
+    $st = db()->prepare('SELECT i.*, ' . INVOICE_NAME_SQL . ' AS patient_name, p.phone, ' . INVOICE_AGE_SQL . ' AS age, p.gender, p.patient_no, p.loyalty,
             d.name AS doctor_name, d.title AS doctor_title, a.number AS token, a.appt_date, a.ref AS appt_ref, a.created_at AS booked_at,
             a.source, sc.start_time, sc.minutes_per_patient, sc.room, ad.name AS created_by_name
         FROM invoices i LEFT JOIN patients p ON p.id = i.patient_id LEFT JOIN doctors d ON d.id = i.doctor_id
@@ -207,16 +212,39 @@ function set_invoice_loyalty(int $id, bool $on): bool
 /** Record a payment (part or full). @return ?string error */
 function add_payment(int $invoiceId, float $amount, string $method, ?int $adminId): ?string
 {
-    $inv = get_invoice($invoiceId);
-    if (!$inv || $inv['status'] === 'void') return 'That invoice can\'t take payments.';
     if (!isset(PAY_METHODS[$method])) return 'Choose cash or online.';
-    $due = round((float)$inv['total'] - (float)$inv['paid'], 2);
     if ($amount <= 0) return 'Enter the amount paid.';
-    if ($amount > $due + 0.001) return 'That is more than the amount due (' . money($due) . ').';
-    db()->prepare('INSERT INTO payments (invoice_id, amount, method, admin_id, created_at) VALUES (?,?,?,?,?)')
-        ->execute([$invoiceId, round($amount, 2), $method, $adminId, date('Y-m-d H:i:s')]);
-    invoice_recalc($invoiceId);
-    return null;
+    // the invoice stays locked from reading the amount due to saving the payment, so two desks can't both take it
+    return in_transaction(function (PDO $pdo) use ($invoiceId, $amount, $method, $adminId): ?string {
+        lock_invoice($invoiceId);
+        $inv = get_invoice($invoiceId);
+        if (!$inv || $inv['status'] === 'void') return 'That invoice can\'t take payments.';
+        $due = round((float)$inv['total'] - (float)$inv['paid'], 2);
+        if ($amount > $due + 0.001) return 'That is more than the amount due (' . money($due) . ').';
+        $pdo->prepare('INSERT INTO payments (invoice_id, amount, method, admin_id, created_at) VALUES (?,?,?,?,?)')
+            ->execute([$invoiceId, round($amount, 2), $method, $adminId, date('Y-m-d H:i:s')]);
+        invoice_recalc($invoiceId);
+        return null;
+    });
+}
+
+/** Inside a transaction: nobody else can change this invoice until it ends */
+function lock_invoice(int $id): void
+{
+    db()->prepare('UPDATE invoices SET status = status WHERE id = ?')->execute([$id]);
+}
+
+/** Cancel an invoice by hand (main admin). Refused while money is on it: the day's takings would keep a payment nobody can take back. */
+function void_invoice(int $id): ?string
+{
+    return in_transaction(function (PDO $pdo) use ($id): ?string {
+        lock_invoice($id);
+        $inv = get_invoice($id);
+        if (!$inv || $inv['status'] === 'void') return 'That invoice is already cancelled.';
+        if ((float)$inv['paid'] > 0) return money($inv['paid']) . ' is paid on this invoice. Pay it back, press Take back on the payment, then cancel the invoice.';
+        $pdo->prepare("UPDATE invoices SET status = 'void' WHERE id = ?")->execute([$id]);
+        return null;
+    });
 }
 
 /** Marks an invoice closed by cancelling its booking (invoices.note), apart from one the main admin cancelled by hand */
@@ -273,8 +301,10 @@ function channel_invoice_items(array $appt): array
 /**
  * Link a new appointment to its patient (registering them) and give it a channelling invoice. Runs inside
  * book_appointment()'s transaction, so the booking, the patient and the invoice are saved together or not at all.
+ * $moved (Change date, same doctor): the booking this one takes the place of. Its invoice moves here with its price and
+ * payments, so the patient is not charged again and a desk booking keeps its desk price.
  */
-function attach_appointment_to_frontdesk(int $appointmentId, array $patient, ?int $adminId = null): void
+function attach_appointment_to_frontdesk(int $appointmentId, array $patient, ?int $adminId = null, ?array $moved = null): void
 {
     $st = db()->prepare('SELECT a.*, d.name AS doctor_name, d.fee FROM appointments a JOIN doctors d ON d.id = a.doctor_id WHERE a.id = ?');
     $st->execute([$appointmentId]);
@@ -282,6 +312,13 @@ function attach_appointment_to_frontdesk(int $appointmentId, array $patient, ?in
     if (!$a) return;
     $p = find_or_create_patient($patient);
     db()->prepare('UPDATE appointments SET patient_id = ? WHERE id = ?')->execute([$p['id'], $appointmentId]);
+    $inv = $moved && (int)$moved['doctor_id'] === (int)$a['doctor_id'] ? appointment_invoice((int)$moved['id']) : null;
+    if ($inv && $inv['status'] !== 'void') {
+        lock_invoice((int)$inv['id']);
+        db()->prepare('UPDATE invoices SET appointment_id = ? WHERE id = ?')->execute([$appointmentId, $inv['id']]);
+        db()->prepare('UPDATE appointments SET source = ? WHERE id = ?')->execute([$moved['source'], $appointmentId]);
+        return;
+    }
     create_invoice('channel', (int)$p['id'], channel_invoice_items($a), [
         'appointment_id' => $appointmentId, 'doctor_id' => (int)$a['doctor_id'], 'created_by' => $adminId,
     ]);
@@ -332,9 +369,17 @@ function lab_range_limits(string $range): array
     return [null, null];
 }
 
+/** "90,5": a comma used as the decimal point (not 1,500), which would be read as 905 */
+function lab_comma_decimal(string $value): bool
+{
+    $v = trim($value);
+    return (bool)preg_match('/^\d+,\d+$/', $v) && !preg_match('/^\d{1,3}(,\d{3})+$/', $v);
+}
+
 /** 'H' above the normal range, 'L' below it, '' inside it or when the value or range is not a plain number */
 function lab_flag(string $value, string $range): string
 {
+    if (lab_comma_decimal($value)) return '';
     $v = str_replace(',', '', trim($value));
     if (!is_numeric($v)) return '';
     [$low, $high] = lab_range_limits($range);
@@ -359,6 +404,7 @@ function save_lab_results(int $invoiceId, array $values): ?string
         foreach ($params as $p) {
             $v = trim(mb_substr((string)($values[$p['id']] ?? ''), 0, 60));
             if ($v === '') return 'Enter the result for ' . $p['name'] . ' (' . $it['description'] . ').';
+            if (lab_comma_decimal($v)) return $p['name'] . ': write ' . $v . ' with a dot, like ' . str_replace(',', '.', $v) . '.';
             $rows[] = [$it['description'], $p['name'], $p['detail'], $p['unit'], $p['ref_range'], $v];
         }
     }
@@ -379,9 +425,10 @@ function save_lab_results(int $invoiceId, array $values): ?string
 
 /**
  * A lab invoice for the tests the doctor wrote on the slip. $testIds: lab_tests ids; $doctorId: the doctor who asked for them.
+ * $forName and $forAge: the person tested, when it is someone else in the family of the registered patient.
  * @return int|string the invoice id, or an error
  */
-function create_lab_invoice(int $patientId, array $testIds, ?int $doctorId, ?int $adminId)
+function create_lab_invoice(int $patientId, array $testIds, ?int $doctorId, ?int $adminId, string $forName = '', string $forAge = '')
 {
     $tests = array_column(lab_tests(), null, 'id');
     $items = [];
@@ -389,8 +436,48 @@ function create_lab_invoice(int $patientId, array $testIds, ?int $doctorId, ?int
         if (isset($tests[$tid])) $items[] = ['description' => $tests[$tid]['name'], 'price' => (float)$tests[$tid]['price'], 'lab_test_id' => $tid];
     }
     if (!$items) return 'Tick at least one lab test.';
-    if (!get_patient($patientId)) return 'Patient not found.';
-    return create_invoice('lab', $patientId, $items, ['doctor_id' => $doctorId, 'created_by' => $adminId]);
+    if (!$p = get_patient($patientId)) return 'Patient not found.';
+    $forName = trim(mb_substr($forName, 0, 120));
+    if ($forAge !== '' && (!ctype_digit($forAge) || (int)$forAge > 120)) return 'Age must be a number up to 120.';
+    return in_transaction(function (PDO $pdo) use ($patientId, $items, $doctorId, $adminId, $forName, $forAge, $p): int {
+        $id = create_invoice('lab', $patientId, $items, ['doctor_id' => $doctorId, 'created_by' => $adminId]);
+        if ($forName !== '' && !same_name($forName, (string)$p['name'])) {
+            $pdo->prepare('UPDATE invoices SET for_name = ?, for_age = ? WHERE id = ?')->execute([$forName, $forAge !== '' ? (int)$forAge : null, $id]);
+        }
+        return $id;
+    });
+}
+
+/** The same person's name typed twice: capitals, spaces and dots don't matter */
+function same_name(string $a, string $b): bool
+{
+    $clean = fn(string $n): string => mb_strtolower(preg_replace('/[\s.]+/u', '', $n) ?? $n);
+    return $clean($a) === $clean($b);
+}
+
+/**
+ * Give a patient another mobile number (a new SIM, or a typing mistake). Bookings still to come and lab reports under
+ * the old number follow, so "My booking" and the report page open with the new one. @return ?string what is wrong
+ */
+function set_patient_phone(int $patientId, string $phone): ?string
+{
+    $phone = normalize_phone($phone);
+    if (!valid_phone($phone)) return 'Enter a 10-digit mobile number, like 0771234567.';
+    $p = get_patient($patientId);
+    if (!$p || $p['phone'] === $phone) return $p ? null : 'Patient not found.';
+    $other = patient_by_phone($phone);
+    if ($other) return $phone . ' is already ' . $other['name'] . '\'s number (' . $other['patient_no'] . ').';
+    try {
+        in_transaction(function (PDO $pdo) use ($patientId, $phone, $p): void {
+            $pdo->prepare('UPDATE patients SET phone = ? WHERE id = ?')->execute([$phone, $patientId]);
+            $pdo->prepare('UPDATE appointments SET phone = ? WHERE patient_id = ? AND phone = ? AND appt_date >= ?')->execute([$phone, $patientId, $p['phone'], date('Y-m-d')]);
+            $pdo->prepare('UPDATE lab_reports SET phone = ? WHERE patient_id = ? AND phone = ?')->execute([$phone, $patientId, $p['phone']]);
+        });
+    } catch (PDOException $e) {
+        if (!db_is_duplicate($e)) throw $e;
+        return $phone . ' is already another patient\'s number.';
+    }
+    return null;
 }
 
 /** A report opens only when its lab invoice is fully paid (reports uploaded before invoices existed have none and stay open) */
@@ -559,6 +646,8 @@ function desk_book(array $in, int $adminId): array
     $appt = $res['appointment'];
     $inv = appointment_invoice((int)$appt['id']);
     $msg = 'Booked token No. ' . $appt['number'] . ' with ' . $appt['doctor_name'] . ' for ' . $p['name'] . '.';
+    $owner = !empty($appt['patient_id']) ? get_patient((int)$appt['patient_id']) : null;
+    if ($owner && !same_name((string)$owner['name'], $p['name'])) $msg .= ' The mobile number is ' . $owner['name'] . '\'s; the invoice and slip say ' . $p['name'] . '.';
     if ($inv && $fee !== null) {
         set_invoice_doctor_fee((int)$inv['id'], $fee, (string)$appt['doctor_name']);
         $inv = get_invoice((int)$inv['id']);
@@ -604,28 +693,31 @@ function parse_price(string $raw): ?float
  */
 function set_invoice_prices(int $invoiceId, array $prices): ?string
 {
-    $inv = get_invoice($invoiceId);
-    if (!$inv || $inv['status'] === 'void') return 'That invoice is cancelled.';
-    $items = invoice_items($invoiceId);
-    $new = [];
-    $sub = 0.0;
-    foreach ($items as $it) {
-        $id = (int)$it['id'];
-        if (array_key_exists($id, $prices)) {
-            $p = parse_price((string)$prices[$id]);
-            if ($p === null) return 'Enter each price as an amount (0 or more), like 1500.';
-            $new[$id] = $p;
+    return in_transaction(function () use ($invoiceId, $prices): ?string {
+        lock_invoice($invoiceId);
+        $inv = get_invoice($invoiceId);
+        if (!$inv || $inv['status'] === 'void') return 'That invoice is cancelled.';
+        $items = invoice_items($invoiceId);
+        $new = [];
+        $sub = 0.0;
+        foreach ($items as $it) {
+            $id = (int)$it['id'];
+            if (array_key_exists($id, $prices)) {
+                $p = parse_price((string)$prices[$id]);
+                if ($p === null) return 'Enter each price as an amount (0 or more), like 1500.';
+                $new[$id] = $p;
+            }
+            $sub += ($new[$id] ?? (float)$it['price']) * max(1, (int)$it['qty']);
         }
-        $sub += ($new[$id] ?? (float)$it['price']) * max(1, (int)$it['qty']);
-    }
-    $total = round($sub - round($sub * (int)$inv['discount_pct'] / 100, 2), 2);
-    if ((float)$inv['paid'] > $total + 0.001) {
-        return 'The new total (' . money($total) . ') is less than what is already paid (' . money($inv['paid']) . '). Take the payment back first, change the price, then record the payment again.';
-    }
-    $st = db()->prepare('UPDATE invoice_items SET price = ? WHERE id = ? AND invoice_id = ?');
-    foreach ($new as $id => $p) $st->execute([$p, $id, $invoiceId]);
-    invoice_recalc($invoiceId);
-    return null;
+        $total = round($sub - round($sub * (int)$inv['discount_pct'] / 100, 2), 2);
+        if ((float)$inv['paid'] > $total + 0.001) {
+            return 'The new total (' . money($total) . ') is less than what is already paid (' . money($inv['paid']) . '). Take the payment back first, change the price, then record the payment again.';
+        }
+        $st = db()->prepare('UPDATE invoice_items SET price = ? WHERE id = ? AND invoice_id = ?');
+        foreach ($new as $id => $p) $st->execute([$p, $id, $invoiceId]);
+        invoice_recalc($invoiceId);
+        return null;
+    });
 }
 
 /** The doctor's fee on a channelling invoice: the doctor fee line (or the one channelling line) gets this price; added when there is none */

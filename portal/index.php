@@ -98,7 +98,7 @@ portal_header('My patients', 'patients');
       <?php foreach ($rows as $a): ?>
         <tr class="<?= $a['status'] === 'cancelled' ? 'is-muted' : '' ?>">
           <td data-label="" class="queue-no"><span class="sr-only">Queue number </span><?= (int)$a['number'] ?></td>
-          <td data-label="Est. time" class="nowrap"><?= e(fmt_time(estimated_time($a, (int)$a['number']))) ?></td>
+          <td data-label="Est. time" class="nowrap"><?= e(estimated_when($a, $a['appt_date'], (int)$a['number'])) ?></td>
           <td data-label="Patient">
             <strong><?= e($a['patient_name']) ?></strong>
             <?php if (!$a['seen_by_doctor'] && $a['status'] !== 'cancelled'): ?><span class="badge badge--new">New</span><?php endif; ?>

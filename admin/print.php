@@ -7,7 +7,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = date('Y-m-d');
 $doctorId = (int)($_GET['doctor'] ?? 0);
 $scheduleId = (int)($_GET['schedule'] ?? 0);
 
-$sessions = array_filter(sessions_on($date), function ($r) use ($doctorId, $scheduleId) {
+$sessions = array_filter(sessions_to_print($date), function ($r) use ($doctorId, $scheduleId) {
     $s = $r['schedule'];
     return (!$doctorId || (int)$s['doctor_id'] === $doctorId) && (!$scheduleId || (int)$s['id'] === $scheduleId);
 });
@@ -57,7 +57,7 @@ $st = db()->prepare("SELECT * FROM appointments WHERE schedule_id = ? AND appt_d
       <?php foreach ($list as $a): ?>
       <tr>
         <td class="n"><?= (int)$a['number'] ?></td>
-        <td><?= e(fmt_time(estimated_time($s, (int)$a['number']))) ?></td>
+        <td><?= e(estimated_when($s, $date, (int)$a['number'])) ?></td>
         <td><?= e($a['patient_name']) ?></td>
         <td><?= $a['age'] !== null ? (int)$a['age'] : '' ?></td>
         <td><?= e($a['phone']) ?></td>

@@ -35,7 +35,21 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const STATUSES = ['booked' => 'Booked', 'arrived' => 'Arrived', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'no_show' => 'No show'];
 
+// A record number in the address that no database can hold (?id=99999999999) is simply not found
+foreach (['id', 'doctor', 'doctor_id', 'schedule', 'schedule_id', 'specialty', 'specialty_id', 'invoice', 'appointment', 'patient', 'test_id', 'param_id', 'payment_id', 'sid', 'edit'] as $fcKey) {
+    foreach (['_GET', '_POST'] as $fcFrom) {
+        if (is_string($GLOBALS[$fcFrom][$fcKey] ?? null) && (int)$GLOBALS[$fcFrom][$fcKey] > 2147483647) $GLOBALS[$fcFrom][$fcKey] = '0';
+    }
+}
+unset($fcKey, $fcFrom);
+
 /* ---------- output helpers ---------- */
+
+/** One CSV cell that a spreadsheet shows as text: a name typed as =HYPERLINK(…) must not run when staff open the file */
+function csv_safe($v)
+{
+    return preg_match('/^[=+\-@\t\r]/', (string)$v) && !is_numeric($v) ? "'" . $v : $v;
+}
 
 // the site builder's credit, at the foot of every public, admin and portal page
 function powered_by(): string
@@ -67,6 +81,13 @@ function setting(string $key, string $default = ''): string
     // Visual editor: hospital details shown as text are marked so a click edits them (includes/editor.php)
     if (defined('FC_EDIT_SETTINGS') && isset(FC_EDIT_SETTINGS[$key]) && $value !== '' && fc_edit_mode()) return fc_edit_mark('s', $key, $value);
     return $value;
+}
+
+/** Opening hours as patients read them: in Sinhala when the hospital has written them in Sinhala too */
+function opening_hours(): string
+{
+    $si = current_lang() === 'si' ? setting('opening_hours_si') : '';
+    return trim($si) !== '' ? $si : setting('opening_hours');
 }
 
 /** Old name for fmt_price() (includes/ui.php), kept for the admin screens: one price format on every page, "Rs. 4,500" */
@@ -305,6 +326,7 @@ function save_doctor_login(int $doctorId, string $username, string $password, bo
     if ($password !== '' && strlen($password) < 8) return 'Password must be at least 8 characters.';
     if ($enabled && $password === '' && empty($doc['password_hash'])) return 'Set a password to turn on this doctor\'s login.';
     $pdo->prepare('UPDATE doctors SET username = ?, login_enabled = ? WHERE id = ?')->execute([$username, $enabled ? 1 : 0, $doctorId]);
+    audit('Doctor login', $username, $doc['name'] . ': ' . ($enabled ? 'on' : 'off') . ($password !== '' ? ', new password' : ''));
     // A password chosen by the admin is temporary: the doctor picks their own at first sign-in
     if ($password !== '') $pdo->prepare('UPDATE doctors SET password_hash = ?, must_change_password = 1 WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $doctorId]);
     return null;
@@ -623,17 +645,40 @@ function lines(?string $text): array
     return array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$text)), 'strlen'));
 }
 
+/** The next token of a session. One whose booking was deleted (keep_token()) is not given to someone else. */
 function next_number(int $scheduleId, string $date): int
 {
-    $st = db()->prepare('SELECT COALESCE(MAX(number), 0) + 1 FROM appointments WHERE schedule_id = ? AND appt_date = ?');
+    $st = db()->prepare('SELECT COALESCE(MAX(number), 0) FROM appointments WHERE schedule_id = ? AND appt_date = ?');
     $st->execute([$scheduleId, $date]);
-    return (int)$st->fetchColumn();
+    $last = (int)$st->fetchColumn();
+    $st = db()->prepare('SELECT value FROM counters WHERE name = ?');
+    $st->execute(["tok:$scheduleId:$date"]);
+    return max($last, (int)$st->fetchColumn()) + 1;
+}
+
+/** Remember the token of a booking that is being deleted: its patient may still hold the slip */
+function keep_token(int $scheduleId, string $date, int $number): void
+{
+    $name = "tok:$scheduleId:$date";
+    $st = db()->prepare('SELECT value FROM counters WHERE name = ?');
+    $st->execute([$name]);
+    $has = $st->fetchColumn();
+    if ($has === false) db()->prepare('INSERT INTO counters (value, name) VALUES (?, ?)')->execute([$number, $name]);
+    elseif ((int)$has < $number) db()->prepare('UPDATE counters SET value = ? WHERE name = ?')->execute([$number, $name]);
 }
 
 function estimated_time(array $sch, int $number): string
 {
     $t = strtotime('2000-01-01 ' . $sch['start_time']) + ($number - 1) * 60 * (int)$sch['minutes_per_patient'];
     return date('H:i', $t);
+}
+
+/** The estimated time as people should read it: a token after midnight in a night session names its real day, "12.10 am (Fri 1 Jan)" */
+function estimated_when(array $sch, string $date, int $number): string
+{
+    $midnight = strtotime("$date 00:00");
+    $ts = strtotime("$date {$sch['start_time']}") + ($number - 1) * 60 * (int)$sch['minutes_per_patient'];
+    return fmt_time(date('H:i', $ts)) . ($ts >= $midnight + 86400 ? ' (' . fmt_date(date('Y-m-d', $ts), 'D j M') . ')' : '');
 }
 
 /** Every bookable session for a doctor in the booking window, grouped by date */
@@ -670,6 +715,27 @@ function sessions_on(string $date, bool $withExtra = false): array
     foreach ($st->fetchAll() as $s) {
         $rows[] = ['schedule' => $s, 'date' => $date] + session_state($s, $date);
     }
+    return $rows;
+}
+
+/** Night sessions that started yesterday and are still running: after midnight their patients are still being seen */
+function sessions_since_yesterday(?int $now = null): array
+{
+    $now ??= time();
+    $date = date('Y-m-d', strtotime('-1 day', strtotime(date('Y-m-d', $now))));
+    return array_values(array_filter(sessions_on($date, true), fn($r) => is_overnight($r['schedule']) && $now < session_end_ts($r['schedule'], $date)));
+}
+
+/** sessions_on() for the printed lists: also a session switched off, or of a hidden doctor, that still has patients booked that day */
+function sessions_to_print(string $date): array
+{
+    $rows = sessions_on($date, true);
+    $have = array_map(fn($r) => (int)$r['schedule']['id'], $rows);
+    $st = db()->prepare("SELECT sc.*, d.name AS doctor_name, d.photo, d.avatar, d.booking_mode, sp.name AS specialty
+        FROM schedules sc JOIN doctors d ON d.id = sc.doctor_id LEFT JOIN specialties sp ON sp.id = d.specialty_id
+        WHERE sc.id IN (SELECT schedule_id FROM appointments WHERE appt_date = ? AND status <> 'cancelled') ORDER BY sc.start_time, d.name");
+    $st->execute([$date]);
+    foreach ($st->fetchAll() as $s) if (!in_array((int)$s['id'], $have, true)) $rows[] = ['schedule' => $s, 'date' => $date] + session_state($s, $date);
     return $rows;
 }
 
@@ -732,8 +798,8 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
         }
 
         $state = session_state($sch, $date);
-        if ($source === 'admin' && $state['state'] === 'closed' && strtotime($date) >= strtotime('today')) {
-            // front desk may add walk-ins on the day, even after online booking closes
+        if ($source === 'admin' && $state['state'] === 'closed' && (strtotime($date) >= strtotime('today') || time() < session_end_ts($sch, $date))) {
+            // front desk may add walk-ins on the day, even after online booking closes, and after midnight while a night session runs
             $state['state'] = $state['booked'] >= (int)$sch['max_patients'] ? 'full' : 'open';
         }
         if ($state['state'] !== 'open') {
@@ -756,12 +822,19 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
                 $pdo->exec('ROLLBACK');
                 return ['ok' => false, 'error' => t_phone('book.err_phone_limit', setting('phone'))];
             }
-            $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE ip = ? AND created_at > ?");
+            $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE ip = ? AND source = 'online' AND created_at > ?");
             $st->execute([client_ip(), date('Y-m-d H:i:s', time() - 3600)]);
             if ((int)$st->fetchColumn() >= 10) {
                 $pdo->exec('ROLLBACK');
                 return ['ok' => false, 'error' => t_phone('book.err_device_limit', setting('phone'))];
             }
+        }
+
+        // Money already paid stays with its doctor: moving to another one is for the desk, which can take it back
+        $oldInv = $old && (int)$old['doctor_id'] !== (int)$sch['doctor_id'] ? appointment_invoice((int)$old['id']) : null;
+        if ($oldInv && $oldInv['status'] !== 'void' && (float)$oldInv['paid'] > 0) {
+            $pdo->exec('ROLLBACK');
+            return ['ok' => false, 'error' => t_phone('book.err_replace_paid', setting('phone'), ['ref' => $old['ref']])];
         }
 
         $number = next_number($scheduleId, $date);
@@ -775,7 +848,7 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             $patient['notes'] ?: null, 'booked', $source, client_ip(), date('Y-m-d H:i:s'),
         ]);
         // the patient (registered on their first visit) and the channelling invoice, in the same transaction
-        attach_appointment_to_frontdesk((int)$pdo->lastInsertId(), $patient, $source === 'admin' ? (int)(current_admin()['id'] ?? 0) ?: null : null);
+        attach_appointment_to_frontdesk((int)$pdo->lastInsertId(), $patient, $source === 'admin' ? (int)(current_admin()['id'] ?? 0) ?: null : null, $old);
         if ($old && !cancel_appointment($old, 'patient', "changed to $ref")) {
             throw new RuntimeException("Booking {$old['ref']} changed before it could be cancelled"); // the catch rolls the new one back
         }
@@ -877,6 +950,10 @@ function reopen_appointment(array $a, string $status): ?string
         if (!db_is_sqlite()) $pdo->prepare('SELECT id FROM schedules WHERE id = ? FOR UPDATE')->execute([$a['schedule_id']]);
         $sch = get_schedule((int)$a['schedule_id']);
         $max = (int)($sch['max_patients'] ?? 0);
+        if (is_on_leave((int)$a['doctor_id'], (int)$a['schedule_id'], $a['appt_date'])) {
+            $pdo->exec('ROLLBACK');
+            return 'The doctor is on leave that day, so the cancelled booking was not reopened. Book another day.';
+        }
         if (booked_count((int)$a['schedule_id'], $a['appt_date']) >= $max) {
             $pdo->exec('ROLLBACK');
             return "That session is full ($max patients), so the cancelled booking was not reopened. Raise the session's maximum first, or book another session.";
@@ -888,6 +965,10 @@ function reopen_appointment(array $a, string $status): ?string
             return 'That booking was changed by someone else. Check its status and try again.';
         }
         reopen_cancelled_booking_invoice((int)$a['id']);
+        // its invoice moved to the booking that replaced it (Change date): this one needs its own again
+        if ($a['patient_id'] && !appointment_invoice((int)$a['id'])) {
+            create_invoice('channel', (int)$a['patient_id'], channel_invoice_items($a), ['appointment_id' => (int)$a['id'], 'doctor_id' => (int)$a['doctor_id']]);
+        }
         $pdo->exec('COMMIT');
         return null;
     } catch (Throwable $ex) {
@@ -951,7 +1032,46 @@ function require_doctor(): array
     return $d;
 }
 
-/** 5 failed sign-ins per IP per 15 minutes, shared by staff and doctor logins */
+/** The hash checked when there is no such username, so a wrong name takes as long as a wrong password */
+const LOGIN_DUMMY_HASH = '$2y$10$jeGDdbhbSQLVVkvm8ClXlusOFq8AA/WELfNtsOar4jkjpPWdKUvmW';
+
+/**
+ * Check a staff ('admin') or doctor ('doc') password. Wrong tries in 15 minutes: 5 for one username from one address, 20
+ * for all usernames from one address (a hospital shares its Wi-Fi) and 30 for one username from anywhere. Each try is
+ * counted before the password is checked, so many at once don't slip through, and signing in to one account does not
+ * clear the tries made on another. @return ?string what is wrong, or null when the password is right
+ */
+function check_login(string $area, string $username, string $password, ?string $hash): ?string
+{
+    db()->prepare('DELETE FROM login_attempts WHERE attempted_at < ?')->execute([time() - 900]);
+    $user = "$area|$username";
+    $keys = [['l:' . substr(sha1($user . '|' . client_ip()), 0, 40), 5], [client_ip(), 20], ['u:' . substr(sha1($user), 0, 40), 30]];
+    $ids = [];
+    $add = db()->prepare('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)');
+    foreach ($keys as [$key]) { $add->execute([$key, time()]); $ids[] = (int)db()->lastInsertId(); }
+    $forget = function () use ($ids): void {
+        $st = db()->prepare('DELETE FROM login_attempts WHERE id = ?');
+        foreach ($ids as $id) $st->execute([$id]);
+    };
+    $count = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = ?');
+    foreach ($keys as [$key, $limit]) {
+        $count->execute([$key]);
+        if ((int)$count->fetchColumn() > $limit) {
+            $forget(); // trying while blocked does not make the wait longer
+            return 'Too many failed attempts. Wait 15 minutes and try again.';
+        }
+    }
+    if (password_verify($password, $hash ?: LOGIN_DUMMY_HASH) && $hash) {
+        $forget();
+        db()->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$keys[0][0]]);
+        session_regenerate_id(true);
+        return null;
+    }
+    usleep(400000);
+    return 'Wrong username or password.';
+}
+
+/** Too many tries on this counter in 15 minutes? (codes, lookups and requests; sign-ins use check_login()) */
 function login_blocked(string $key = '', int $limit = 5): bool
 {
     db()->prepare('DELETE FROM login_attempts WHERE attempted_at < ?')->execute([time() - 900]);
@@ -967,11 +1087,19 @@ function login_failed(string $key = '', bool $slow = true): void
     if ($slow) usleep(400000);
 }
 
-function login_succeeded(): void
+/**
+ * The activity log (admin/activity.php): who changed what, and what it was before. Kept for AUDIT_DAYS days.
+ * $target: what it is about (an invoice or patient number, a username); $detail: "Rs. 1,500 → Rs. 1,000".
+ */
+function audit(string $action, string $target, string $detail = ''): void
 {
-    db()->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([client_ip()]);
-    session_regenerate_id(true);
+    $a = current_admin();
+    db()->prepare('INSERT INTO audit_log (created_at, who, action, target, detail) VALUES (?,?,?,?,?)')->execute([
+        date('Y-m-d H:i:s'), $a ? mb_substr($a['name'] . ' (' . $a['username'] . ')', 0, 120) : '-', mb_substr($action, 0, 60), mb_substr($target, 0, 120), mb_substr($detail, 0, 1000),
+    ]);
 }
+
+const AUDIT_DAYS = 730;
 
 /** Full address of the doctor portal, for telling doctors where to sign in */
 function portal_url(): string

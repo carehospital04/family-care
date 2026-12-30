@@ -24,18 +24,29 @@ if (is_post()) {
         $birthIn = input_str($_POST, 'birthday');
         $birthday = $birthIn !== '' ? clean_birthday($birthIn) : ($nic !== (string)$p['nic'] ? nic_birthday($nic) : null);
         $noChanged = $no !== $p['patient_no'];
+        $phone = normalize_phone(input_str($_POST, 'phone') ?: $p['phone']);
         if (mb_strlen($name) < 2) flash('error', 'Enter the patient\'s name.');
         elseif ($age !== '' && (!ctype_digit($age) || (int)$age > 120)) flash('error', 'Age must be a number up to 120.');
         elseif (!valid_nic($nic)) flash('error', 'That NIC number doesn\'t look right.');
         elseif ($birthIn !== '' && !$birthday) flash('error', 'That date of birth can\'t be right.');
         elseif ($noChanged && ($noErr = set_patient_no($id, $no))) flash('error', $noErr);
+        elseif ($phone !== $p['phone'] && ($phoneErr = set_patient_phone($id, $phone))) flash('error', $phoneErr);
         else {
             $pdo->prepare('UPDATE patients SET name = ?, age = ?, gender = ?, nic = ?, birthday = ?, greet = ?, loyalty = ? WHERE id = ?')
                 ->execute([$name, $age !== '' ? (int)$age : null, $gender, $nic ?: null, $birthday, empty($_POST['greet']) ? 0 : 1, empty($_POST['loyalty']) ? 0 : 1, $id]);
+            // A corrected name goes on this person's bookings too; others in the family booked under the number keep theirs
+            if ($name !== $p['name']) $pdo->prepare('UPDATE appointments SET patient_name = ? WHERE patient_id = ? AND patient_name = ?')->execute([$name, $id, $p['name']]);
+            $now = get_patient($id);
+            $changed = [];
+            foreach (['patient_no' => 'No.', 'name' => 'Name', 'phone' => 'Mobile', 'age' => 'Age', 'gender' => 'Gender', 'nic' => 'NIC', 'birthday' => 'Date of birth', 'greet' => 'Greetings', 'loyalty' => 'Loyalty'] as $k => $l) {
+                if ((string)$p[$k] === (string)$now[$k]) continue;
+                $changed[] = in_array($k, ['nic', 'birthday'], true) ? "$l changed" : "$l: " . ((string)$p[$k] !== '' ? $p[$k] : '–') . ' → ' . ((string)$now[$k] !== '' ? $now[$k] : '–');
+            }
+            if ($changed) audit('Patient details', $now['patient_no'], implode('; ', $changed));
             flash('success', $noChanged ? 'Patient details saved. Patient no. is now ' . $no . ' on all of their invoices, slips and lab bills.' : 'Patient details saved.');
         }
     } elseif ($action === 'lab') {
-        $res = create_lab_invoice($id, (array)($_POST['tests'] ?? []), (int)($_POST['doctor_id'] ?? 0) ?: null, (int)$me['id']);
+        $res = create_lab_invoice($id, (array)($_POST['tests'] ?? []), (int)($_POST['doctor_id'] ?? 0) ?: null, (int)$me['id'], input_str($_POST, 'for_name'), trim(input_str($_POST, 'for_age')));
         if (is_string($res)) flash('error', $res);
         else {
             if (loyalty_unticked($_POST)) set_invoice_loyalty($res, false);
@@ -56,6 +67,12 @@ $due = patient_due($id);
 $tests = lab_tests();
 $doctors = doctors();
 $lastDoctor = $visits[0]['doctor_id'] ?? 0;
+// Who the lab tests are for: the person seen today (a family shares one number), else the patient on file
+$seen = null;
+foreach ($visits as $v) if ($v['status'] !== 'cancelled' && $v['appt_date'] <= date('Y-m-d') && $v['appt_date'] >= date('Y-m-d', strtotime('yesterday'))) { $seen = $v; break; }
+$other = $seen && !same_name((string)$seen['patient_name'], (string)$p['name']);
+$forName = $other ? $seen['patient_name'] : $p['name'];
+$forAge = $other ? $seen['age'] : $p['age'];
 $inv = fn(array $i) => '<a href="invoice.php?id=' . (int)$i['id'] . '">' . e($i['invoice_no']) . '</a>';
 
 admin_header($p['name'], 'reception');
@@ -75,6 +92,7 @@ admin_header($p['name'], 'reception');
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="save">
     <label>Patient no. <span class="help" id="no-help">(changes it on all of their invoices and slips)</span> <input name="patient_no" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9/\-]{0,11}" title="Up to 12 letters and numbers (a dash or / is fine)" value="<?= e($p['patient_no']) ?>" aria-describedby="no-help"></label>
     <label>Name <input name="name" required value="<?= e($p['name']) ?>"></label>
+    <label>Mobile <input name="phone" type="tel" required autocomplete="off" value="<?= e($p['phone']) ?>"></label>
     <label>Age <input name="age" type="number" min="0" max="120" value="<?= e((string)$p['age']) ?>"></label>
     <label>Gender <select name="gender"><option value="">–</option><?php foreach (['female' => 'Female', 'male' => 'Male', 'other' => 'Other'] as $k => $l): ?><option value="<?= $k ?>"<?= $p['gender'] === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>
     <label>NIC <input name="nic" value="<?= e((string)$p['nic']) ?>"></label>
@@ -98,6 +116,9 @@ admin_header($p['name'], 'reception');
       <?php foreach ($tests as $t): ?><label class="check"><input type="checkbox" name="tests[]" value="<?= (int)$t['id'] ?>"> <?= e($t['name']) ?> <small class="muted"><?= e(money($t['price'])) ?></small></label><?php endforeach; ?>
     </fieldset>
     <div class="grid-form">
+      <p class="muted span-4">The lab invoice and the report carry the name below. Change it when the tests are for someone else in the family.</p>
+      <label class="span-2">Who the tests are for <input name="for_name" required maxlength="120" autocomplete="off" value="<?= e($forName) ?>"></label>
+      <label>Their age <input name="for_age" type="number" min="0" max="120" value="<?= e((string)$forAge) ?>"></label>
       <label class="span-2">Doctor who asked for them
         <select name="doctor_id"><option value="">–</option><?php foreach ($doctors as $d): ?><option value="<?= (int)$d['id'] ?>"<?= (int)$lastDoctor === (int)$d['id'] ? ' selected' : '' ?>><?= e($d['name']) ?></option><?php endforeach; ?></select>
       </label>

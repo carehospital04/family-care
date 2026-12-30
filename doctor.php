@@ -117,9 +117,11 @@ require __DIR__ . '/includes/header.php';
     <?php elseif (!$schedules): ?>
       <p class="doctor-book__hint"><?= e(t('doctor.no_times', ['doctor' => $doc['name']])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>
       <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
+      <?php if ($phone === '' && ($wa = sms_number(setting('whatsapp'))) !== null): ?><a class="btn btn--red" href="https://wa.me/<?= e($wa) ?>" rel="noopener"><?= icon('chat') ?><?= e(t('chrome.whatsapp_short')) ?> <?= e(setting('whatsapp')) ?></a><?php endif; ?>
     <?php elseif (!$chips): ?>
       <p class="doctor-book__hint"><?= e(t('doctor.no_open', ['n' => $daysAhead])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>
       <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
+      <?php if ($phone === '' && ($wa = sms_number(setting('whatsapp'))) !== null): ?><a class="btn btn--red" href="https://wa.me/<?= e($wa) ?>" rel="noopener"><?= icon('chat') ?><?= e(t('chrome.whatsapp_short')) ?> <?= e(setting('whatsapp')) ?></a><?php endif; ?>
     <?php else: ?>
       <p class="doctor-book__hint"><?= e(t('doctor.dates_hint')) ?></p>
       <ul class="date-chips date-chips--rows" id="dates">

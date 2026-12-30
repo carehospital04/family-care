@@ -30,9 +30,11 @@ if (is_post()) {
         if (!in_array($data['avatar'], DOCTOR_AVATARS, true)) $errors[] = AVATAR_ERROR;
         if ($data['name'] === '') $errors[] = 'Enter the doctor\'s name.';
         if ($data['fee'] < 0) $errors[] = 'Fee can\'t be negative.';
+        if ($data['fee'] > 10000000) $errors[] = 'That fee is too large.';
 
         // The old photo is deleted only once the doctor is saved with the new one (or without one): a form with an
         // error keeps it, and drops the new upload
+        $old = $doc;
         $oldPhoto = $doc['photo'] ?? null;
         [$newPhoto, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', null, 800);
         if ($photoErr) $errors[] = $photoErr;
@@ -44,6 +46,7 @@ if (is_post()) {
             if ($doc) {
                 $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=?, avatar=?, experience_years=?, reg_no=?, services=?, education=?, title=? WHERE id=?')
                     ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education'], $data['title'], $id]);
+                if ((float)$old['fee'] !== $data['fee']) audit('Doctor fee', $data['name'], money($old['fee']) . ' → ' . money($data['fee']));
                 flash('success', 'Doctor details saved.');
             } else {
                 $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode, avatar, experience_years, reg_no, services, education, title) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -77,15 +80,30 @@ if (is_post()) {
     }
 
     if ($doc && $action === 'update_session') {
-        $sid = (int)$_POST['schedule_id'];
+        $sid = (int)($_POST['schedule_id'] ?? 0);
+        $was = array_values(array_filter(doctor_schedules($id, false), fn($s) => (int)$s['id'] === $sid))[0] ?? null;
+        $max = (int)($_POST['max_patients'] ?? 0);
+        $mins = (int)($_POST['minutes_per_patient'] ?? 0);
         $start = (string)($_POST['start_time'] ?? '');
         $end = (string)($_POST['end_time'] ?? '');
         if (!$valid_time($start) || !$valid_time($end) || $end === $start) {
             flash('error', 'Enter a start and an end time. For night duty, an end time earlier than the start means the next morning.');
-        } else {
+        } elseif ($max < 1 || $max > 500 || $mins < 1 || $mins > 120) {
+            flash('error', 'Maximum patients must be between 1 and 500, and minutes per patient between 1 and 120.');
+        } elseif ($was) {
             $pdo->prepare('UPDATE schedules SET start_time=?, end_time=?, max_patients=?, minutes_per_patient=?, room=?, active=? WHERE id=? AND doctor_id=?')
-                ->execute([$start, $end, max(1, (int)$_POST['max_patients']), max(1, (int)$_POST['minutes_per_patient']), trim((string)$_POST['room']) ?: null, empty($_POST['active']) ? 0 : 1, $sid, $id]);
+                ->execute([$start, $end, $max, $mins, trim(mb_substr(input_str($_POST, 'room'), 0, 60)) ?: null, empty($_POST['active']) ? 0 : 1, $sid, $id]);
             flash('success', 'Session updated.');
+            $off = empty($_POST['active']);
+            $moved = $start !== $was['start_time'] || $end !== $was['end_time'] || $mins !== (int)$was['minutes_per_patient'];
+            if ($moved || $off === (bool)(int)$was['active']) audit('Doctor session', $doc['name'], WEEKDAYS[(int)$was['weekday']] . ' ' . $was['start_time'] . '-' . $was['end_time'] . ' → ' . ($off ? 'off' : "$start-$end, $mins min per patient"));
+            // Patients already booked were given the old time
+            $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE schedule_id = ? AND appt_date >= ? AND status = 'booked'");
+            $st->execute([$sid, date('Y-m-d')]);
+            if (($n = (int)$st->fetchColumn()) && ($moved || ($off && (int)$was['active']))) {
+                flash('error', $n . ($n === 1 ? ' patient is' : ' patients are') . ' already booked in this session and know the old time. They are listed here: call them.');
+                redirect('appointments.php?from=' . date('Y-m-d') . '&schedule=' . $sid . '&status=booked');
+            }
         }
         redirect('doctor_edit.php?id=' . $id . '#sessions');
     }

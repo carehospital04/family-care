@@ -22,6 +22,7 @@ if (is_post()) {
         } elseif ($current && isset(STATUSES[$status]) && $current['status'] !== $status) {
             if ($status === 'cancelled') {
                 if (cancel_appointment($current, 'hospital')) {
+                    audit('Booking status', $current['ref'], STATUSES[$current['status']] . ' → Cancelled');
                     flash('success', 'Booking cancelled.' . (setting('sms_provider') !== 'off' ? ' The patient will get an SMS.' : ''));
                     $cInv = appointment_invoice((int)$current['id']);
                     if ($cInv && $cInv['status'] !== 'void') flash('info', 'Invoice ' . $cInv['invoice_no'] . ' has ' . money($cInv['paid']) . ' paid on it, so it stays open. Reception should pay the money back and press Take back on the invoice.');
@@ -30,9 +31,11 @@ if (is_post()) {
                 }
             } elseif ($current['status'] === 'cancelled') {
                 $err = reopen_appointment($current, $status);
+                if (!$err) audit('Booking status', $current['ref'], 'Cancelled → ' . STATUSES[$status]);
                 flash($err ? 'error' : 'success', $err ?? 'Booking reopened: ' . STATUSES[$status] . '.');
             } else {
                 $pdo->prepare('UPDATE appointments SET status = ? WHERE id = ?')->execute([$status, $current['id']]);
+                audit('Booking status', $current['ref'], (STATUSES[$current['status']] ?? $current['status']) . ' → ' . STATUSES[$status]);
                 flash('success', 'Status changed to ' . STATUSES[$status] . '.');
             }
         }
@@ -71,7 +74,8 @@ if (isset(STATUSES[$status])) { $where[] = 'a.status = ?'; $args[] = $status; }
 if ($search !== '') {
     $l = db_like();
     $where[] = "(a.ref $l ? OR a.patient_name $l ? OR a.phone $l ? OR a.nic $l ?)";
-    array_push($args, "%$search%", "%$search%", '%' . normalize_phone($search) . '%', "%$search%");
+    // a name has no digits in it, and would match every phone
+    array_push($args, "%$search%", "%$search%", strlen(preg_replace('/\D+/', '', $search)) >= 3 ? '%' . normalize_phone($search) . '%' : '-', "%$search%");
 }
 $sql = 'SELECT a.*, d.name AS doctor_name, sc.start_time, sc.end_time, sc.minutes_per_patient
     FROM appointments a JOIN doctors d ON d.id = a.doctor_id JOIN schedules sc ON sc.id = a.schedule_id
@@ -88,8 +92,7 @@ if (($_GET['export'] ?? '') === 'csv') {
     fwrite($out, "\xEF\xBB\xBF");
     fputcsv($out, ['Reference', 'Date', 'Session', 'Number', 'Doctor', 'Patient', 'Phone', 'NIC', 'Age', 'Gender', 'Status', 'Source', 'Notes', 'Booked at']);
     foreach ($rows as $r) {
-        $safe = fn($v) => preg_match('/^[=+\-@]/', (string)$v) ? "'" . $v : $v; // avoid spreadsheet formula injection
-        fputcsv($out, array_map($safe, [$r['ref'], $r['appt_date'], $r['start_time'] . '-' . $r['end_time'], $r['number'], $r['doctor_name'],
+        fputcsv($out, array_map('csv_safe', [$r['ref'], $r['appt_date'], $r['start_time'] . '-' . $r['end_time'], $r['number'], $r['doctor_name'],
             $r['patient_name'], $r['phone'], $r['nic'], $r['age'], $r['gender'], STATUSES[$r['status']] ?? $r['status'], $r['source'], $r['notes'], $r['created_at']]));
     }
     exit;
@@ -182,7 +185,7 @@ admin_header('Appointments', 'appointments');
           <br><a href="tel:<?= e($r['phone']) ?>"><?= e($r['phone']) ?></a><?= $r['nic'] ? ' · NIC ' . e($r['nic']) : '' ?>
           <?php if ($r['notes']): ?><br><small class="note"><?= e($r['notes']) ?></small><?php endif; ?>
         </td>
-        <td data-label="Doctor &amp; session"><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_date($r['appt_date'], 'D j M')) ?>, <?= e(fmt_time($r['start_time'])) ?> · est. <?= e(fmt_time(estimated_time($r, (int)$r['number']))) ?></small></td>
+        <td data-label="Doctor &amp; session"><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_date($r['appt_date'], 'D j M')) ?>, <?= e(fmt_time($r['start_time'])) ?> · est. <?= e(estimated_when($r, $r['appt_date'], (int)$r['number'])) ?></small></td>
         <td data-label="Ref"><code><?= e($r['ref']) ?></code><br><small class="muted"><?= $r['source'] === 'admin' ? 'Front desk' : 'Online' ?></small>
           <?php if ($canInvoice && ($rInv = appointment_invoice((int)$r['id']))): ?><br><a href="invoice.php?id=<?= (int)$rInv['id'] ?>"><?= e($rInv['invoice_no']) ?></a> <span class="badge badge--<?= e($rInv['status']) ?>"><?= e(INVOICE_STATUSES[$rInv['status']] ?? '') ?></span><?php endif; ?>
           <?php if ($canInvoice): ?><br><a href="slip.php?appointment=<?= (int)$r['id'] ?>&amp;print=1">Doctor slip</a><?php endif; ?></td>

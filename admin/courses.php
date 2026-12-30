@@ -31,12 +31,13 @@ if (is_post()) {
         flash('success', 'Academy details saved.');
         redirect('courses.php');
     }
-    $title = trim((string)($_POST['title'] ?? ''));
+    $f = fn(string $k, int $max): string => trim(mb_substr(input_str($_POST, $k), 0, $max));
+    $title = $f('title', 200);
     if ($title === '') { flash('error', 'Enter a course title.'); redirect($id ? "courses.php?id=$id" : 'courses.php?new=1'); }
     [$image, $err] = save_site_image($_FILES['image'] ?? [], $row['image'] ?? null);
     if (!empty($_POST['remove_image']) && $image) { delete_site_image($image); $image = null; }
-    $vals = [$title, trim((string)$_POST['level']) ?: 'Certificate', trim((string)$_POST['duration']), trim((string)$_POST['intake']), trim((string)$_POST['fee']),
-        trim((string)$_POST['requirements']), trim((string)$_POST['description']), $image, (int)($_POST['sort_order'] ?? 0), empty($_POST['active']) ? 0 : 1];
+    $vals = [$title, $f('level', 40) ?: 'Certificate', $f('duration', 60), $f('intake', 60), $f('fee', 60),
+        trim((string)$_POST['requirements']), trim((string)$_POST['description']), $image, max(-9999, min(9999, (int)($_POST['sort_order'] ?? 0))), empty($_POST['active']) ? 0 : 1];
     if ($row) $pdo->prepare('UPDATE courses SET title=?, level=?, duration=?, intake=?, fee=?, requirements=?, description=?, image=?, sort_order=?, active=? WHERE id=?')->execute([...$vals, $id]);
     else $pdo->prepare('INSERT INTO courses (title, level, duration, intake, fee, requirements, description, image, sort_order, active) VALUES (?,?,?,?,?,?,?,?,?,?)')->execute($vals);
     $err ? flash('error', 'Course saved, but the photo wasn\'t: ' . $err) : flash('success', 'Course saved.');
@@ -50,13 +51,13 @@ if ($row || isset($_GET['new'])) {
     <p><a href="courses.php">All courses</a></p>
     <form method="post" enctype="multipart/form-data" class="panel grid-form form--sticky">
       <?= csrf_field() ?><?php if ($row): ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><?php endif; ?>
-      <label class="span-2">Course title <input name="title" value="<?= e($row['title'] ?? '') ?>" required></label>
-      <label>Level <input name="level" value="<?= e($row['level'] ?? 'Certificate') ?>" list="levels"></label>
+      <label class="span-2">Course title <input name="title" maxlength="200" value="<?= e($row['title'] ?? '') ?>" required></label>
+      <label>Level <input name="level" maxlength="40" value="<?= e($row['level'] ?? 'Certificate') ?>" list="levels"></label>
       <datalist id="levels"><option value="Diploma"><option value="Certificate"><option value="Short course"></datalist>
       <label>Order <input type="number" name="sort_order" value="<?= (int)($row['sort_order'] ?? 0) ?>"></label>
-      <label>Duration <input name="duration" value="<?= e($row['duration'] ?? '') ?>" placeholder="6 months"></label>
-      <label>Next intake <input name="intake" value="<?= e($row['intake'] ?? '') ?>" placeholder="March 2027"></label>
-      <label>Fee <input name="fee" value="<?= e($row['fee'] ?? '') ?>" placeholder="Rs. 85,000 or Ask for fees"></label>
+      <label>Duration <input name="duration" maxlength="60" value="<?= e($row['duration'] ?? '') ?>" placeholder="6 months"></label>
+      <label>Next intake <input name="intake" maxlength="60" value="<?= e($row['intake'] ?? '') ?>" placeholder="March 2027"></label>
+      <label>Fee <input name="fee" maxlength="60" value="<?= e($row['fee'] ?? '') ?>" placeholder="Rs. 85,000 or Ask for fees"></label>
       <label>Entry requirements <input name="requirements" value="<?= e($row['requirements'] ?? '') ?>"></label>
       <label class="span-4">About the course <span class="help">(leave an empty line between paragraphs)</span><textarea name="description" class="tall"><?= e($row['description'] ?? '') ?></textarea></label>
       <div class="span-4 photo-field">

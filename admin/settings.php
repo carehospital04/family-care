@@ -17,6 +17,7 @@ $fields = [
     'instagram_url'      => ['Instagram link', 'url'],
     'tiktok_url'         => ['TikTok link', 'url'],
     'opening_hours'      => ['Opening hours (one per line)', 'textarea'],
+    'opening_hours_si'   => ['Opening hours in Sinhala (one per line; empty shows the English)', 'textarea'],
     'hospital_fee'       => ['Hospital charge per appointment (Rs.)', 'number'],
     'booking_days_ahead' => ['How many days ahead patients can book', 'number'],
     'close_before_min'   => ['Close online booking this many minutes before a session starts', 'number'],
@@ -69,7 +70,9 @@ if (is_post()) {
         if ($type === 'url' && $val !== '' && !preg_match('#^https?://#i', $val)) $val = '';
         if ($key === 'firebase_project_id') $val = strtolower(preg_replace('/[^A-Za-z0-9-]/', '', $val));
         if ($key === 'map_embed_url' && preg_match('#src="([^"]+)"#', (string)($_POST[$key] ?? ''), $m)) $val = html_entity_decode($m[1]); // pasted the whole <iframe>
+        $was = setting($key);
         $st->execute([$val, $key]);
+        if (str_replace("\r", '', $val) !== str_replace("\r", '', $was)) audit('Hospital settings', $label, $type === 'secret' ? 'changed' : ($was === '' ? '(empty)' : $was) . ' → ' . ($val === '' ? '(empty)' : $val));
     }
     flash('success', 'Settings saved.');
     redirect('settings.php');

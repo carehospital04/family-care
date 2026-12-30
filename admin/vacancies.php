@@ -14,11 +14,12 @@ if ($id) {
 
 if (is_post()) {
     verify_csrf();
-    $title = trim((string)($_POST['title'] ?? ''));
+    $f = fn(string $k, int $max): string => trim(mb_substr(input_str($_POST, $k), 0, $max));
+    $title = $f('title', 200);
     $closing = (string)($_POST['closing_date'] ?? '');
     if ($title === '') { flash('error', 'Enter a job title.'); redirect($id ? "vacancies.php?id=$id" : 'vacancies.php?new=1'); }
     if ($closing !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $closing)) $closing = '';
-    $vals = [$title, trim((string)$_POST['department']), trim((string)$_POST['job_type']), $closing ?: null, trim((string)$_POST['description']), empty($_POST['active']) ? 0 : 1];
+    $vals = [$title, $f('department', 200), $f('job_type', 40), $closing ?: null, trim((string)$_POST['description']), empty($_POST['active']) ? 0 : 1];
     if ($row) $pdo->prepare('UPDATE vacancies SET title=?, department=?, job_type=?, closing_date=?, description=?, active=? WHERE id=?')->execute([...$vals, $id]);
     else $pdo->prepare('INSERT INTO vacancies (title, department, job_type, closing_date, description, active, created_at) VALUES (?,?,?,?,?,?,?)')->execute([...$vals, date('Y-m-d H:i:s')]);
     flash('success', 'Vacancy saved.');
@@ -31,9 +32,9 @@ if ($row || isset($_GET['new'])) {
     <p><a href="vacancies.php">All vacancies</a></p>
     <form method="post" class="panel grid-form">
       <?= csrf_field() ?><?php if ($row): ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><?php endif; ?>
-      <label class="span-2">Job title <input name="title" value="<?= e($row['title'] ?? '') ?>" required placeholder="Staff nurse"></label>
-      <label>Department <input name="department" value="<?= e($row['department'] ?? '') ?>" placeholder="Nursing"></label>
-      <label>Type <input name="job_type" value="<?= e($row['job_type'] ?? 'Full time') ?>" list="job-types"></label>
+      <label class="span-2">Job title <input name="title" maxlength="200" value="<?= e($row['title'] ?? '') ?>" required placeholder="Staff nurse"></label>
+      <label>Department <input name="department" maxlength="200" value="<?= e($row['department'] ?? '') ?>" placeholder="Nursing"></label>
+      <label>Type <input name="job_type" maxlength="40" value="<?= e($row['job_type'] ?? 'Full time') ?>" list="job-types"></label>
       <datalist id="job-types"><option value="Full time"><option value="Part time"><option value="Contract"><option value="Visiting"></datalist>
       <label>Closing date <span class="help">(the job hides after this day)</span><input type="date" name="closing_date" value="<?= e($row['closing_date'] ?? '') ?>"></label>
       <label class="span-4">Description, duties and requirements <span class="help">(leave an empty line between paragraphs)</span><textarea name="description" class="tall"><?= e($row['description'] ?? '') ?></textarea></label>

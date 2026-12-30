@@ -121,6 +121,7 @@ function map_url(string $path): ?string
         'admin/translations.php' => 'admin/translations.html',
         'admin/sms.php'          => 'admin/sms.html',
         'admin/trash.php'        => 'admin/trash.html',
+        'admin/activity.php'     => 'admin/activity.html',
         'admin/greetings.php'    => 'admin/greetings.html',
         'admin/door.php'         => 'admin/door.html',
         'admin/card.php'         => 'admin/card-' . (int)($q['id'] ?? 0) . '.html',
@@ -360,6 +361,7 @@ save_page(fetch('admin/sms.php', $adminJar), 'admin/sms.html');
 save_page(fetch('admin/greetings.php', $adminJar), 'admin/greetings.html');
 save_page(fetch('admin/door.php', $adminJar), 'admin/door.html');
 save_page(fetch('admin/trash.php', $adminJar), 'admin/trash.html');
+save_page(fetch('admin/activity.php', $adminJar), 'admin/activity.html');
 save_page(fetch('admin/delete.php?kind=patient&id=1', $adminJar), 'admin/delete.html');
 
 /* ---------- 5. assets ---------- */

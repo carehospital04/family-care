@@ -49,6 +49,7 @@
 }
 .home-search > .icon { color: var(--muted); }
 .home-search input {
+  color: var(--ink); /* the box is white on the dark page banner too */
   flex: 1 1 auto; min-width: 0; min-height: var(--tap);
   padding: 0; border: 0;
   background: transparent;
@@ -598,7 +599,7 @@
 .date-chips.is-sliding .date-chip { position: relative; background: transparent; }
 .date-chips.is-sliding .date-chip[aria-current="date"] { border-color: var(--ink); }
 
-/* Steps 2 and 3: the main column and the summary card (above the form on phones, beside it from 64rem) */
+/* Steps 2 and 3: the main column and the summary card (under the form on phones, where the bottom bar shows the doctor, date and number; beside it from 64rem) */
 .book-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
 .book-main { min-width: 0; max-width: 40rem; }
 @media (min-width: 64rem) {
@@ -1226,6 +1227,15 @@ video.media-tile__media { object-fit: contain; }
 .data-table th, .data-table td { padding: var(--s3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .data-table th { font-size: .875rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
 .data-table .owe { font-weight: 800; }
+@media (max-width: 47.49rem) { /* phones: each row is a card with its labels, so the amount due and the status are never off the screen */
+  .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
+  .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .data-table tr { margin-bottom: var(--s3); padding: var(--s2) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); }
+  .data-table td { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 var(--s3); padding: var(--s2) 0; border: 0; }
+  .data-table td::before { content: attr(data-label); grid-row: 1 / span 4; color: var(--muted); font-size: .875rem; font-weight: 700; }
+  .data-table td > * { grid-column: 2; }
+  .data-table td > br { display: none; }
+}
 .report-list { list-style: none; padding: 0; display: grid; gap: var(--s3); }
 .report-list__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
 .report-list__item small { display: block; }

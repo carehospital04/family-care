@@ -11,8 +11,8 @@ if (is_post()) {
     if (!empty($_POST['remove_image']) && $image) { delete_site_image($image); $image = null; }
     db()->prepare('UPDATE specialties SET name_si=?, description=?, intro=?, highlights=?, phone=?, hours=?, location=?, image=? WHERE id=?')->execute([
         trim(mb_substr((string)($_POST['name_si'] ?? ''), 0, 255)) ?: null,
-        trim(mb_substr((string)$_POST['description'], 0, 300)), trim((string)$_POST['intro']), trim((string)$_POST['highlights']),
-        trim(mb_substr((string)$_POST['phone'], 0, 40)), trim((string)$_POST['hours']), trim(mb_substr((string)$_POST['location'], 0, 200)), $image, $spec['id'],
+        trim(mb_substr(input_str($_POST, 'description'), 0, 300)), trim(input_str($_POST, 'intro')), trim(input_str($_POST, 'highlights')),
+        trim(mb_substr(input_str($_POST, 'phone'), 0, 40)), trim(input_str($_POST, 'hours')), trim(mb_substr(input_str($_POST, 'location'), 0, 200)), $image, $spec['id'],
     ]);
     $err ? flash('error', 'Saved, but the photo wasn\'t: ' . $err) : flash('success', 'Department page saved.');
     redirect('specialty_edit.php?id=' . $spec['id']);

@@ -25,7 +25,7 @@ if (is_post()) {
         [$image, $err] = save_site_image($_FILES['image'] ?? [], $post['image'] ?? null);
         if (!empty($_POST['remove_image']) && $image) { delete_site_image($image); $image = null; }
         $kind = in_array($_POST['kind'] ?? '', ['news', 'academy'], true) ? $_POST['kind'] : 'tip';
-        $vals = [$title, $kind, trim((string)$_POST['summary']), trim((string)$_POST['body']), $image, $yt ?: null, $date, empty($_POST['published']) ? 0 : 1];
+        $vals = [$title, $kind, trim(input_str($_POST, 'summary')), trim(input_str($_POST, 'body')), $image, $yt ?: null, $date, empty($_POST['published']) ? 0 : 1];
         if ($post) {
             $pdo->prepare('UPDATE posts SET title=?, kind=?, summary=?, body=?, image=?, youtube_url=?, published_on=?, published=? WHERE id=?')->execute([...$vals, $id]);
         } else {

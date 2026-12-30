@@ -35,13 +35,31 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const STATUSES = ['booked' => 'Booked', 'arrived' => 'Arrived', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'no_show' => 'No show'];
 
-// A record number in the address that no database can hold (?id=99999999999) is simply not found
-foreach (['id', 'doctor', 'doctor_id', 'schedule', 'schedule_id', 'specialty', 'specialty_id', 'invoice', 'appointment', 'patient', 'test_id', 'param_id', 'payment_id', 'sid', 'edit'] as $fcKey) {
-    foreach (['_GET', '_POST'] as $fcFrom) {
-        if (is_string($GLOBALS[$fcFrom][$fcKey] ?? null) && (int)$GLOBALS[$fcFrom][$fcKey] > 2147483647) $GLOBALS[$fcFrom][$fcKey] = '0';
+/** The only fields sent as lists: invoice prices, lab tests ticked, lab results, a new session's days. (A list sent as
+ * 'avatar' is let through too: its two forms refuse it with a message.) */
+const LIST_FIELDS = ['price', 'tests', 'value', 'weekdays', 'avatar'];
+
+/**
+ * What the browser sent, made safe to read before any page uses it: text is valid UTF-8 without NUL bytes (PostgreSQL
+ * stores neither), a field that should be one value is never a list, and a record or order number no database can hold
+ * is 0 (so ?id=99999999999 is simply not found).
+ */
+function clean_input(array $in, bool $top = true): array
+{
+    $out = [];
+    foreach ($in as $k => $v) {
+        if (is_array($v)) {
+            if ($top && in_array($k, LIST_FIELDS, true)) $out[$k] = clean_input(array_filter($v, 'is_string'), false);
+            continue;
+        }
+        $v = str_replace("\0", '', mb_check_encoding((string)$v, 'UTF-8') ? (string)$v : mb_scrub((string)$v, 'UTF-8'));
+        if ($top && preg_match('/^(id|sid|edit|doctor|schedule|specialty|invoice|appointment|patient|sort_order|[a-z]+_id)$/D', (string)$k) && abs((float)$v) > 2147483647) $v = '0';
+        $out[$k] = $v;
     }
+    return $out;
 }
-unset($fcKey, $fcFrom);
+$_GET = clean_input($_GET);
+$_POST = clean_input($_POST);
 
 /* ---------- output helpers ---------- */
 
@@ -639,10 +657,10 @@ function get_specialty(int $id): ?array
     return $st->fetch() ?: null;
 }
 
-/** Lines of text → array of non-empty trimmed lines */
+/** Lines of text → array of non-empty trimmed lines. /u: without it \R also splits at byte 0x85, which is inside the letter අ. */
 function lines(?string $text): array
 {
-    return array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$text)), 'strlen'));
+    return array_values(array_filter(array_map('trim', preg_split('/\R/u', (string)$text) ?: []), 'strlen'));
 }
 
 /** The next token of a session. One whose booking was deleted (keep_token()) is not given to someone else. */
@@ -1056,7 +1074,9 @@ function check_login(string $area, string $username, string $password, ?string $
     $count = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = ?');
     foreach ($keys as [$key, $limit]) {
         $count->execute([$key]);
-        if ((int)$count->fetchColumn() > $limit) {
+        $n = (int)$count->fetchColumn();
+        $count->closeCursor(); // an open read would make the writes below fail on SQLite
+        if ($n > $limit) {
             $forget(); // trying while blocked does not make the wait longer
             return 'Too many failed attempts. Wait 15 minutes and try again.';
         }

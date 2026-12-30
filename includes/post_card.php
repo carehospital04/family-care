@@ -21,7 +21,7 @@ $pcThumb = $pcPhoto ?: ($pcVideo ? "https://i.ytimg.com/vi/$pcVideo/hqdefault.jp
   </div>
   <div class="post-card__body">
     <time class="post-card__date" datetime="<?= e($p['published_on']) ?>"><?= e(fmt_date($p['published_on'], 'j F Y')) ?></time>
-    <h3 class="post-card__title"><a href="<?= e(base_url('post.php?id=' . (int)$p['id'])) ?>"><?= e($p['title']) ?></a></h3>
-    <?php if ($p['summary']): ?><p class="post-card__summary"><?= e($p['summary']) ?></p><?php endif; ?>
+    <h3 class="post-card__title"><a href="<?= e(base_url('post.php?id=' . (int)$p['id'])) ?>"><?= e(ct($p['title'])) ?></a></h3>
+    <?php if ($p['summary']): ?><p class="post-card__summary"><?= e(ct($p['summary'])) ?></p><?php endif; ?>
   </div>
 </article>

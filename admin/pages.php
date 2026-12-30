@@ -25,7 +25,7 @@ if (is_post()) {
     else {
         [$image, $err] = save_site_image($_FILES['image'] ?? [], $page['image'] ?? null);
         if (!empty($_POST['remove_image']) && $image) { delete_site_image($image); $image = null; }
-        $vals = [$title, $slug, trim((string)$_POST['summary']), trim((string)$_POST['body']), $image,
+        $vals = [$title, $slug, trim(input_str($_POST, 'summary')), trim(input_str($_POST, 'body')), $image,
             empty($_POST['in_top_menu']) ? 0 : 1, (int)($_POST['sort_order'] ?? 0), empty($_POST['published']) ? 0 : 1, date('Y-m-d H:i:s')];
         if ($page) {
             $pdo->prepare('UPDATE pages SET title=?, slug=?, summary=?, body=?, image=?, in_top_menu=?, sort_order=?, published=?, updated_at=? WHERE id=?')->execute([...$vals, $id]);

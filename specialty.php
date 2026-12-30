@@ -14,6 +14,7 @@ if (!$spec || !$docs) {
     [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('dept.not_found'), t_phone('dept.not_found_text', setting('phone')), base_url('services.php'), t('dept.see_services')];
     require __DIR__ . '/includes/not_found.php';
 }
+$spec = ct_row($spec, ['description', 'intro', 'highlights', 'hours', 'location']);
 $now = page_now();
 $specId = (int)$spec['id'];
 $specName = spec_name($spec);

@@ -1,5 +1,5 @@
 <?php
-/** A website page written in the admin panel (about us, facilities…). Title and text stay in the one language they were written in. */
+/** A website page written in the admin panel (about us, facilities…). Its title and text go through ct(): Sinhala for the texts the site came with, else as written. */
 require __DIR__ . '/includes/functions.php';
 
 if (($_GET['slug'] ?? '') === 'careers') redirect('careers.php');
@@ -8,6 +8,7 @@ if (!$page) {
     [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('page.not_found'), t('page.not_found_text'), base_url('index.php'), t('nf.home')];
     require __DIR__ . '/includes/not_found.php';
 }
+$page = ct_row($page, ['title', 'summary', 'body']);
 $banner = photo_img($page['image'], 'site', '', '100vw', eager: true); // decorative: the heading says what the page is about
 $pageTitle = $page['title'];
 $pageDesc = (string)$page['summary'] ?: (string)$page['body'];

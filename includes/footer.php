@@ -25,7 +25,7 @@ $fcPatients = [
 ];
 $fcMore = [];
 foreach (pages() as $pg) {
-    if ($pg['slug'] !== 'careers') $fcMore[] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
+    if ($pg['slug'] !== 'careers') $fcMore[] = ['page.php?slug=' . urlencode($pg['slug']), ct($pg['title'])];
 }
 $fcMore[] = ['academy.php', t('nav.academy', ['short' => setting('academy_short')])];
 $fcMore[] = ['gallery.php', t('media.title')];

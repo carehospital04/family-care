@@ -29,7 +29,7 @@ require __DIR__ . '/includes/header.php';
       <?php foreach ($specs as $s): $n = (int)$s['doctor_count']; ?>
         <li class="svc-card arrive">
           <h3 class="svc-card__title"><a href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>"><?= e(spec_name($s)) ?></a></h3>
-          <?php if (trim((string)$s['description']) !== ''): ?><p class="svc-card__text"><?= e($s['description']) ?></p><?php endif; ?>
+          <?php if (trim((string)$s['description']) !== ''): ?><p class="svc-card__text"><?= e(ct($s['description'])) ?></p><?php endif; ?>
           <p class="svc-card__count"><?= icon('chevron') ?><?= e(tn('doctors.count', $n)) ?></p>
         </li>
       <?php endforeach; ?>
@@ -43,8 +43,8 @@ require __DIR__ . '/includes/header.php';
     <ul class="svc-list">
       <?php foreach ($general as $s): ?>
         <li id="service-<?= (int)$s['id'] ?>">
-          <strong><?= e($s['name']) ?></strong>
-          <?php if (trim((string)$s['description']) !== ''): ?><span><?= e($s['description']) ?></span><?php endif; ?>
+          <strong><?= e(ct($s['name'])) ?></strong>
+          <?php if (trim((string)$s['description']) !== ''): ?><span><?= e(ct($s['description'])) ?></span><?php endif; ?>
         </li>
       <?php endforeach; ?>
     </ul>

@@ -18,7 +18,7 @@ if (is_post()) {
     $back = $id ? "testimonials.php?id=$id" : 'testimonials.php?new=1';
     $name = trim(mb_substr((string)($_POST['name'] ?? ''), 0, 120));
     $quote = trim(mb_substr((string)($_POST['quote'] ?? ''), 0, 600));
-    $lang = in_array($_POST['lang'] ?? '', ['', 'en', 'si'], true) ? (string)$_POST['lang'] : '';
+    $lang = in_array($_POST['lang'] ?? '', ['', 'en', 'si'], true) ? input_str($_POST, 'lang') : '';
     $doctorId = (int)($_POST['doctor_id'] ?? 0);
     if ($name === '' || $quote === '') { flash('error', 'Enter the patient\'s name (or initials) and what they said.'); redirect($back); }
     if ($doctorId && !get_doctor($doctorId, false)) $doctorId = 0;

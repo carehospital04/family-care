@@ -35,7 +35,7 @@ $fcMain = [
 $fcMore = [];
 foreach (pages(true) as $pg) {
     if ($pg['slug'] === 'careers') continue; // careers.php is its own page, below
-    $fcMore['page-' . $pg['slug']] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
+    $fcMore['page-' . $pg['slug']] = ['page.php?slug=' . urlencode($pg['slug']), ct($pg['title'])];
 }
 $fcMore['timetable'] = ['timetable.php', t('nav.timetable')];
 $fcMore['news'] = ['news.php', t('nav.health_tips')];

@@ -9,6 +9,7 @@ $job = $byId[(int)($_POST['ref'] ?? $_GET['job'] ?? 0)] ?? null;
 $sent = enquiry_sent('job');
 if (!$v['ref'] && $job) $v['ref'] = (string)$job['id'];
 $intro = get_page('careers');
+if ($intro) $intro = ct_row($intro, ['summary', 'body']);
 
 $pageTitle = t('nav.careers');
 $pageDesc = ($intro['summary'] ?? '') ?: t('careers.lead');
@@ -57,7 +58,7 @@ require __DIR__ . '/includes/header.php';
     <div class="form-split__intro">
       <h2><?= e(t('careers.form_title')) ?></h2>
       <p><?= e(t('careers.form_text')) ?></p>
-      <?php if ($intro && $intro['body']): ?><div class="prose"><?= paragraphs(preg_replace('/\n\n\(Sample text.*$/s', '', $intro['body'])) ?></div><?php endif; ?>
+      <?php if ($intro && $intro['body']): ?><div class="prose"><?= paragraphs($intro['body']) ?></div><?php endif; ?>
     </div>
     <div>
       <?php if ($sent): ?>

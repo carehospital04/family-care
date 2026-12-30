@@ -9,6 +9,7 @@ if (is_post()) {
     $st = db()->prepare('SELECT * FROM doctors WHERE username = ? AND login_enabled = 1');
     $st->execute([$username]);
     $doc = $st->fetch();
+    $st->closeCursor(); // on SQLite an open read makes the write below fail when someone else signs in at the same moment
     $error = check_login('doc', $username, input_str($_POST, 'password'), $doc ? (string)$doc['password_hash'] : null) ?? '';
     if ($error === '') {
         doctor_sign_in((int)$doc['id'], (string)$doc['password_hash']);

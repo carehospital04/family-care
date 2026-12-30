@@ -12,6 +12,7 @@ if (is_post()) {
     $st = db()->prepare('SELECT * FROM admins WHERE username = ? AND removed_at IS NULL');
     $st->execute([$username]);
     $admin = $st->fetch();
+    $st->closeCursor(); // on SQLite an open read makes the write below fail when someone else signs in at the same moment
     $error = check_login('admin', $username, input_str($_POST, 'password'), $admin ? (string)$admin['password_hash'] : null) ?? '';
     if ($error === '') {
         admin_sign_in((int)$admin['id'], (string)$admin['password_hash']);

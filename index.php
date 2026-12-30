@@ -48,6 +48,7 @@ $popular = array_slice($popular, 0, 5);
 $specialtyCount = count($specialtiesInUse);
 
 $about = get_page('about');
+if ($about) $about = ct_row($about, ['summary', 'body']);
 $aboutFirst = $about ? trim(preg_split('/\n\s*\n/', trim((string)$about['body']))[0] ?? '') : '';
 $courses = db()->query('SELECT title, level, duration FROM courses WHERE active = 1 ORDER BY sort_order, title LIMIT 4')->fetchAll();
 $tips = posts(2);
@@ -219,7 +220,7 @@ require __DIR__ . '/includes/header.php';
     </div>
     <ul class="home-links home-links--columns">
       <?php foreach (services() as $s): ?>
-        <li class="arrive"><a href="<?= e(base_url('services.php#service-' . (int)$s['id'])) ?>"><?= e($s['name']) ?><?= icon('chevron') ?></a></li>
+        <li class="arrive"><a href="<?= e(base_url('services.php#service-' . (int)$s['id'])) ?>"><?= e(ct($s['name'])) ?><?= icon('chevron') ?></a></li>
       <?php endforeach; ?>
     </ul>
   </div>
@@ -233,11 +234,11 @@ require __DIR__ . '/includes/header.php';
         <div class="section-head__text"><h2 id="iht-title"><?= e(setting('academy_name')) ?></h2><?php if (setting('academy_tagline') !== ''): ?><p class="section-head__sub home-iht__tagline"><?= e(setting('academy_tagline')) ?></p><?php endif; ?></div>
         <a class="btn btn--line btn--sm section-head__all" href="<?= e(base_url('academy.php')) ?>"><?= e(t('footer.iht_link', ['short' => setting('academy_short')])) ?></a>
       </div>
-      <?php if (setting('academy_intro') !== ''): ?><p><?= e(setting('academy_intro')) ?></p><?php endif; ?>
+      <?php if (setting('academy_intro') !== ''): ?><p><?= e(ct(setting('academy_intro'))) ?></p><?php endif; ?>
       <?php if ($courses): ?>
         <ul class="home-iht__courses">
           <?php foreach ($courses as $c): ?>
-            <li><strong><?= e($c['title']) ?></strong> <span><?= e($c['level']) ?><?= $c['duration'] ? ', ' . e($c['duration']) : '' ?></span></li>
+            <li><strong><?= e(ct($c['title'])) ?></strong> <span><?= e(ct($c['level'])) ?><?= $c['duration'] ? ', ' . e(ct($c['duration'])) : '' ?></span></li>
           <?php endforeach; ?>
         </ul>
       <?php endif; ?>

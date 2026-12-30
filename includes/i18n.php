@@ -212,6 +212,30 @@ function t(string $key, array $vars = []): string
     return $text;
 }
 
+/**
+ * Text from the database as visitors read it: without the note to staff in a sample ("(Sample text. Edit this
+ * page in Admin …)"), and in Sinhala on the Sinhala site while it is still the text the site came with (content.* in the
+ * catalogue, corrected in Admin → Translations). Text the hospital wrote itself is shown as written.
+ */
+function ct(?string $text): string
+{
+    static $keys = null;
+    $text = preg_replace('/\s*^\(Sample (?:text|article|course)\b[^()\n]*\)[ \t]*$/mu', '', str_replace("\r", '', (string)$text)) ?? (string)$text;
+    if (current_lang() !== 'si' || $text === '') return $text;
+    if ($keys === null) {
+        $keys = [];
+        foreach (i18n_catalog('en') as $k => $v) if (str_starts_with((string)$k, 'content.')) $keys[$v] = $k;
+    }
+    return implode("\n", array_map(fn($l) => isset($keys[trim($l)]) ? t($keys[trim($l)]) : $l, explode("\n", $text)));
+}
+
+/** ct() for the written fields of a row (a page, service, department, tip or course) */
+function ct_row(array $row, array $fields): array
+{
+    foreach ($fields as $f) if (isset($row[$f])) $row[$f] = ct((string)$row[$f]);
+    return $row;
+}
+
 /** A sentence that mentions the hospital phone; KEY_nophone is used while no phone is entered, so it never says "call" with nothing after it. */
 function t_phone(string $key, string $phone, array $vars = []): string
 {

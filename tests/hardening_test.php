@@ -81,6 +81,24 @@ test('an unknown username is checked against a hash that costs as much as a real
     db()->exec('DELETE FROM login_attempts');
 });
 
+test('odd values in a form or address never break a page', function () use ($main, $base) {
+    $in = clean_input(['q' => ['x'], 'id' => '99999999999', 'name' => "Ka\0mal\xff", 'sort_order' => '-99999999999', 'price' => ['3' => '100', '4' => ['x']], 'note' => "a\nb"]);
+    assert_same(['id' => '0', 'name' => 'Kamal?', 'sort_order' => '0', 'price' => [3 => '100'], 'note' => "a\nb"], $in);
+    foreach (['admin/lab_orders.php?status[]=1', 'admin/appointments.php?q[]=1&date[]=1', 'admin/reception.php?q=%FF%00', 'admin/day.php?date[]=1'] as $p) assert_same(200, $main->get($p)->code, $p);
+    $c = new Client($base);
+    foreach (['doctors.php?q=%FF%00', 'doctors.php?q[]=x', 'timetable.php?specialty[]=1', 'check.php?ref=%00'] as $p) assert_same(200, $c->get($p)->code, $p);
+});
+
+test('two people signing in at the same moment both get in', function () use ($base, $seed) {
+    $run = [];
+    for ($i = 0; $i < 6; $i++) $run[] = popen(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg('require ' . var_export(dirname(__DIR__) . '/includes/functions.php', true) . ';'
+        . ' usleep((int)((ceil(microtime(true)) + 1 - microtime(true)) * 1e6)); for ($i = 0; $i < 5; $i++) echo check_login("admin", "same' . $i . '", "x", ' . var_export(password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]), true) . ') ?? "ok ";') . ' 2>/dev/null', 'r');
+    $ok = 0;
+    foreach ($run as $p) { $ok += substr_count((string)stream_get_contents($p), 'ok'); pclose($p); }
+    assert_same(30, $ok);
+    foreach (['admin/login.php', 'portal/login.php'] as $f) assert_contains((string)file_get_contents(dirname(__DIR__) . "/$f"), '$st->closeCursor()');
+});
+
 /* ---------- money ---------- */
 
 test('two payments at the same moment never take more than is due', function () use ($docA) {
@@ -292,4 +310,28 @@ test('the activity log shows price and booking changes to the main admin only', 
 test('opening hours show in Sinhala on the Sinhala site', function () {
     assert_contains(in_lang('si', fn() => opening_hours()), 'පැය 24');
     assert_same(setting('opening_hours'), in_lang('en', fn() => opening_hours()));
+});
+
+test('visitors never read the notes to staff, and the texts the site came with are in Sinhala on the Sinhala site', function () use ($base) {
+    $c = new Client($base);
+    $paths = ['index.php', 'services.php', 'careers.php', 'academy.php', 'opd.php', 'news.php', 'page.php?slug=facilities', 'page.php?slug=laboratory', 'page.php?slug=cosmetics', 'post.php?id=1', 'post.php?id=2', 'post.php?id=3'];
+    foreach ($paths as $p) foreach (['en', 'si'] as $lang) {
+        $r = $c->get($p . (str_contains($p, '?') ? '&' : '?') . "lang=$lang");
+        assert_same(200, $r->code, $p);
+        assert_true(!str_contains($r->body, '(Sample'), "$p in $lang shows: " . substr($r->body, max(0, (int)strpos($r->body, '(Sample') - 200), 300));
+    }
+    $si = $c->get('page.php?slug=laboratory&lang=si')->body;
+    assert_contains($si, '<h1>රසායනාගාරය</h1>');
+    assert_not_contains($si, 'Most reports are ready');
+    assert_contains($c->get('page.php?slug=laboratory&lang=en')->body, 'Most reports are ready');
+    assert_same('Our own words', in_lang('si', fn() => ct('Our own words')), 'text the hospital wrote stays as written');
+    assert_same("Tests (Sample size 5)", ct('Tests (Sample size 5)'));
+    assert_same('Laboratory', in_lang('en', fn() => ct("Laboratory\n\n(Sample text. Edit this page in Admin → Website pages.)")));
+});
+
+test('a list written in Sinhala is split at its line ends only, not inside a letter', function () use ($base) {
+    $list = "අපගේ සේවාව\r\nක්‍රියාත්මක රෝහලක් තුළ පුහුණුව\n\nපිළිගන්නා සහතික";
+    assert_same(['අපගේ සේවාව', 'ක්‍රියාත්මක රෝහලක් තුළ පුහුණුව', 'පිළිගන්නා සහතික'], lines($list));
+    assert_same(['අග්නිය', 'රුධිරය'], package_tests(['tests' => "අග්නිය\nරුධිරය"]));
+    assert_contains((new Client($base))->get('academy.php?lang=si')->body, 'ක්‍රියාත්මක රෝහලක් තුළ ප්‍රායෝගික පුහුණුව');
 });

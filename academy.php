@@ -20,7 +20,7 @@ $email = setting('academy_email') ?: setting('email');
 $short = setting('academy_short');
 
 $pageTitle = setting('academy_name') . ' (' . $short . ')';
-$pageDesc = setting('academy_intro');
+$pageDesc = ct(setting('academy_intro'));
 $active = 'academy';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -30,7 +30,7 @@ require __DIR__ . '/includes/header.php';
       <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.academy', ['short' => $short])]]) ?>
       <h1><?= e(setting('academy_name')) ?></h1>
       <p class="iht-hero__tag"><?= e(setting('academy_tagline')) ?></p>
-      <p class="lead"><?= e(setting('academy_intro')) ?></p>
+      <p class="lead"><?= e(ct(setting('academy_intro'))) ?></p>
       <p class="iht-hero__actions">
         <a class="btn btn--light btn--lg" href="#form-course"><?= e(t('iht.apply_now')) ?></a>
         <a class="btn btn--glass btn--lg" href="#courses"><?= e(t('iht.see_courses')) ?></a>
@@ -38,7 +38,7 @@ require __DIR__ . '/includes/header.php';
     </div>
     <div class="iht-hero__side">
       <img class="iht-hero__logo" src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="<?= e(setting('academy_name') . ' (' . $short . '): ' . setting('academy_tagline')) ?>" width="296" height="145">
-      <?php if ($why = lines(setting('academy_highlights'))): ?>
+      <?php if ($why = lines(ct(setting('academy_highlights')))): ?>
         <ul class="iht-why" aria-label="<?= e(t('iht.why')) ?>">
           <?php foreach ($why as $h): ?><li><?= icon('check') ?><span><?= e($h) ?></span></li><?php endforeach; ?>
         </ul>
@@ -54,7 +54,7 @@ require __DIR__ . '/includes/header.php';
       <?php if (count($levels) > 1): ?>
         <nav class="chips" aria-label="<?= e(t('iht.filter')) ?>">
           <a class="chip<?= $level === '' ? ' is-on' : '' ?>" data-level="" href="<?= e(base_url('academy.php')) ?>#courses"<?= $level === '' ? ' aria-current="true"' : '' ?>><?= e(t('iht.all')) ?></a>
-          <?php foreach ($levels as $l): ?><a class="chip<?= $level === $l ? ' is-on' : '' ?>" data-level="<?= e($l) ?>" href="<?= e(base_url('academy.php?level=' . urlencode($l))) ?>#courses"<?= $level === $l ? ' aria-current="true"' : '' ?>><?= e($l) ?></a><?php endforeach; ?>
+          <?php foreach ($levels as $l): ?><a class="chip<?= $level === $l ? ' is-on' : '' ?>" data-level="<?= e($l) ?>" href="<?= e(base_url('academy.php?level=' . urlencode($l))) ?>#courses"<?= $level === $l ? ' aria-current="true"' : '' ?>><?= e(ct($l)) ?></a><?php endforeach; ?>
         </nav>
       <?php endif; ?>
     </div>
@@ -66,18 +66,18 @@ require __DIR__ . '/includes/header.php';
         <article class="card course arrive" data-level="<?= e($c['level']) ?>"<?= $level !== '' && $c['level'] !== $level ? ' hidden' : '' ?>>
           <?php if ($img !== ''): ?><div class="course__img"><?= $img ?></div><?php endif; ?>
           <div class="course__body">
-            <p class="course__level"><?= e($c['level']) ?></p>
-            <h3><?= e($c['title']) ?></h3>
+            <p class="course__level"><?= e(ct($c['level'])) ?></p>
+            <h3><?= e(ct($c['title'])) ?></h3>
             <dl class="course__facts">
-              <?php if ($c['duration']): ?><div><dt><?= e(t('iht.duration')) ?></dt><dd><?= e($c['duration']) ?></dd></div><?php endif; ?>
-              <?php if ($c['intake']): ?><div><dt><?= e(t('iht.intake')) ?></dt><dd><?= e($c['intake']) ?></dd></div><?php endif; ?>
-              <?php if ($c['fee']): ?><div><dt><?= e(t('iht.fee')) ?></dt><dd><?= e($c['fee']) ?></dd></div><?php endif; ?>
+              <?php if ($c['duration']): ?><div><dt><?= e(t('iht.duration')) ?></dt><dd><?= e(ct($c['duration'])) ?></dd></div><?php endif; ?>
+              <?php if ($c['intake']): ?><div><dt><?= e(t('iht.intake')) ?></dt><dd><?= e(ct($c['intake'])) ?></dd></div><?php endif; ?>
+              <?php if ($c['fee']): ?><div><dt><?= e(t('iht.fee')) ?></dt><dd><?= e(ct($c['fee'])) ?></dd></div><?php endif; ?>
             </dl>
             <?php if ($c['description'] || $c['requirements']): ?>
               <details class="course__more acc">
                 <summary><?= e(t('iht.details')) ?></summary>
-                <?= paragraphs($c['description']) ?>
-                <?php if ($c['requirements']): ?><p><strong><?= e(t('iht.requirements')) ?></strong> <?= e($c['requirements']) ?></p><?php endif; ?>
+                <?= paragraphs(ct($c['description'])) ?>
+                <?php if ($c['requirements']): ?><p><strong><?= e(t('iht.requirements')) ?></strong> <?= e(ct($c['requirements'])) ?></p><?php endif; ?>
               </details>
             <?php endif; ?>
           </div>
@@ -124,7 +124,7 @@ require __DIR__ . '/includes/header.php';
           <label for="f-course-ref"><?= e(t('iht.course')) ?></label>
           <select id="f-course-ref" name="ref">
             <option value=""><?= e(t('form.not_sure')) ?></option>
-            <?php foreach ($courses as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $v['ref'] === (string)$c['id'] ? ' selected' : '' ?>><?= e($c['title']) ?></option><?php endforeach; ?>
+            <?php foreach ($courses as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $v['ref'] === (string)$c['id'] ? ' selected' : '' ?>><?= e(ct($c['title'])) ?></option><?php endforeach; ?>
           </select>
         </div>
         <?php enquiry_contact_fields($v, $errors, 'course'); ?>

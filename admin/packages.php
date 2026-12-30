@@ -16,14 +16,14 @@ if (is_post()) {
     verify_csrf();
     $back = $id ? "packages.php?id=$id" : 'packages.php?new=1';
     $name = trim((string)($_POST['name'] ?? ''));
-    $price = trim((string)($_POST['price'] ?? ''));
+    $price = trim(input_str($_POST, 'price'));
     $hours = trim((string)($_POST['report_hours'] ?? ''));
     $tag = trim((string)($_POST['tag'] ?? ''));
     if ($name === '') { flash('error', 'Enter a name.'); redirect($back); }
     if (!preg_match('/^\d{1,8}(\.\d{1,2})?$/', $price)) { flash('error', 'The price must be a number, 0 or more.'); redirect($back); }
     if ($hours !== '' && (!ctype_digit($hours) || (int)$hours < 1 || (int)$hours > 720)) { flash('error', 'Report time must be empty or 1 to 720 hours.'); redirect($back); }
     if ($tag !== '' && !in_array($tag, PACKAGE_TAGS, true)) { flash('error', 'Choose a tag from the list.'); redirect($back); }
-    $vals = [$name, (float)$price, trim((string)($_POST['tests'] ?? '')), trim((string)($_POST['note'] ?? '')), $hours === '' ? null : (int)$hours,
+    $vals = [$name, (float)$price, trim(input_str($_POST, 'tests')), trim((string)($_POST['note'] ?? '')), $hours === '' ? null : (int)$hours,
              $tag === '' ? null : $tag, (int)($_POST['sort_order'] ?? 0), empty($_POST['active']) ? 0 : 1];
     if ($row) $pdo->prepare('UPDATE packages SET name=?, price=?, tests=?, note=?, report_hours=?, tag=?, sort_order=?, active=? WHERE id=?')->execute([...$vals, $id]);
     else $pdo->prepare('INSERT INTO packages (name, price, tests, note, report_hours, tag, sort_order, active) VALUES (?,?,?,?,?,?,?,?)')->execute($vals);

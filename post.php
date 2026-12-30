@@ -1,5 +1,5 @@
 <?php
-/** One health tip or news article. Title and text stay in the one language they were written in; the body goes through paragraphs() only. */
+/** One health tip or news article. Its title and text go through ct(); the body goes through paragraphs() only. */
 require __DIR__ . '/includes/functions.php';
 
 $st = db()->prepare('SELECT * FROM posts WHERE id = ? AND published = 1 AND published_on <= ?');
@@ -9,6 +9,7 @@ if (!$post) {
     [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('post.not_found'), t('post.not_found_text'), base_url('news.php'), t('post.see_all')];
     require __DIR__ . '/includes/not_found.php';
 }
+$post = ct_row($post, ['title', 'summary', 'body']);
 $photo = photo_img($post['image'], 'site', '', '(min-width: 48rem) 720px, 100vw');
 $yt = youtube_id($post['youtube_url']);
 $more = array_values(array_filter(posts(4), fn($p) => (int)$p['id'] !== (int)$post['id']));

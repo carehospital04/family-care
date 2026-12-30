@@ -934,7 +934,7 @@ function health_packages(string $tag = '', string $q = '', bool $activeOnly = tr
 /** A package's tests, one per line, blanks dropped */
 function package_tests(array $p): array
 {
-    return array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$p['tests'])), 'strlen'));
+    return lines($p['tests']);
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */

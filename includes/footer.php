@@ -94,7 +94,7 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
         </ul>
         <?php if (trim(setting('opening_hours')) !== ''): ?>
         <h3 class="site-footer__subheading"><?= e(t('footer.hours')) ?></h3>
-        <p class="site-footer__hours"><?= nl2br(e(setting('opening_hours'))) ?></p>
+        <p class="site-footer__hours"><?= nl2br(e(opening_hours())) ?></p>
         <?php endif; ?>
         <?php if (web_url(setting('map_url')) !== ''): ?>
           <p><a class="site-footer__directions" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a></p>
@@ -175,7 +175,7 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
 </nav>
 <?php endif; ?>
 <?php if ($fcWhatsapp !== null): ?>
-<a class="wa-float" href="https://wa.me/<?= e($fcWhatsapp) ?>" rel="noopener"><?= icon('chat') ?><span class="sr-only"><?= e(t('chrome.whatsapp')) ?> <?= e(setting('whatsapp')) ?></span></a>
+<a class="wa-float<?= in_array($active ?? '', ['check', 'account', 'reports'], true) || basename($_SERVER['SCRIPT_NAME'] ?? '') === 'book.php' ? ' wa-float--wide' : '' ?>" href="https://wa.me/<?= e($fcWhatsapp) ?>" rel="noopener"><?= icon('chat') ?><span class="sr-only"><?= e(t('chrome.whatsapp')) ?> <?= e(setting('whatsapp')) ?></span></a>
 <?php endif; ?>
 <script src="<?= $fcAsset('assets/js/site.js') ?>" defer></script>
 <?= fc_edit_footer() ?>

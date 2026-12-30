@@ -5,20 +5,15 @@ if (current_doctor()) redirect('index.php');
 $error = '';
 if (is_post()) {
     verify_csrf();
-    if (login_blocked()) {
-        $error = 'Too many failed attempts. Wait 15 minutes and try again.';
-    } else {
-        $st = db()->prepare('SELECT * FROM doctors WHERE username = ? AND login_enabled = 1');
-        $st->execute([strtolower(trim((string)($_POST['username'] ?? '')))]);
-        $doc = $st->fetch();
-        if ($doc && $doc['password_hash'] && password_verify((string)($_POST['password'] ?? ''), $doc['password_hash'])) {
-            login_succeeded();
-            doctor_sign_in((int)$doc['id'], (string)$doc['password_hash']);
-            db()->prepare('UPDATE doctors SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $doc['id']]);
-            redirect('index.php');
-        }
-        login_failed();
-        $error = 'Wrong username or password.';
+    $username = strtolower(trim(input_str($_POST, 'username')));
+    $st = db()->prepare('SELECT * FROM doctors WHERE username = ? AND login_enabled = 1');
+    $st->execute([$username]);
+    $doc = $st->fetch();
+    $error = check_login('doc', $username, input_str($_POST, 'password'), $doc ? (string)$doc['password_hash'] : null) ?? '';
+    if ($error === '') {
+        doctor_sign_in((int)$doc['id'], (string)$doc['password_hash']);
+        db()->prepare('UPDATE doctors SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $doc['id']]);
+        redirect('index.php');
     }
 }
 

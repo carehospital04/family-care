@@ -76,8 +76,7 @@ if (($_GET['export'] ?? '') === 'csv') {
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
     fputcsv($out, ['Received', 'Type', 'About', 'Name', 'Phone', 'Email', 'Subject', 'Message', 'Status']);
-    $safe = fn($v) => preg_match('/^[=+\-@]/', (string)$v) ? "'" . $v : $v;
-    foreach ($rows as $r) fputcsv($out, array_map($safe, [$r['created_at'], ENQUIRY_KINDS[$r['kind']] ?? $r['kind'], $r['ref_title'], $r['name'], $r['phone'], $r['email'], $r['subject'], $r['message'], ENQUIRY_STATUSES[$r['status']] ?? $r['status']]));
+    foreach ($rows as $r) fputcsv($out, array_map('csv_safe', [$r['created_at'], ENQUIRY_KINDS[$r['kind']] ?? $r['kind'], $r['ref_title'], $r['name'], $r['phone'], $r['email'], $r['subject'], $r['message'], ENQUIRY_STATUSES[$r['status']] ?? $r['status']]));
     exit;
 }
 

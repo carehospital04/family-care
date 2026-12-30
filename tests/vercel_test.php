@@ -192,7 +192,7 @@ test('front controller on Vercel: HTTPS and the visitor address come from Vercel
     db()->exec('DELETE FROM login_attempts');
     raw_get($vbase, '/admin/login.php', ['X-Forwarded-Proto: https', 'X-Real-IP: 203.0.113.9', 'X-Forwarded-For: 203.0.113.9', "Cookie: fcsess=$sid"],
         ['csrf' => $c[1], 'username' => $seed['admin'][0], 'password' => 'wrong-password']);
-    assert_same(['203.0.113.9'], db()->query('SELECT ip FROM login_attempts')->fetchAll(PDO::FETCH_COLUMN));
+    assert_same(['203.0.113.9'], db()->query("SELECT ip FROM login_attempts WHERE ip NOT LIKE 'l:%' AND ip NOT LIKE 'u:%'")->fetchAll(PDO::FETCH_COLUMN));
     // a real sign-in keeps working across requests with the session in the database
     [, $h2, $b2] = raw_get($vbase, '/admin/login.php', ['X-Forwarded-Proto: https']);
     preg_match('/fcsess=([^;]+)/', implode("\n", $h2['set-cookie']), $m2);

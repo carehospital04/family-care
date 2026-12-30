@@ -147,11 +147,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 26) db_migrate_v26($pdo);
     if ($version < 27) db_migrate_v27($pdo);
     if ($version < 28) db_migrate_v28($pdo);
+    if ($version < 29) db_migrate_v29($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 28;
+const DB_SCHEMA_VERSION = 29;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1228,4 +1229,68 @@ function db_migrate_v28(PDO $pdo): void
         'Dear {name}, welcome to {hospital}. You are now registered with us as a loyalty customer. Thank you for trusting us with your care.',
     ]);
     $pdo->exec("UPDATE settings SET svalue = '28' WHERE skey = 'schema_version'");
+}
+
+/**
+ * v29: who a lab invoice is for when it is not the person the mobile number is registered to (one family, one phone),
+ * and the activity log (audit()): who changed prices, discounts, results, patient details, logins and bookings.
+ */
+function db_migrate_v29(PDO $pdo): void
+{
+    $auto = db_auto();
+    $engine = db_engine();
+    db_add_column($pdo, 'invoices', 'for_name', 'VARCHAR(255) NULL');
+    db_add_column($pdo, 'invoices', 'for_age', 'INT NULL');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS audit_log (
+        id $auto,
+        created_at VARCHAR(19) NOT NULL,
+        who VARCHAR(120) NOT NULL,
+        action VARCHAR(60) NOT NULL,
+        target VARCHAR(120) NOT NULL,
+        detail TEXT NOT NULL
+    )$engine");
+    // Opening hours in Sinhala (Hospital settings), filled in when the hours are still the ones the site came with
+    $hours = (string)$pdo->query("SELECT svalue FROM settings WHERE skey = 'opening_hours'")->fetchColumn();
+    if ($pdo->query("SELECT 1 FROM settings WHERE skey = 'opening_hours_si'")->fetchColumn() === false) {
+        $pdo->prepare("INSERT INTO settings (skey, svalue) VALUES ('opening_hours_si', ?)")->execute([
+            str_replace("\r", '', trim($hours)) === "OPD: open 24 hours, every day\nLaboratory: 24 hours" ? "OPD: සෑම දිනකම පැය 24 පුරාම විවෘතයි\nරසායනාගාරය: පැය 24 පුරාම" : '',
+        ]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '29' WHERE skey = 'schema_version'");
+}
+
+/** Run $fn in one transaction: all of it is saved, or none. On SQLite the write lock is taken at the start, so what $fn reads is still true when it writes. */
+function in_transaction(callable $fn): mixed
+{
+    $pdo = db();
+    if (db_is_sqlite()) $pdo->exec('BEGIN IMMEDIATE'); else $pdo->beginTransaction();
+    try {
+        $out = $fn($pdo);
+        $pdo->exec('COMMIT');
+        return $out;
+    } catch (Throwable $e) {
+        try { $pdo->exec('ROLLBACK'); } catch (Throwable $ignored) {}
+        throw $e;
+    }
+}
+
+/**
+ * The next number of a counter (counters row $name), given once only: the row is changed and read in one step and stays
+ * locked until the transaction around it ends. A counter used for the first time goes on after $seed.
+ */
+function next_count(string $name, int $seed): int
+{
+    $pdo = db();
+    $mysql = DB_DRIVER === 'mysql';
+    $pdo->prepare($mysql ? 'INSERT IGNORE INTO counters (name, value) VALUES (?, ?)'
+        : 'INSERT INTO counters (name, value) VALUES (?, ?) ON CONFLICT (name) DO NOTHING')->execute([$name, $seed]);
+    if ($mysql) {
+        $pdo->prepare('UPDATE counters SET value = LAST_INSERT_ID(value + 1) WHERE name = ?')->execute([$name]);
+        return (int)$pdo->query('SELECT LAST_INSERT_ID()')->fetchColumn();
+    }
+    $st = $pdo->prepare('UPDATE counters SET value = value + 1 WHERE name = ? RETURNING value');
+    $st->execute([$name]);
+    $n = (int)$st->fetchColumn();
+    $st->closeCursor();
+    return $n;
 }

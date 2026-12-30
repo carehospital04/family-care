@@ -104,9 +104,11 @@ function trash_collect(string $kind, int $id): array
     if ($invoices) {
         $iids = $ids($invoices);
         foreach (['invoice_items', 'payments', 'lab_results'] as $t) $out['rows'][$t] = trash_select($t, 'invoice_id', $iids);
-        $reports = trash_select('lab_reports', 'invoice_id', $iids);
-        if ($kind === 'patient') foreach (trash_select('lab_reports', 'patient_id', [$id]) as $r) if (!in_array($r['id'], $ids($reports))) $reports[] = $r;
-        $out['rows']['lab_reports'] = $reports;
+        $out['rows']['lab_reports'] = trash_select('lab_reports', 'invoice_id', $iids);
+    }
+    if ($kind === 'patient') { // also reports uploaded without an invoice
+        $have = $ids($out['rows']['lab_reports'] ?? []);
+        foreach (trash_select('lab_reports', 'patient_id', [$id]) as $r) if (!in_array($r['id'], $have)) $out['rows']['lab_reports'][] = $r;
     }
     $out['rows'] = array_filter($out['rows']);
     return $out;
@@ -133,6 +135,7 @@ function trash_delete(string $kind, int $id): int|string
             [$t, $f] = explode('.', $col);
             foreach ($rowIds as $rid) $pdo->prepare("UPDATE $t SET $f = NULL WHERE id = ?")->execute([$rid]);
         }
+        foreach ($c['rows']['appointments'] ?? [] as $r) keep_token((int)$r['schedule_id'], (string)$r['appt_date'], (int)$r['number']);
         foreach (array_reverse($c['rows'], true) as $t => $rows) {
             foreach ($rows as $r) $pdo->prepare("DELETE FROM $t WHERE id = ?")->execute([$r['id']]);
         }
@@ -142,7 +145,7 @@ function trash_delete(string $kind, int $id): int|string
     } catch (Throwable $e) {
         $pdo->rollBack();
         error_log('Delete failed: ' . $e->getMessage());
-        return 'Nothing was deleted: ' . $e->getMessage();
+        return 'Nothing was deleted: something went wrong while saving. Try again.';
     }
 }
 
@@ -189,9 +192,10 @@ function trash_restore(int $trashId): ?string
         return null;
     } catch (Throwable $e) {
         $pdo->rollBack();
+        if (!$e instanceof PDOException || !db_is_duplicate($e)) error_log('Restore failed: ' . $e->getMessage());
         return $e instanceof PDOException && db_is_duplicate($e)
             ? 'It can\'t be put back: something with the same number or name was added since (for example a new patient with the same Patient no.). Change that one first.'
-            : 'It could not be put back: ' . $e->getMessage();
+            : 'It could not be put back: something went wrong while saving. Try again.';
     }
 }
 

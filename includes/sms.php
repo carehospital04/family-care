@@ -105,7 +105,7 @@ function notify_booking(array $a): void
     // SMS texts stay English whatever language the visitor is browsing in
     in_lang('en', function () use ($a) {
         if (setting('sms_provider', 'off') === 'off') return;
-        $est = fmt_time(estimated_time(['start_time' => $a['start_time'], 'minutes_per_patient' => $a['minutes_per_patient']], (int)$a['number']));
+        $est = estimated_when($a, $a['appt_date'], (int)$a['number']);
         $date = fmt_date($a['appt_date'], 'D j M');
 
         $inv = appointment_invoice((int)$a['id']);

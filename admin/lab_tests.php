@@ -13,14 +13,15 @@ if (is_post()) {
     $id = (int)($_POST['id'] ?? 0);
     if ($action === 'save') {
         $name = trim(mb_substr((string)($_POST['name'] ?? ''), 0, 200));
-        $price = str_replace(',', '', trim((string)($_POST['price'] ?? '')));
+        $price = parse_price(input_str($_POST, 'price'));
         if ($name === '') flash('error', 'Enter the test name.');
-        elseif (!is_numeric($price) || (float)$price < 0) flash('error', 'Enter the price in rupees, for example 1500.');
+        elseif ($price === null) flash('error', 'Enter the price in rupees, for example 1500.');
         elseif (array_filter(lab_tests(false), fn($t) => (int)$t['id'] !== $id && mb_strtolower(trim($t['name'])) === mb_strtolower($name))) {
             // Two tests with one name would leave reception guessing which price to tick
             flash('error', '"' . $name . '" is already in the list. Change its price there instead of adding it again.');
         } else {
-            $args = [$name, round((float)$price, 2), empty($_POST['active']) ? 0 : 1, (int)($_POST['sort_order'] ?? 0)];
+            $args = [$name, $price, empty($_POST['active']) ? 0 : 1, max(-9999, min(9999, (int)($_POST['sort_order'] ?? 0)))];
+            foreach (lab_tests(false) as $t) if ((int)$t['id'] === $id && (float)$t['price'] !== $price) audit('Lab test price', $name, money($t['price']) . ' → ' . money($price));
             if ($id) $pdo->prepare('UPDATE lab_tests SET name = ?, price = ?, active = ?, sort_order = ? WHERE id = ?')->execute([...$args, $id]);
             else $pdo->prepare('INSERT INTO lab_tests (name, price, active, sort_order) VALUES (?,?,?,?)')->execute($args);
             flash('success', 'Lab test saved.');
@@ -34,7 +35,7 @@ if (is_post()) {
             flash('success', 'Result line removed. Reports already made keep it.');
         } else {
             $f = fn(string $k, int $max) => trim(mb_substr((string)($_POST[$k] ?? ''), 0, $max));
-            $args = [$f('name', 120), $f('detail', 160) ?: null, $f('unit', 30) ?: null, $f('ref_range', 80) ?: null, (int)($_POST['sort_order'] ?? 0)];
+            $args = [$f('name', 120), $f('detail', 160) ?: null, $f('unit', 30) ?: null, $f('ref_range', 80) ?: null, max(-9999, min(9999, (int)($_POST['sort_order'] ?? 0)))];
             if ($args[0] === '') flash('error', 'Enter the name of the result line, for example PPBS or Haemoglobin.');
             elseif (!array_filter(lab_tests(false), fn($t) => (int)$t['id'] === $testId)) flash('error', 'That lab test was not found.');
             else {

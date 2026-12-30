@@ -26,7 +26,7 @@ if (is_post()) {
     redirect('walkin.php');
 }
 
-$bookDate = valid_ymd((string)($_GET['date'] ?? '')) && $_GET['date'] >= $today ? (string)$_GET['date'] : $today;
+$bookDate = valid_ymd((string)($_GET['date'] ?? '')) && $_GET['date'] >= (sessions_since_yesterday() ? date('Y-m-d', strtotime('yesterday')) : $today) ? (string)$_GET['date'] : $today;
 $prefill = desk_typed();
 
 // Bookings made at the desk today, newest first, to print again
@@ -47,7 +47,7 @@ admin_header('New patient', 'walkin');
 <section class="panel" id="book">
   <h2>New patient: register and book</h2>
   <p class="muted">A mobile number that is already registered keeps that patient. The invoice and doctor slip are ready to print after booking.</p>
-  <?php desk_book_form('walkin.php', $bookDate, $prefill); ?>
+  <?php desk_book_form('walkin.php', $bookDate, null, '', [], $prefill); ?>
 </section>
 
 <section class="panel">

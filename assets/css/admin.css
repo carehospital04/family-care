@@ -176,6 +176,7 @@ a.tile:hover { border-color: var(--ink); }
   .table--stack td { border: 0; padding: var(--s1) 0; overflow-wrap: anywhere; }
   .table--stack td[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font-size: .875rem; font-weight: 700; color: var(--muted); }
   .table--stack td:empty { display: none; }
+  .table--stack td.nowrap { white-space: normal; }
   .table--stack input[type="time"], .table--stack input[type="number"] { min-width: 0; }
 }
 .note { background: var(--wash); padding: 1px 6px; border-radius: 4px; }
@@ -199,6 +200,7 @@ a.tile:hover { border-color: var(--ink); }
 .badge--new { background: var(--amber); color: var(--ink); border-color: var(--ink); margin-left: 6px; }
 .inline-status { display: flex; margin-bottom: var(--s2); gap: var(--s2); }
 .inline-status select { width: auto; max-width: 100%; }
+.inline-status .btn { flex: none; white-space: nowrap; }
 .status-buttons { display: flex; gap: var(--s2); flex-wrap: wrap; }
 .status-buttons .is-current { outline: 3px solid var(--ink); outline-offset: 1px; }
 

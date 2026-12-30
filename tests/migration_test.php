@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Pins the schema version (DB_SCHEMA_VERSION, now 28): fresh databases have it, and an older database keeps its data when upgraded.
+// Pins the schema version (DB_SCHEMA_VERSION, now 29): fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
@@ -300,5 +300,6 @@ test('v28 takes "loyalty customer" out of the welcome message, keeps one the hos
     db_migrate_v28($pdo);
     assert_same('Our own loyalty words', $msg());
     assert_same($loyal, $pdo->query('SELECT COUNT(*) FROM patients WHERE loyalty = 1')->fetchColumn());
+    db_migrate_v29($pdo); // safe to run again too
     assert_same((string)DB_SCHEMA_VERSION, $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
 });

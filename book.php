@@ -125,7 +125,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
           <li class="slot<?= $r['state'] === 'open' ? '' : ' slot--off' ?>"<?= $r['state'] === 'open' ? ' data-expand' : '' ?>>
             <p class="slot__time"><strong><?= e(session_range($s)) ?></strong><?php if (trim((string)$s['room']) !== ''): ?> <span><?= e($s['room']) ?></span><?php endif; ?></p>
             <?php if ($r['state'] === 'open'): ?>
-              <p class="slot__next"><?= e(t('book.next', ['n' => (int)$r['next']])) ?> <span><?= e(t('book.about', ['time' => fmt_time(estimated_time($s, (int)$r['next']))])) ?></span></p>
+              <p class="slot__next"><?= e(t('book.next', ['n' => (int)$r['next']])) ?> <span><?= e(t('book.about', ['time' => estimated_when($s, $chosen, (int)$r['next'])])) ?></span></p>
               <a class="btn btn--red slot__book" href="<?= e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $chosen . $rq)) ?>"
                  aria-label="<?= e(t('book.session_label', ['n' => (int)$r['next'], 'date' => fmt_date($chosen, 'l j F'), 'time' => fmt_time($s['start_time'])])) ?>"><?= e(t('board.book', ['n' => (int)$r['next']])) ?></a>
               <?php // Shown without JavaScript; site.js reveals the toggle and folds the details away ?>
@@ -240,7 +240,7 @@ $open = $state['state'] === 'open';
 // The form stays for a patient who has typed their details, unless the time can never be booked (walk-in, wrong day)
 $showForm = $open || ($isPost && in_array($state['state'], ['full', 'closed', 'leave'], true));
 $number = $open ? (int)$state['next'] : 0;
-$est = $open ? fmt_time(estimated_time($sch, $number)) : '';
+$est = $open ? estimated_when($sch, $date, $number) : '';
 $range = session_range($sch) . (trim((string)$sch['room']) !== '' ? ', ' . $sch['room'] : '');
 $longDate = fmt_date($date, 'l j F Y');
 $formAction = base_url('book.php?schedule=' . $scheduleId . '&date=' . $date . $rq); // keeps the address for the language switch
@@ -298,7 +298,9 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
           <?php if ($p['gender'] !== ''): ?><div><dt><?= e(t('book.gender_short')) ?></dt><dd><?= e($genders[$p['gender']]) ?></dd></div><?php endif; ?>
           <?php if ($p['notes'] !== ''): ?><div><dt><?= e(t('book.note_short')) ?></dt><dd class="facts__note"><?= nl2br(e($p['notes'])) ?></dd></div><?php endif; ?>
         </dl>
-        <?= booking_fees((float)$doc['fee'], true) ?>
+        <?php // Change date with the same doctor: the bill made for the old booking moves with it, so its price stays
+        $oldInv = $rep && ($oldA = get_appointment_by_ref($replace)) && (int)$oldA['doctor_id'] === (int)$doc['id'] ? appointment_invoice((int)$oldA['id']) : null; ?>
+        <?= booking_fees((float)$doc['fee'], true, $oldInv && $oldInv['status'] !== 'void' ? $oldInv : null) ?>
       </section>
       <form class="review__actions" method="post" action="<?= e($formAction) ?>" data-progress>
         <?= csrf_field() ?>
@@ -320,23 +322,6 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
 
 <?php else: ?>
     <div class="book-grid">
-      <aside class="card book-summary" aria-labelledby="summary-title">
-        <h2 class="book-summary__title" id="summary-title"><?= e(t('book.summary')) ?></h2>
-        <div class="book-doc">
-          <?= shield($doc, 'sm') ?>
-          <p class="book-doc__text"><strong class="book-doc__name"><?= e($doc['name']) ?></strong><?php if ($specialty): ?> <span class="book-doc__spec"><?= e(spec_name($specialty)) ?></span><?php endif; ?></p>
-        </div>
-        <dl class="facts">
-          <div><dt><?= e(t('book.date')) ?></dt><dd><?= e($longDate) ?></dd></div>
-          <div><dt><?= e(t('book.session')) ?></dt><dd><?= e($range) ?></dd></div>
-          <?php if ($open): ?>
-            <div class="facts__number"><dt><?= e(t('book.number')) ?></dt><dd><strong><?= e(t('book.number_n', ['n' => $number])) ?></strong><small><?= e(t('book.about', ['time' => $est])) ?></small></dd></div>
-          <?php endif; ?>
-        </dl>
-        <?= booking_fees((float)$doc['fee'], true) ?>
-        <a class="book-summary__change" href="<?= e(base_url($step1)) ?>"><?= icon('calendar') ?><?= e(t('book.change_time')) ?></a>
-      </aside>
-
       <div class="book-main">
         <?php if ($alert !== ''): ?>
           <div class="alert alert--error" role="alert"<?= $isPost ? ' tabindex="-1" data-focus' : '' ?>>
@@ -400,6 +385,23 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
         </form>
         <?php endif; ?>
       </div>
+
+      <aside class="card book-summary" aria-labelledby="summary-title">
+        <h2 class="book-summary__title" id="summary-title"><?= e(t('book.summary')) ?></h2>
+        <div class="book-doc">
+          <?= shield($doc, 'sm') ?>
+          <p class="book-doc__text"><strong class="book-doc__name"><?= e($doc['name']) ?></strong><?php if ($specialty): ?> <span class="book-doc__spec"><?= e(spec_name($specialty)) ?></span><?php endif; ?></p>
+        </div>
+        <dl class="facts">
+          <div><dt><?= e(t('book.date')) ?></dt><dd><?= e($longDate) ?></dd></div>
+          <div><dt><?= e(t('book.session')) ?></dt><dd><?= e($range) ?></dd></div>
+          <?php if ($open): ?>
+            <div class="facts__number"><dt><?= e(t('book.number')) ?></dt><dd><strong><?= e(t('book.number_n', ['n' => $number])) ?></strong><small><?= e(t('book.about', ['time' => $est])) ?></small></dd></div>
+          <?php endif; ?>
+        </dl>
+        <?= booking_fees((float)$doc['fee'], true) ?>
+        <a class="book-summary__change" href="<?= e(base_url($step1)) ?>"><?= icon('calendar') ?><?= e(t('book.change_time')) ?></a>
+      </aside>
     </div>
 <?php endif; ?>
   </div>

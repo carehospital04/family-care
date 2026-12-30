@@ -8,20 +8,15 @@ $error = '';
 
 if (is_post()) {
     verify_csrf();
-    if (login_blocked()) {
-        $error = 'Too many failed attempts. Wait 15 minutes and try again.';
-    } else {
-        $st = db()->prepare('SELECT * FROM admins WHERE username = ? AND removed_at IS NULL');
-        $st->execute([strtolower(trim((string)($_POST['username'] ?? '')))]);
-        $admin = $st->fetch();
-        if ($admin && password_verify((string)($_POST['password'] ?? ''), $admin['password_hash'])) {
-            login_succeeded();
-            admin_sign_in((int)$admin['id'], (string)$admin['password_hash']);
-            db()->prepare('UPDATE admins SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $admin['id']]);
-            redirect(ROLE_PAGES[$admin['role']][0] ?? 'index.php');
-        }
-        login_failed();
-        $error = 'Wrong username or password.';
+    $username = strtolower(trim(input_str($_POST, 'username')));
+    $st = db()->prepare('SELECT * FROM admins WHERE username = ? AND removed_at IS NULL');
+    $st->execute([$username]);
+    $admin = $st->fetch();
+    $error = check_login('admin', $username, input_str($_POST, 'password'), $admin ? (string)$admin['password_hash'] : null) ?? '';
+    if ($error === '') {
+        admin_sign_in((int)$admin['id'], (string)$admin['password_hash']);
+        db()->prepare('UPDATE admins SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $admin['id']]);
+        redirect(ROLE_PAGES[$admin['role']][0] ?? 'index.php');
     }
 }
 

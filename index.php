@@ -362,7 +362,7 @@ require __DIR__ . '/includes/header.php';
       <h2 id="find-title"><?= e(t('home.find_title')) ?></h2>
       <?php if (trim(setting('address')) !== ''): ?><address class="home-find__address"><?= nl2br(e(setting('address'))) ?></address><?php endif; ?>
       <h3><?= e(t('footer.hours')) ?></h3>
-      <p><?= nl2br(e(setting('opening_hours'))) ?></p>
+      <p><?= nl2br(e(opening_hours())) ?></p>
       <?php if (web_url(setting('map_url')) !== ''): ?>
         <a class="btn btn--line" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a>
       <?php endif; ?>

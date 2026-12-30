@@ -19,7 +19,8 @@ if (is_post()) {
         if ($errors) { flash('error', implode(' ', $errors)); redirect('reception.php?q=' . urlencode((string)($_POST['phone'] ?? ''))); }
         $pt = find_or_create_patient($p);
         if (!empty($_POST['make_loyalty'])) make_loyalty_customer((int)$pt['id']);
-        flash('success', $pt['name'] . ' is registered (' . $pt['patient_no'] . ').');
+        if (same_name((string)$pt['name'], $p['name'])) flash('success', $pt['name'] . ' is registered (' . $pt['patient_no'] . ').');
+        else flash('info', $pt['phone'] . ' is already ' . $pt['name'] . '\'s number (' . $pt['patient_no'] . '), so ' . $p['name'] . ' was not registered apart. A family can share one number: book ' . $p['name'] . ' under it, and the invoice and slip carry the name you type.');
         redirect('patient.php?id=' . (int)$pt['id']);
     }
     if ($action === 'book') {
@@ -45,23 +46,26 @@ if ($q !== '') {
     if (valid_phone($phone)) $patient = patient_by_phone($phone);
     if (!$patient) $patient = patient_by_loyalty_no($q); // a loyalty card number
     if (!$patient) {
+        $digits = preg_replace('/\D+/', '', $q);
+        $digits = strlen($digits) >= 3 ? "%$digits%" : '-'; // part of a mobile number; a name has none, so it matches no phone
         $st = $pdo->prepare('SELECT * FROM patients WHERE name ' . db_like() . ' ? OR patient_no = ? OR phone ' . db_like() . ' ? ORDER BY name LIMIT 20');
-        $st->execute(['%' . $q . '%', ctype_digit($q) ? str_pad($q, 6, '0', STR_PAD_LEFT) : strtoupper($q), '%' . preg_replace('/\D+/', '', $q) . '%']);
+        $st->execute(['%' . $q . '%', ctype_digit($q) ? str_pad($q, 6, '0', STR_PAD_LEFT) : strtoupper($q), $digits]);
         $matches = preg_replace('/\D+/', '', $q) === '' && mb_strlen($q) < 2 ? [] : $st->fetchAll();
         if (count($matches) === 1) { $patient = $matches[0]; $matches = []; }
     }
 }
 
 // Booking date (today unless picked): the form lists that day's sessions, or books an extra session
-$bookDate = valid_ymd((string)($_GET['date'] ?? '')) && $_GET['date'] >= $today ? (string)$_GET['date'] : $today;
+$bookDate = valid_ymd((string)($_GET['date'] ?? '')) && $_GET['date'] >= (sessions_since_yesterday() ? date('Y-m-d', strtotime('yesterday')) : $today) ? (string)$_GET['date'] : $today;
 
-// Today's patients: every booking today with its invoice
-$st = $pdo->prepare("SELECT a.id, a.number, a.patient_name, a.phone, a.age, a.status, a.patient_id, a.source, d.name AS doctor_name, sc.start_time,
+// Today's patients: every booking today with its invoice, after midnight also those of a night session still running
+$night = array_map(fn($r) => (int)$r['schedule']['id'], sessions_since_yesterday());
+$st = $pdo->prepare("SELECT a.id, a.number, a.patient_name, a.phone, a.age, a.status, a.patient_id, a.source, a.appt_date, d.name AS doctor_name, sc.start_time,
         i.id AS invoice_id, i.invoice_no, i.total, i.paid, i.status AS pay_status
     FROM appointments a JOIN doctors d ON d.id = a.doctor_id JOIN schedules sc ON sc.id = a.schedule_id
     LEFT JOIN invoices i ON i.appointment_id = a.id AND i.kind = 'channel'
-    WHERE a.appt_date = ? AND a.status <> 'cancelled' ORDER BY sc.start_time, d.name, a.number");
-$st->execute([$today]);
+    WHERE (a.appt_date = ?" . ($night ? ' OR (a.appt_date = ? AND a.schedule_id IN (' . implode(',', $night) . '))' : '') . ") AND a.status <> 'cancelled' ORDER BY a.appt_date, sc.start_time, d.name, a.number");
+$st->execute($night ? [$today, date('Y-m-d', strtotime('yesterday'))] : [$today]);
 $todayRows = $st->fetchAll();
 $sum = day_summary($today);
 
@@ -155,7 +159,7 @@ admin_header('Reception', 'reception');
 <section class="panel" id="book">
   <h2>Book an appointment<?= $patient ? ' for ' . e($patient['name']) : '' ?></h2>
   <?php if (!$patient): ?><p class="muted">A new patient is registered with the booking, from these details.</p><?php endif; ?>
-  <?php desk_book_form('reception.php', $bookDate, $patient ?? $typed, valid_phone(normalize_phone($q)) ? normalize_phone($q) : '', $q !== '' ? ['q' => $q] : []); ?>
+  <?php desk_book_form('reception.php', $bookDate, $patient, valid_phone(normalize_phone($q)) ? normalize_phone($q) : '', $q !== '' ? ['q' => $q] : [], $typed); ?>
 </section>
 <?php endif; ?>
 
@@ -176,7 +180,7 @@ admin_header('Reception', 'reception');
       <tr>
         <td data-label="Token" class="num"><?= (int)$r['number'] ?></td>
         <td data-label="Patient"><strong><?= $r['patient_id'] ? '<a href="patient.php?id=' . (int)$r['patient_id'] . '">' . e($r['patient_name']) . '</a>' : e($r['patient_name']) ?></strong><?= $r['age'] !== null ? ', ' . (int)$r['age'] . 'y' : '' ?><br><small class="muted"><?= e($r['phone']) ?> · <?= $r['source'] === 'online' ? 'Online' : 'Desk' ?></small></td>
-        <td data-label="Doctor"><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_time($r['start_time'])) ?> · <?= status_badge($r['status']) ?></small></td>
+        <td data-label="Doctor"><?= e($r['doctor_name']) ?><br><small class="muted"><?= $r['appt_date'] !== $today ? 'Last night, ' : '' ?><?= e(fmt_time($r['start_time'])) ?> · <?= status_badge($r['status']) ?></small></td>
         <td data-label="Invoice"><?= $r['invoice_id'] ? '<a href="invoice.php?id=' . (int)$r['invoice_id'] . '">' . e($r['invoice_no']) . '</a><br><small>' . e(money($r['total'])) . '</small>' : '–' ?></td>
         <td data-label="Paid"><?php if ($r['invoice_id']): ?><span class="badge badge--<?= e($r['pay_status']) ?>"><?= e(INVOICE_STATUSES[$r['pay_status']] ?? '') ?></span><?php endif; ?></td>
         <td data-label=""><div class="row-gap">
